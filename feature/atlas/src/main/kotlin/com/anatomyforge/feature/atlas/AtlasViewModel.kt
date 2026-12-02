@@ -13,4 +13,9 @@ class AtlasViewModel @Inject constructor(
     val systems: List<BodySystem> = repository.systems()
     fun countOf(system: String): Int = repository.listBySystem(system).size
     fun structuresOf(system: String) = repository.listBySystem(system)
+    fun meridianCount(): Int = repository.listBySystem(MERIDIAN).size
+
+    private companion object {
+        const val MERIDIAN = "经络穴位"
+    }
 }

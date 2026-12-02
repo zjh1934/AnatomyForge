@@ -34,7 +34,7 @@ private data class Wordbook(
 private val backupJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 private val wordbookJson = Json { ignoreUnknownKeys = true }
 
-/** 词表只读一次缓存，用户数据经 Room，题目按结构主键稳定生成。 */
+/** 解剖结构与经络穴位各读一份资产合进同一张表；解剖题只从结构里出，用户数据经 Room。 */
 @Singleton
 class AnatomyRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -42,9 +42,14 @@ class AnatomyRepositoryImpl @Inject constructor(
 ) : AnatomyRepository {
 
     private val structures: List<Structure> by lazy {
-        val text = context.assets.open(ASSET_PATH).bufferedReader().use { it.readText() }
-        wordbookJson.decodeFromString<Wordbook>(text).structures
+        listOf(ANATOMY_PATH, ACUPOINT_PATH).flatMap { path ->
+            val text = context.assets.open(path).bufferedReader().use { it.readText() }
+            wordbookJson.decodeFromString<Wordbook>(text).structures
+        }
     }
+
+    /** 题库与系统进度只看十二系统，穴位单独在经络页里学。 */
+    private val anatomy: List<Structure> by lazy { structures.filter { it.system != MERIDIAN } }
 
     override fun systems(): List<BodySystem> = BodySystem.entries.toList()
 
@@ -62,6 +67,9 @@ class AnatomyRepositoryImpl @Inject constructor(
     }
 
     override fun findByFma(fma: String): Structure? = structures.firstOrNull { it.fma == fma }
+
+    /** 十四经按 WHO 标准顺序，词表里每条穴位的 region 就是经脉中文名。 */
+    override fun meridians(): List<String> = MERIDIAN_ORDER.toList()
 
     override fun bookmarks(): Flow<List<Bookmark>> =
         dao.bookmarks().map { rows -> rows.map { Bookmark(it.fma, it.note, it.createdAt) } }
@@ -89,7 +97,7 @@ class AnatomyRepositoryImpl @Inject constructor(
     }
 
     override fun quizQuestions(count: Int, system: String?): List<QuizQuestion> {
-        val pool = if (system.isNullOrBlank()) structures else structures.filter { it.system == system }
+        val pool = if (system.isNullOrBlank()) anatomy else anatomy.filter { it.system == system }
         val picked = pool.shuffled(Random((system ?: "all").hashCode() + count)).take(count.coerceAtMost(pool.size))
         return picked.map { questionFor(it) }
     }
@@ -97,7 +105,7 @@ class AnatomyRepositoryImpl @Inject constructor(
     /** 题号里带着结构主键，错题本只要存题号就能把原题还原出来。 */
     override fun questionById(id: String): QuizQuestion? {
         val fma = id.substringAfter(":")
-        val structure = findByFma(fma) ?: return null
+        val structure = anatomy.firstOrNull { it.fma == fma } ?: return null
         return questionFor(structure, forceSystem = id.startsWith("sys:"))
     }
 
@@ -116,7 +124,7 @@ class AnatomyRepositoryImpl @Inject constructor(
                 relatedFma = structure.fma,
             )
         } else {
-            val others = structures.filter { it.fma != structure.fma }
+            val others = anatomy.filter { it.fma != structure.fma }
                 .shuffled(Random(seed)).take(3).map { it.function }
             val options = (others + structure.function).shuffled(Random(seed + 11))
             QuizQuestion(
@@ -185,7 +193,7 @@ class AnatomyRepositoryImpl @Inject constructor(
         ),
     )
 
-    /** 收藏与错题按主键合并，流水按「结构+类型+时间」去重，重复导入同一份也不会翻倍。 */
+    /** 收藏与错题按主键合并，流水按「条目+类型+时间」去重，重复导入同一份也不会翻倍。 */
     override suspend fun importBackup(json: String): Int {
         val file = backupJson.decodeFromString<BackupFile>(json)
         if (file.app != "层见") return 0
@@ -213,8 +221,16 @@ class AnatomyRepositoryImpl @Inject constructor(
     }
 
     private companion object {
-        const val ASSET_PATH = "anatomy/structures.json"
+        const val ANATOMY_PATH = "anatomy/structures.json"
+        const val ACUPOINT_PATH = "anatomy/acupoints.json"
+        const val MERIDIAN = "经络穴位"
         const val VIEW = "view"
         const val ANSWER = "answer"
+        val MERIDIAN_ORDER = listOf(
+            "手太阴肺经", "手阳明大肠经", "足阳明胃经", "足太阴脾经",
+            "手少阴心经", "手太阳小肠经", "足太阳膀胱经", "足少阴肾经",
+            "手厥阴心包经", "手少阳三焦经", "足少阳胆经", "足厥阴肝经",
+            "督脉", "任脉",
+        )
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -101,14 +102,15 @@ private fun DetailBody(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val meridian = structure.system == "经络穴位"
         Text(structure.en, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LabelChip(structure.system)
             LabelChip(structure.region)
             LabelChip(structure.fma)
         }
-        InfoCard("功能", structure.function)
-        InfoCard("临床联系", structure.clinical)
+        InfoCard(if (meridian) "定位" else "功能", structure.function)
+        InfoCard(if (meridian) "教学说明" else "临床联系", structure.clinical)
         Text(
             "内容用于医学教育，不构成诊疗建议",
             style = MaterialTheme.typography.bodySmall,
@@ -121,9 +123,16 @@ private fun DetailBody(
             modifier = Modifier.fillMaxWidth().height(120.dp),
             maxLines = 5,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Button(onClick = onSaveNote) { Text("保存笔记") }
-            Button(onClick = onOpenViewer) { Text("在 3D 中看") }
+            if (meridian) {
+                Text("按归经在图谱里查看", style = MaterialTheme.typography.bodySmall)
+            } else {
+                Button(onClick = onOpenViewer) { Text("在 3D 中看") }
+            }
         }
         Spacer(Modifier.height(12.dp))
     }

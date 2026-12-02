@@ -108,7 +108,7 @@ private fun StatGrid(overview: StudyOverview) {
             StatCard("收藏", "${overview.bookmarkCount} 个", Modifier.weight(1f))
             StatCard("待复习", "${overview.wrongCount} 题", Modifier.weight(1f))
         }
-        Text("一共看过 ${overview.viewedCount} 个结构", style = MaterialTheme.typography.bodySmall)
+        Text("一共看过 ${overview.viewedCount} 个条目", style = MaterialTheme.typography.bodySmall)
     }
 }
 

@@ -72,10 +72,16 @@
 - 边界声明：查看器在远端运行，本工程只嵌一个 WebView；离线模型包单独成包
 - 免责：按「原样」提供，不含担保；联网使用，内容用于医学教育
 
-## A6 · 中医经络与穴位
-- `newearthmartin/acupoints3D`：361 经穴 / 十四经 / GLB 人体模型 CC0（接入前复核）
-- 中医 3D 项目：362 经穴、14 经连线、针灸六工具，基于 BodyParts3D 4.0 + human-atlas（仓库地址与许可待回填）
-- 穴位条目均标 `reviewed:false`，界面注明「教学交互预览，未完成专业医学审校」
+## A6 · 经络穴位词表与十四经分组
+- 作品名称：层见经络教学词表（124 个常用穴、十四经分组、WHO 字母代码）
+- 著作权人：本项目自录
+- 来源：WHO《Standard Acupuncture Nomenclature》第二版、FHIR 中医针灸经络穴位代码系统、腾讯医典常用穴定位条目
+- 许可：WHO 与 FHIR 代码系统作公开标准参考；穴名、归经与教学文字由本项目自录整理
+- 版本：1.0，文件 `app/src/main/assets/anatomy/acupoints.json`
+- 修改说明：按十四经字母代码整理穴名、归经、部位与教学定位；常用穴写具体定位，其余写部位，统一附教学说明
+- 既往修改继承：直接自录，三维点位数据留到离线模型阶段
+- 边界声明：文字词表自产；`newearthmartin/acupoints3D`（361 穴、CC0）作三维点位阶段的参考
+- 免责：按「原样」提供，不含担保；内容用于医学教育，取穴与针刺由专业医师演示
 
 ## A7 · 题库与 Anki 导出
 - `EnkrateiaLucca/quiz-app`、`yshalsager/anki_scripts`：字段格式参考（License 待核）
@@ -146,6 +152,24 @@
 - Android Developers「编写异步 DAO 查询」：Room `Flow` 可观察查询，学习流水一改首页就跟着变
 - Android Developers「使用 Room DAO 访问数据」：`@Insert` 与 `@PrimaryKey(autoGenerate = true)` 的自增流水写法
 - 边界声明：以上只读实现思路，界面与业务代码在本工程自写，未拷贝源码文件
+
+## A16 · 学习报告与换机备份的写法借鉴
+- `dessalines/room-db-export-import`：`ActivityResultContracts.CreateDocument` 与 `OpenDocument` 的成对用法，本机用户数据走系统文件选择器
+- `Saucerman-6617/RideLogApp`：JSON 导出、导入合并与冲突策略，备份按主键合并、流水按内容去重
+- `atoz03/TimeImprint`、`Bamlax/Habitick`：月历热力与统计页的组织方式，报告页按三十天格子和系统进度条呈现
+- `fleeys/Compose-HeatMap`：GitHub 风格热力格子的取色思路，本工程用官方 `Canvas.drawRoundRect` 自绘
+- Android Developers「从共享存储空间访问文档和其他文件」：`contentResolver.openOutputStream` / `openInputStream` 读写 Uri
+- Android Developers「进度指标」：Material3 `LinearProgressIndicator(progress = { })` 的 lambda 写法
+- 边界声明：只读实现思路与官方 API 用法，报告界面、备份格式与合并逻辑在本工程自写
+
+## A16 · 经络穴位的写法借鉴
+- WHO Scientific Group《A proposed standard international acupuncture nomenclature》与《Standard Acupuncture Nomenclature》第二版：十四经字母代码 LU/LI/ST/SP/HT/SI/BL/KI/PC/TE/GB/LR/GV/CV，公开标准文档
+- 世界针灸学会联合会「针灸命名标准」：1989 年日内瓦会议确定的两字母代码原则
+- FHIR TWCM CodeSystem 中醫針灸經絡穴位代碼：依 WHO 标准的 361 经穴代码表，用来核对穴名与代码
+- 腾讯医典穴位条目：足三里、合谷、脊中等常用穴的取穴描述，用于教学定位文字
+- Android Developers / Compose 官方 `LazyColumn.stickyHeader`：分组列表表头吸顶，经络页按十四经分组
+- `newearthmartin/acupoints3D`（361 穴、十四经、CC0）：三维点位阶段的参考，本轮只读文字标准，几何数据留在离线模型阶段
+- 边界声明：以上只读标准与写法，词表、界面与业务代码在本工程自写
 
 ---
 

@@ -8,7 +8,7 @@
 |---|---|
 | 软件名 | **层见**（英文 AnatomyForge） |
 | 包名 | `com.anatomyforge.app` |
-| 当前版本 | 0.3.0 |
+| 当前版本 | 0.5.0 |
 | LOGO | 三层错位人体 + 剖切线，深蓝配青橙白，SVG 源在 `assets/brand/logo.svg` |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
@@ -16,25 +16,30 @@
 
 ## 下载
 
-推一个 `v` 开头的标签，GitHub Actions 就装 JDK 与 Android SDK、编出 APK、发到 [Releases](https://github.com/zjh1934/AnatomyForge/releases)，并把版本同步进[历史版本页](https://zjh1934.github.io/AnatomyForge/history.html)。沙盒只改源码，安装包在云端出。从 0.2.0 升级会完整保留收藏、笔记与错题。
+推一个 `v` 开头的标签，GitHub Actions 就装 JDK 与 Android SDK、编出 APK、发到 [Releases](https://github.com/zjh1934/AnatomyForge/releases)，并把版本同步进[历史版本页](https://zjh1934.github.io/AnatomyForge/history.html)。沙盒只改源码，安装包在云端出。从 0.2.0 升级会完整保留收藏、笔记与错题，一路升到 0.5.0 数据都在。
 
 ## 现在能用的
 
 打开 App 走完首启引导，底部六个页签都能点：
 
-- **今天**：四张统计卡（今天答题、连续学习、收藏、待复习）、每天换一个的结构卡、随堂十题与错题重练入口、十二个系统的「按系统练」、最近看过的结构。数字全部来自本机学习流水。
-- **图谱**：十二系统卡片，点进去是 96 个结构的列表，再点开是详情页——中英名称、FMA 编号、所属系统、部位、功能、临床联系。
+- **今天**：四张统计卡、每天换一个的结构卡、随堂十题与错题重练入口、十二个系统的「按系统练」、最近看过的条目、学习报告入口。数字全部来自本机学习流水。
+- **图谱**：十二系统 96 个结构，点开看中英名称、FMA 编号、部位、功能与临床联系；网格底下还有一张「经络穴位」入口。
+- **经络穴位**：124 个常用穴按 WHO 标准十四经分组，经脉名滚到顶上会停住；输穴名、国际代码、经脉名或部位即时筛选；点开看归经与定位，也能收藏写笔记。
 - **3D**：在线 3D 人体查看器，能转、能点选结构、能切系统层、能按 FMA 检索。来自开源 human-atlas，联网即可用。
-- **练习**：三种模式——随堂十题、按系统练、错题重练。答完判分、看解析、直接跳到对应结构；答错的进错题本，答对一次自动移出，重练时按题号还原原题。
-- **收藏**：详情页点星星收藏，顺手写的笔记和收藏一起存本机，列表里能改能删。
-- **我的**：填令牌开启日志自动上传、导出完整日志、清除令牌、看版本与署名。
+- **练习**：随堂十题、按系统练、错题重练三种模式。判分看解析，答错进错题本，答对自动移出，重练按题号还原原题。
+- **收藏**：详情页点星星收藏，笔记和收藏一起存本机。
+- **我的**：换机备份的导出与恢复、令牌、日志上传、导出完整日志、版本与署名。
 
-顶层还有中英混搜，输中文名、英文名、FMA 编号、部位或系统名都能找到。内容用于医学教育，账号、订阅、支付、社区这些运营环节从产品里拿掉，启动直接进今天页。
+从「今天」点进**学习报告**：最近 30 天热力格子、十二系统各看了几个的进度条、累计看过的条目与答过的题、连续学习天数。
+
+从「我的」做**换机备份**：收藏、笔记、错题、学习记录打成一个 JSON，新手机选文件就恢复，按主键合并、流水去重。
+
+顶层还有中英混搜，解剖结构与穴位一起搜，输中文名、英文名、编号、部位或系统名都能找到。内容用于医学教育，账号、订阅、支付、社区这些运营环节从产品里拿掉，启动直接进今天页。
 
 ## 日志
 
 - 运行事件落到按天分片的本地 Markdown，「我的」里一键导出完整日志。
-- 首次打开可填 GitHub 令牌，之后每 15 分钟自动把当天日志经 GitHub Contents API 送到仓库 `logs/` 目录，随时翻看、查问题、安排后续改动。
+- 首次打开可填 GitHub 令牌，之后每 15 分钟自动把当天日志经 GitHub Contents API 送到仓库 `logs/` 目录。
 - 跳过也照常记本地日志；令牌存在系统加密存储里，日志正文只记运行事件与设备信息。
 - 云端每次构建都把编译记录刷新到 `logs/build/latest.md`，成功留 80 行，失败留 300 行。
 
@@ -46,20 +51,18 @@
 
 | 这块 | 借鉴 |
 |---|---|
-| 六个页签与页面跳转 | Android Developers 的 NavigationBar + Scaffold、Navigation Compose 2.8 类型安全路由、六个页签用 `alwaysShowLabel` |
-| 今天首页 | Now in Android 的 ForYou 卡片流，本地错题 App 的首页统计，打卡 App 的连续天数算法 |
-| 三种练习 | compose-quiz 的章节习题 / 收藏习题 / 每日练习三分法，AnkiDroid 的筛选牌组思路 |
+| 六个页签与页面跳转 | Android Developers 的 NavigationBar + Scaffold、Navigation Compose 2.8 类型安全路由 |
+| 今天首页与学习报告 | Now in Android 的 ForYou 卡片流、TimeImprint 与 Compose-HeatMap 的格子思路、Canvas 自绘 |
+| 换机备份 | Room-DB-Export-Import 的 CreateDocument / OpenDocument 写法，RideLogApp 的 JSON 合并恢复 |
+| 经络穴位 | WHO《Standard Acupuncture Nomenclature》第二版的十四经字母代码、FHIR 中医针灸穴位代码系统、Compose 官方 `stickyHeader` 分组写法 |
+| 三种练习 | compose-quiz 的章节 / 收藏 / 每日练习三分法，AnkiDroid 的筛选牌组思路 |
 | 界面状态 | Hilt 的 `@HiltViewModel` + `hiltViewModel()`，Room Flow 走 `collectAsStateWithLifecycle` |
-| 本机收藏、笔记、错题与学习流水 | Room 官方 `@Entity` / `@Dao` / `@Insert` / `Flow` 可观察查询与 `Migration(1,2)`，Hilt `@Provides` / `@Binds` 装配 |
+| 本机数据 | Room 官方 `@Entity` / `@Dao` / `@Insert` / `@Upsert` / `Flow` 与 `Migration(1,2)`，Hilt `@Provides` / `@Binds` |
 | 3D 查看器 | ashemag/human-atlas 在线查看器，按官方「在 Compose 中封装 WebView」用 `AndroidView` 接入 |
-| 日志分片滚动 | `SmartMoveSystems/androidfilelogger` 的 LoggerConfig |
-| 上传与历史页写回 | GitHub REST「创建或更新文件内容」端点的 PUT 写法 |
-| 周期任务 | `WorkManager` 的 15 分钟 `PeriodicWorkRequest` |
-| 令牌存储 | `androidx.security` 的 `EncryptedSharedPreferences` |
-| 导出 md | `ACTION_CREATE_DOCUMENT` |
+| 日志分片与上传 | `SmartMoveSystems/androidfilelogger`、GitHub Contents API 的 PUT 写法、`WorkManager`、`androidx.security` |
 | 云端打包 | `setup-java`、`setup-gradle`、`softprops/action-gh-release` |
 
-分层：`domain` 放纯 Kotlin 契约，`data` 放词表加载与 Room，`render` 放 WebView 与 Filament 两套渲染边界，`logging` 管日志，六个 `feature` 放已经能用的页面，`app` 装配导航。渲染统一走 `SceneContract`。
+分层：`domain` 放纯 Kotlin 契约，`data` 放两份只读词表、Room 与备份格式，`render` 放 WebView 与 Filament 两套渲染边界，`logging` 管日志，六个 `feature` 放已经能用的页面，`app` 装配导航。解剖结构与穴位共用一张 Structure 表和同一个仓库，收藏、笔记、学习流水零改动就一起覆盖。渲染统一走 `SceneContract`。
 
 ## 接手
 
@@ -67,7 +70,7 @@
 
 ## 下一步
 
-把上游 BodyParts3D 4.0 模型合进离线包，让 3D 页断网也能转；再按 [docs/开发路线图.md](docs/开发路线图.md) 接剖面、影像、经络、动画题库、专科与 AI。每推一步重写项目记忆。
+把上游 BodyParts3D 4.0 模型合进离线包，让 3D 页断网也能转；再按 [docs/开发路线图.md](docs/开发路线图.md) 接剖面、影像、动画题库、专科与 AI。每推一步重写项目记忆。
 
 ---
 

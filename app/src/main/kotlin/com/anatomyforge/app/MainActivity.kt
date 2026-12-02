@@ -33,6 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.anatomyforge.feature.atlas.AtlasScreen
+import com.anatomyforge.feature.atlas.MeridianScreen
 import com.anatomyforge.feature.atlas.SystemScreen
 import com.anatomyforge.feature.atlas.ViewerScreen
 import com.anatomyforge.feature.detail.DetailScreen
@@ -55,6 +56,7 @@ import java.util.Locale
 @Serializable object HomeRoute
 @Serializable object ReportRoute
 @Serializable object AtlasRoute
+@Serializable object MeridianRoute
 @Serializable data class SystemRoute(val system: String)
 @Serializable data class DetailRoute(val fma: String)
 @Serializable object ViewerRoute
@@ -63,7 +65,7 @@ import java.util.Locale
 @Serializable object NotesRoute
 @Serializable object SettingsRoute
 
-/** 装好就能用：今天、图谱、3D、练习、收藏、我的，六个页签都是真页面。 */
+/** 装好就能用：今天、图谱、3D、练习、收藏、我的，六个页签都是真页面；经络穴位从图谱进。 */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -178,9 +180,13 @@ private fun AppScaffold(onExportLog: () -> Unit) {
             composable<AtlasRoute> {
                 AtlasScreen(
                     onOpenSystem = { navController.navigate(SystemRoute(it)) },
+                    onOpenMeridian = { navController.navigate(MeridianRoute) },
                     onOpenSearch = { navController.navigate(SearchRoute) },
                     onOpenViewer = { navController.navigate(ViewerRoute) },
                 )
+            }
+            composable<MeridianRoute> {
+                MeridianScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
             }
             composable<SystemRoute> { entry ->
                 SystemScreen(

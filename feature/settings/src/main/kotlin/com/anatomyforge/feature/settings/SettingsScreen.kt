@@ -160,8 +160,9 @@ fun SettingsScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("关于层见", style = MaterialTheme.typography.titleSmall)
-                    Text("0.4.0 · com.anatomyforge.app", style = MaterialTheme.typography.bodySmall)
-                    Text("96 个结构的中英词表、十二系统、3D 查看器、练习、笔记、学习报告与换机备份", style = MaterialTheme.typography.bodySmall)
+                    Text("0.5.0 · com.anatomyforge.app", style = MaterialTheme.typography.bodySmall)
+                    Text("96 个结构、124 个常用穴位、十二系统、3D 查看器、练习、笔记、学习报告与换机备份", style = MaterialTheme.typography.bodySmall)
+                    Text("穴位按 WHO 标准十四经分组，署名见仓库 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
                     Text("3D 查看器来自开源 human-atlas，模型数据 BodyParts3D 4.0，署名见仓库 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
                     Text("本产品用于医学教育，不构成诊疗建议", style = MaterialTheme.typography.bodySmall)
                 }

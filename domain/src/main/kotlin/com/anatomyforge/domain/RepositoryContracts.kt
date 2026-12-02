@@ -3,12 +3,15 @@ package com.anatomyforge.domain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
-/** 结构词表来自 APK 内只读资产，收藏、笔记、错题与学习记录落 Room，统一经这一个仓库进出。 */
+/** 结构词表与经络穴位词表都来自 APK 内只读资产，用户数据落 Room，统一经这一个仓库进出。 */
 interface AnatomyRepository {
     fun systems(): List<BodySystem>
     fun listBySystem(system: String): List<Structure>
     fun search(query: String): List<Structure>
     fun findByFma(fma: String): Structure?
+
+    /** 十四经按 WHO 标准顺序，经络页按这个顺序分组。 */
+    fun meridians(): List<String>
 
     fun bookmarks(): Flow<List<Bookmark>>
     suspend fun toggleBookmark(fma: String)
