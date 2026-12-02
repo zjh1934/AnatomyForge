@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnatomyForge asset manifest",
+  "type": "object",
+  "required": ["version", "items"],
+  "properties": {
+    "version": { "type": "integer" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fma_id", "file", "license", "sha256"],
+        "properties": {
+          "fma_id": { "type": "string" },
+          "zh_cn": { "type": "string" },
+          "en": { "type": "string" },
+          "system": { "type": "string" },
+          "file": { "type": "string" },
+          "license": { "enum": ["CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-SA-2.1-JP", "CC0-1.0", "MIT", "Apache-2.0"] },
+          "source": { "type": "string" },
+          "no_encryption": { "type": "boolean" },
+          "size": { "type": "integer" },
+          "sha256": { "type": "string" }
+        }
+      }
+    }
+  }
+}

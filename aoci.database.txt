@@ -1,0 +1,17 @@
+# AOCI Whole-Index · Database · 层见
+# 规范身份 database://primary/main/<表>，与 data/RoomContracts.kt 的表清单一一对应。
+
+=== database://primary/main/ ===
+structure[CD9L]: F:存放解剖结构主数据 | R:code:assets/schemas/fma_map.csv,database://primary/main/structure_alias | A:findByFma / searchByName / listBySystem | S:主键统一 FMA ID，预置库构建期生成，运行时读本地最稳
+structure_alias[CD7M]: F:存中英拉多语别名与易错词 | R:database://primary/main/structure | A:searchAlias / listByLocale | S:术语在仓库内自维，搜索纠错与多语言共用最稳
+mesh_asset[CA8M]: F:登记网格文件路径、许可与校验和 | R:code:tools/gen_manifest.py,database://primary/main/structure | A:findByFma / verifySha256 / listByPack | S:许可与 GLB extras 内嵌值一致，CI 校验最稳
+asset_pack[DA7M]: F:登记各系统模型包的下载状态 | R:database://primary/main/mesh_asset,code:data/src/main/kotlin/com/anatomyforge/data/AssetPackManager.kt | A:pending / verified / clear | S:首启取小包、其余按需下载，界面给清理入口最稳
+question[SQ8L]: F:存自编题库题目与解析 | R:database://primary/main/exam_paper,database://primary/main/wrong_book | A:randomByChapter / findByFma | S:题目带结构引用，答完能直接跳 3D 看最稳
+exam_paper[SQ5M]: F:存试卷组卷与限时策略 | R:database://primary/main/question | A:generate / submit / score | S:练习与模拟考共用一套状态机最稳
+wrong_book[SQ5M]: F:存错题与复习调度 | R:database://primary/main/question | A:add / review / exportApkg | S:按 apkg 规范自写导出，与 Anki 文件格式互通最稳
+bookmark[SG5M]: F:存结构收藏与笔记 | R:database://primary/main/structure,database://primary/main/annotation | A:list / toggle / note | S:三维讲义按收藏顺序连播，复用这张表最稳
+annotation[SG5M]: F:存截图标注路径 | R:database://primary/main/bookmark | A:saveStroke / loadByBitmap | S:截图与路径一起落盘，导出时合成一份 md 最稳
+history[SG3M]: F:存搜索与浏览记录 | R:database://primary/main/structure | A:recent / clear | S:只留本机，日志上报里带运行事件就够最稳
+motion[SR5M]: F:存动作关键帧与参与肌高亮 | R:code:assets/schemas/motion.schema.json | A:framesByMotionId / highlightsAt | S:动作素体与解剖网格分场景，新增动作只改数据最稳
+acupoint[SM7M]: F:存十四经经穴与三维坐标 | R:code:assets/schemas/acupoints.schema.json | A:findByMeridian / nearestToSurface | S:条目带审校标记与教学说明，界面写清用途最稳
+imaging_slice[SI5M]: F:存教学影像层号与图集路径 | R:code:feature/imaging/Contract.kt | A:sliceAt / syncToClip | S:切片与 3D 剖切走同一个 SceneEvent，同步最稳

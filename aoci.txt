@@ -1,0 +1,40 @@
+# AOCI Root · 层见
+# 索引随代码放在仓库里，由 Git 版本化，换会话读一遍就接上。
+
+schema: aoci/volumes-v1
+project: AnatomyForge / 层见
+generation: 2
+created: 2026-12-02
+status: aligned
+
+## Volumes
+volume: meta      file: aoci.meta.txt       role: 标签字典与 FRAS 写法
+volume: code      file: aoci.code.txt       role: 全工程代码与网页的逐对象条目
+volume: database  file: aoci.database.txt   role: Room 表级条目
+
+## Managed Scope
+include:
+  - 根目录 md 与 gradle 配置
+  - docs/**、docs/decisions/**
+  - tools/**、site/**、.github/workflows/**
+  - domain/**、data/**、render/**、logging/**
+  - app/**、feature/**、integration/**
+  - assets/schemas/**、gradle/**
+  - aoci.txt / aoci.meta.txt / aoci.code.txt / aoci.database.txt
+
+observe-only:
+  - assets/brand/**、app/src/main/res/mipmap-*/**     品牌与图标 PNG
+  - docs/logo.png、docs/favicon.png、docs/项目导图.html
+  - docs/architecture.candidate.json、docs/releases.json、docs/.nojekyll
+  - gradlew、gradlew.bat、gradle/wrapper/gradle-wrapper.jar
+  - *.apk / *.aab                  安装包由云端 CI 产出
+
+## Baseline
+fingerprint: python3 tools/aoci_index.py --fingerprint
+drift_states: Missing | Orphan | Stale | Unbaselined | newline-only
+update_policy: 受影响的那几行按现在的源码重写，索引与源码同一次提交
+
+## 会话启动
+读 aoci.txt → aoci.meta.txt → aoci.code.txt → aoci.database.txt → 项目记忆.md，
+报一句「掌握度 / 索引短指纹 / 本次改动对象」，再动手。
+收尾跑 --drift、刷新指纹、重写 项目记忆.md。

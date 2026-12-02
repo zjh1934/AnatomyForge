@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">层见</string>
+    <string name="disclaimer_education">本产品用于医学教育，不构成诊疗建议</string>
+    <string name="attribution_title">开源许可与模型署名</string>
+    <string name="no_paywall">全部功能默认开放，从启动直接进入</string>
+    <string name="log_export">导出完整日志（Markdown）</string>
+    <string name="offline_pack_clear">清理已下载内容</string>
+</resources>

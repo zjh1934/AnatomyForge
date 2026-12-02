@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnatomyForge acupoint",
+  "type": "object",
+  "required": ["id", "name_zh", "meridian", "reviewed"],
+  "properties": {
+    "id": { "type": "string" },
+    "name_zh": { "type": "string" },
+    "name_en": { "type": "string" },
+    "meridian": { "type": "integer", "minimum": 1, "maximum": 14 },
+    "position_3d": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "reviewed": { "type": "boolean" },
+    "source": { "type": "string" },
+    "note": { "const": "教学交互预览，未完成专业医学审校；不含经外奇穴/耳穴/头针体系" }
+  }
+}

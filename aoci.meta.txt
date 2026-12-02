@@ -1,0 +1,51 @@
+# AOCI Meta · 标签字典与 FRAS 写法
+
+条目一行，目录段加文件名对上一个真实对象：
+
+```
+对象名[标签]: F:核心职责 | R:一起看的对象 | A:对外契约 | S:这样改最稳
+```
+
+F 写一件事，写它现在负责什么。
+R 写改动时要顺手读的文件，用 `code:路径` 或 `database://primary/main/表`，没有就写 `-`。
+A 写别人能依赖的接口、命令或格式，没有就写 `-`。
+S 写读代码看不出来的那点经验：事务边界、坐标对齐、设备兼容、许可署名、生命周期，换成正向的一句「这样做最稳」。条目跟着源码走，源码什么样就写什么样。
+
+## 紧凑标签字典
+
+第 1 位 · 架构层
+`C` 契约 / `F` 功能 / `R` 渲染 / `D` 数据 / `A` 装配 / `T` 构建工具 / `G` 治理文档 / `S` 数据契约 / `I` 上游适配 / `L` 日志
+
+第 2 位 · 业务域
+`A` 解剖 / `Q` 题库 / `M` 经络 / `I` 影像 / `R` 康复 / `O` 口腔 / `P` 孕产 / `V` 课程 / `X` AI / `G` 通用 / `C` 云端与打包
+
+第 3 位 · 重要度
+`9` 全工程 / `8` 跨模块 / `7` 单模块 / `5` 常规 / `3` 辅助 / `1` 占位
+
+第 4 位 · 规模
+`L` 大 / `M` 中 / `S` 小
+
+例：`SceneContract.kt[CG9S]` 表示契约层、通用域、全工程级、小文件。
+
+## 身份解析
+
+目录段写精确相对路径，与文件名合起来就是 `code:<路径>`。
+`feature/` 段按文件名展开到 15 个模块，新增模块会自动算进漂移检测。
+图片、安装包、生成物在 `aoci.txt` 的 observe-only 里，交给 ATTRIBUTION.md 与 CI 管。
+
+## 漂移状态
+
+`Missing` 补一行，`Orphan` 删一行，`Stale` 按现在的源码重写那一行，
+`Unbaselined` 刷新指纹，`newline-only` 刷指纹即可。
+
+## 九工具落点
+
+| AOCI 工具 | 本工程 |
+|---|---|
+| aoci_rules | AGENTS.md 与本文 |
+| aoci_overview | aoci.txt 与 --fingerprint 短指纹 |
+| aoci_get_entries / aoci_search | 按路径查 aoci.code.txt |
+| aoci_maintain | tools/aoci_index.py --drift |
+| aoci_update_entry | 重写受影响行并刷新基线 |
+| aoci_remove_entry | 删对象时同步删行 |
+| aoci_header / aoci_report | 本文件头部与 docs/工程管理.md |

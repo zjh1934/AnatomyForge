@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AnatomyForge 工程骨架 · 项目导图",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "项目导图.html",
+    "views": [
+      { "id": "main-path", "label": "主渲染链路", "focus": ["ui", "contract", "filament", "assets"], "note": "从功能入口经统一契约到主场景与模型资产。" },
+      { "id": "governance", "label": "认知治理环", "focus": ["aoci", "memory", "ci"], "note": "长期记忆、索引基线与准入校验。" }
+    ]
+  },
+  "components": [
+    { "id": "aoci", "type": "security", "label": "AOCI 认知治理环", "sublabel": "FRAS 索引 · 9 工具", "pos": [60, 100], "size": [180, 66], "tag": "工程管理" },
+    { "id": "memory", "type": "database", "label": "长期记忆", "sublabel": "上下文 · 决策 · 进度", "pos": [360, 100], "size": [180, 66], "tag": "memory/" },
+    { "id": "ci", "type": "security", "label": "CI 合规红线", "sublabel": "许可白名单 · 左右轴单测", "pos": [660, 100], "size": [180, 66], "tag": "构建期" },
+    { "id": "upstream", "type": "external", "label": "开源缝合来源", "sublabel": "Z-Anatomy · human-atlas · dwv", "pos": [960, 100], "size": [180, 66], "tag": "集成层" },
+    { "id": "ui", "type": "frontend", "label": "Compose UI 层", "sublabel": "3DBody 功能全集 · 无付费墙", "pos": [60, 280], "size": [180, 66], "tag": "app / feature" },
+    { "id": "contract", "type": "messagebus", "label": "SceneContract", "sublabel": "唯一渲染契约 · SceneEvent", "pos": [360, 280], "size": [180, 66], "tag": "domain" },
+    { "id": "filament", "type": "backend", "label": "Filament 主场景", "sublabel": "拾取 · 分层 · 剖面 · 动画", "pos": [660, 280], "size": [180, 66], "tag": "render/filament" },
+    { "id": "assets", "type": "database", "label": "模型与数据资产", "sublabel": "BodyParts3D 4.0 · Room", "pos": [960, 280], "size": [180, 66], "tag": "assets" },
+    { "id": "features", "type": "backend", "label": "15 个功能模块", "sublabel": "题库 · 经络 · 康复 · 影像", "pos": [60, 460], "size": [180, 66], "tag": "feature/*" },
+    { "id": "domain", "type": "backend", "label": ":domain 纯 Kotlin", "sublabel": "实体 · UseCase · 接口", "pos": [360, 460], "size": [180, 66], "tag": "无 Android 依赖" },
+    { "id": "webview", "type": "frontend", "label": "WebView 兜底域", "sublabel": "DICOM · 经络 · 离线页", "pos": [660, 460], "size": [180, 66], "tag": "render/web" },
+    { "id": "data", "type": "database", "label": ":data 仓库实现", "sublabel": "Room · AssetPack · 离线包", "pos": [960, 460], "size": [180, 66], "tag": "data" }
+  ],
+  "connections": [
+    { "id": "aoci-to-memory", "from": "aoci", "to": "memory", "label": "Whole-Index", "variant": "dashed" },
+    { "id": "memory-to-ci", "from": "memory", "to": "ci", "variant": "dashed" },
+    { "id": "upstream-to-ci", "from": "upstream", "to": "ci", "variant": "security" },
+    { "id": "upstream-to-assets", "from": "upstream", "to": "assets", "label": "缝合与署名", "labelAt": [1050, 180] },
+    { "id": "ui-to-contract", "from": "ui", "to": "contract", "label": "NavCommand", "variant": "emphasis" },
+    { "id": "contract-to-filament", "from": "contract", "to": "filament", "label": "SceneBackend" },
+    { "id": "filament-to-assets", "from": "filament", "to": "assets", "label": "FMA / Draco" },
+    { "id": "ui-to-features", "from": "ui", "to": "features" },
+    { "id": "features-to-domain", "from": "features", "to": "domain" },
+    { "id": "domain-to-contract", "from": "domain", "to": "contract" },
+    { "id": "domain-to-webview", "from": "domain", "to": "webview", "variant": "dashed" },
+    { "id": "filament-to-webview", "from": "filament", "to": "webview", "variant": "dashed" },
+    { "id": "webview-to-data", "from": "webview", "to": "data" },
+    { "id": "data-to-assets", "from": "data", "to": "assets" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "缝合策略", "items": ["Filament 原生优先，WebView 兜底，Unity 一票否决", "缺口模块复用上游代码，统一收口到 SceneContract", "同一时刻只允许一个渲染后端可见"] },
+    { "dot": "emerald", "title": "功能口径", "items": ["3DBody 十大板块、23 项原子功能全部默认开放", "原会员墙模块不做任何权限判断", "账号、订阅、支付、课程电商、社区整块删除"] },
+    { "dot": "rose", "title": "合规红线", "items": ["Z-Anatomy 模型 CC BY-SA 4.0，衍生须同许可且不加密", "dwv 实为 GPL-3.0，禁止直接内联进 APK", "OpenStax A&P 2e 为 CC BY-NC-SA，永久拉黑"] }
+  ]
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>历史版本 · 层见</title>
+<link rel="icon" href="favicon.png">
+<style>
+  :root{--navy:#0F2742;--cyan:#35C4B5;--paper:#F7FAFC;--ink:#16324F}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:0 24px 80px}
+  header{background:var(--navy);color:#fff;padding:36px 0 40px;border-radius:0 0 28px 28px;text-align:center}
+  header img{width:64px;height:64px;border-radius:16px;vertical-align:middle;margin-right:10px}
+  header h1{display:inline;font-size:26px;letter-spacing:2px;vertical-align:middle}
+  .back{display:block;color:var(--cyan);margin-top:10px;font-size:14px}
+  .bar{margin:28px 0 18px;display:flex;justify-content:space-between;align-items:baseline}
+  h2{font-size:20px;margin:0}
+  .updated{color:#7B8FA1;font-size:14px}
+  .rel{background:#fff;border:1px solid #E2ECF3;border-radius:16px;padding:20px 22px;margin-bottom:14px}
+  .rel h3{margin:0 0 6px;font-size:19px;color:var(--navy)}
+  .date{color:#7B8FA1;font-size:14px}
+  .notes{white-space:pre-wrap;color:#4C6377;font-size:14px;margin:12px 0}
+  a.dl{display:inline-block;margin:6px 8px 0 0;padding:9px 18px;border-radius:999px;background:var(--cyan);color:#06283D;text-decoration:none;font-weight:600;font-size:14px}
+  .size{color:#8AA0B2;font-size:12px;margin-left:6px}
+  .empty{background:#fff;border:1px dashed #B9CDD9;border-radius:16px;padding:34px;text-align:center;color:#5A7186}
+  footer{margin-top:44px;text-align:center;color:#8AA0B2;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="层见"><h1>历史版本</h1>
+  <a class="back" href="index.html">← 回主页</a>
+</header>
+<div class="wrap">
+  <div class="bar"><h2>历次 APK</h2><span class="updated" id="updated">读取中</span></div>
+  <div id="list"><div class="empty">正在读取版本列表…</div></div>
+  <footer>每次推 v 标签，云端自动编包、发 Release 并更新这一页 · <a href="https://github.com/zjh1934/AnatomyForge/releases">打开 Releases</a></footer>
+</div>
+<script>
+fetch('releases.json', {cache:'no-store'})
+  .then(r => r.json())
+  .then(d => {
+    document.getElementById('updated').textContent = '更新于 ' + (d.updated || '—');
+    const box = document.getElementById('list');
+    if (!d.releases || !d.releases.length) {
+      box.innerHTML = '<div class="empty">首个 APK 正在云端构建。推一个 v 开头的标签后，这里会自动列出下载链接。</div>';
+      return;
+    }
+    box.innerHTML = d.releases.map(r => {
+      const date = (r.published || '').slice(0,10);
+      const apks = (r.apks || []).map(a =>
+        `<a class="dl" href="${a.url}">下载 ${a.name}<span class="size">${(a.size/1048576).toFixed(1)} MB</span></a>`
+      ).join('') || `<a class="dl" href="${r.url}">看这个 Release</a>`;
+      return `<div class="rel"><h3>${r.name}</h3><div class="date">${r.tag} · ${date}</div>` +
+             (r.notes ? `<div class="notes">${r.notes.replace(/</g,'&lt;')}</div>` : '') +
+             `<div>${apks}</div></div>`;
+    }).join('');
+  })
+  .catch(() => {
+    document.getElementById('list').innerHTML = '<div class="empty">版本数据稍后生成，先看 <a href="https://github.com/zjh1934/AnatomyForge/releases">Releases 页面</a>。</div>';
+  });
+</script>
+</body>
+</html>

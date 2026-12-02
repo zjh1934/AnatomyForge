@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "generator": "tools/gen_manifest.py",
+  "note": "构建期一次性生成；运行时零网络；license 非白名单由 check_assets_license.py 拦截",
+  "items": []
+}

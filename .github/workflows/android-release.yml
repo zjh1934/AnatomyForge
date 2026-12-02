@@ -1,0 +1,67 @@
+name: 构建 APK 并同步历史页
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出代码
+        uses: actions/checkout@v4
+
+      - name: 准备 JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 准备 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 装对应平台
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: 准备 Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 编出 APK
+        run: ./gradlew :app:assembleDomesticDebug --stacktrace
+
+      - name: 收集产物
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/domestic/debug/*.apk "dist/层见-${{ github.ref_name }}.apk"
+
+      - name: 留一份构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: 层见-${{ github.ref_name }}
+          path: dist/*.apk
+
+      - name: 发布 Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
+      - name: 生成历史页数据
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 site/build_history.py
+
+      - name: 把版本写回主页数据
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/releases.json
+          git diff --cached --quiet || git commit -m "chore: 同步历史版本页 ${GITHUB_REF_NAME}"
+          git push origin HEAD:main

@@ -1,0 +1,38 @@
+# Gradle / IDE
+.gradle/
+build/
+*/build/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 沙盒私有凭据与本机状态
+.secrets/
+tools/.aoci_baseline.json
+*.env
+secrets.properties
+*.keystore
+*.jks
+
+# 安装包由云端 CI 产出
+*.apk
+*.aab
+*.ap_
+
+# 二进制模型资产走离线包分发
+assets/models/**
+assets/packs/**
+!assets/models/.gitkeep
+!assets/packs/.gitkeep
+
+# 本机临时产物
+.DS_Store
+Thumbs.db
+__pycache__/
+*.tmp
+aoci.*.tmp
+docs/项目导图.visual-check.json
+docs/项目导图.visual-check.html

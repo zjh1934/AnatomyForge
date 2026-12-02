@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnatomyForge motion",
+  "type": "object",
+  "required": ["motion_id", "glb_file", "frames"],
+  "properties": {
+    "motion_id": { "type": "string" },
+    "glb_file": { "type": "string" },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "frame": { "type": "integer" },
+          "highlight": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "license_note": { "const": "动作库自产或购断；禁止 Mixamo 免费资产（ToS 限非商业）" }
+  }
+}

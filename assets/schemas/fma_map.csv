@@ -1,0 +1,4 @@
+source_id,source_repo,fma_id,zh_cn,en,en_alt,system,parent_fma
+# 全工程最重要的单一数据源；改动须 PR 评审
+# 对齐策略：同名拉丁词自动匹配 -> bbox IoU + 拓扑哈希候选 -> 人工审校约 300 条
+# 左右轴：X 取反修正后必须重算 bbox，成对骨 X 均值符号单测断言
