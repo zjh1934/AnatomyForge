@@ -104,7 +104,7 @@
 - `actions/checkout@v4`、`actions/setup-java@v4`、`android-actions/setup-android@v3`、`gradle/actions/setup-gradle@v4`、`actions/upload-artifact@v4`、`softprops/action-gh-release@v2`：各自仓库许可
 - GitHub REST Contents API：官方 public docs
 - 历史页数据由 `site/build_history.py` 读取本仓库 Releases 生成
-- 云端编译记录由 `android-release.yml` 归档到 `logs/build/latest.md`，与 App 运行日志同在 `logs/` 目录
+- 云端每次构建都把编译记录刷新到 `logs/build/latest.md`，成功留 80 行，失败留 300 行，与 App 运行日志同在 `logs/` 目录
 
 ## A11 · AOCI-CODE 规范适配
 - 来源：https://github.com/aoci-spec/aoci-code ｜ 许可：FSL-1.1 / MIT 双声明（源码可见型）
@@ -137,6 +137,15 @@
 - 既往修改继承：直接自录
 - 边界声明：文字内容自产，FMA 编号作跨源对齐主键使用；三维模型另依 A2/A5
 - 免责：按「原样」提供，不含担保；内容用于医学教育，不构成诊疗建议
+
+## A15 · 界面与学习记录的写法借鉴
+- `android/nowinandroid` 的 ForYou 卡片流：Apache-2.0，今天页按卡片流组织，统计数字走 `collectAsStateWithLifecycle`
+- `sheng-ri/compose-quiz`：章节习题、收藏习题、每日练习的三分法，练习页按这个分三种模式
+- `r0mai/streak-tracker` 与 `atoz03/TimeImprint`：Room 本地流水算连续天数，今天页按日序号往前数
+- `milelee0/zhicuo`：本地优先错题 App 的首页统计卡布局
+- Android Developers「编写异步 DAO 查询」：Room `Flow` 可观察查询，学习流水一改首页就跟着变
+- Android Developers「使用 Room DAO 访问数据」：`@Insert` 与 `@PrimaryKey(autoGenerate = true)` 的自增流水写法
+- 边界声明：以上只读实现思路，界面与业务代码在本工程自写，未拷贝源码文件
 
 ---
 

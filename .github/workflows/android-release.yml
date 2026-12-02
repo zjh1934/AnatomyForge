@@ -41,15 +41,18 @@ jobs:
           ./gradlew :app:assembleDomesticDebug --stacktrace --continue 2>&1 | tee /tmp/gradle.log
 
       - name: 归档构建日志
-        if: failure()
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULT: ${{ job.status }}
         run: |
+          TAIL=80
+          if [ "$RESULT" = "failure" ]; then TAIL=300; fi
           {
-            echo "# 云端构建记录 · ${GITHUB_REF_NAME} · run ${GITHUB_RUN_ID}"
+            echo "# 云端构建记录 · ${GITHUB_REF_NAME} · run ${GITHUB_RUN_ID} · ${RESULT}"
             echo
             echo '```'
-            tail -n 300 /tmp/gradle.log 2>/dev/null || echo "暂无日志"
+            tail -n "$TAIL" /tmp/gradle.log 2>/dev/null || echo "暂无日志"
             echo '```'
           } > /tmp/build-report.md
           base64 -w0 /tmp/build-report.md > /tmp/build-report.b64

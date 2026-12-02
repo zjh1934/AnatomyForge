@@ -2,17 +2,17 @@
 # 一行一个对象；标签见 aoci.meta.txt；S 写正向的一句「这样改最稳」。
 
 === / ===
-README.md[GG9M]: F:讲清软件名、包名、主页、下载、日志与接手路径 | R:code:项目记忆.md,code:docs/index.html | A:仓库主页与外链 | S:名字包名 LOGO 在这里定稿，改这里同步 assets/brand 与主页最稳
+README.md[GG9M]: F:讲清软件名、包名、六个页签、下载、日志与接手路径 | R:code:项目记忆.md,code:docs/index.html | A:仓库主页与外链 | S:功能说到哪一版就写到哪一版，README 与官网同一套说法最稳
 项目记忆.md[GG9L]: F:一千字内讲完整个项目，失忆读一页就能接上 | R:code:aoci.code.txt,code:docs/开发路线图.md | A:现状、进度、下一步、接手方式 | S:每轮交付前整篇重写，跟着项目现在的样子走
 AGENTS.md[GG9S]: F:给出新会话的接手入口 | R:code:项目记忆.md,code:CONTRIBUTING.md | A:三步接手说明 | S:保持一页能读完的长度，细节都沉到项目记忆里
 CONTRIBUTING.md[GG7S]: F:写清动一块代码的做法 | R:code:ATTRIBUTION.md,code:tools/aoci_index.py | A:借鉴流程、署名登记、收尾动作 | S:每轮收尾重写项目记忆，索引与源码同一次提交最稳
-ATTRIBUTION.md[GL9L]: F:登记第三方代码与模型的十字段署名 | R:code:tools/check_assets_license.py,code:gradle/libs.versions.toml | A:A1–A13 条目与校验命令 | S:每加一个依赖就补一行，来源与版本一起写，法务审阅最省事
-aoci.txt[GG9S]: F:声明索引组成、受管范围与会话启动顺序 | R:code:aoci.meta.txt,code:aoci.code.txt,code:aoci.database.txt | A:Volumes v1 与 Managed Scope | S:生成物与图标放 observe-only，索引只管文本源码最稳
+ATTRIBUTION.md[GL9L]: F:登记第三方代码与模型的十字段署名 | R:code:tools/check_assets_license.py,code:gradle/libs.versions.toml | A:A1–A14 条目与校验命令 | S:每加一个依赖就补一行，来源与版本一起写，法务审阅最省事
+aoci.txt[GG9S]: F:声明索引组成、受管范围与会话启动顺序 | R:code:aoci.meta.txt,code:aoci.code.txt,code:aoci.database.txt | A:Volumes v1 与 Managed Scope | S:生成物、图标与日志放观察区，索引只管文本源码最稳
 aoci.meta.txt[GG9M]: F:定义紧凑标签字典与 FRAS 写法 | R:code:aoci.code.txt,code:AGENTS.md | A:四位标签、漂移状态、九工具落点 | S:标签取值跟着字典走，S 写成正向一句话最稳
-aoci.code.txt[GG9L]: F:承载逐对象的认知地图 | R:code:aoci.meta.txt,code:tools/aoci_index.py | A:目录段加一行的 F/R/A/S | S:只重写受影响的那几行，索引与源码同提交，换会话直接接上
-aoci.database.txt[GG7M]: F:承载 Room 表级认知 | R:code:data/src/main/kotlin/com/anatomyforge/data/RoomContracts.kt | A:database://primary/main/<表> 身份 | S:表结构变更时两个索引一起刷新最稳
+aoci.code.txt[GG9L]: F:承载逐对象的认知地图 | R:code:aoci.meta.txt,code:tools/aoci_index.py | A:目录段加一行的 F/R/A/S | S:跟着当前源码整篇重写，索引与源码同提交，换会话直接接上
+aoci.database.txt[GG7M]: F:承载 Room 表级认知 | R:code:data/src/main/kotlin/com/anatomyforge/data/RoomContracts.kt | A:database://primary/main/<表> 身份 | S:表结构变更时表清单与数据库索引一起刷新最稳
 build.gradle.kts[TG5S]: F:声明根工程插件版本 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:插件别名 | S:插件坐标集中在版本目录，云端与本地用同一套最稳
-settings.gradle.kts[TG7S]: F:列出全部 Gradle 模块 | R:code:build.gradle.kts,code:logging/build.gradle.kts | A:include 清单 | S:新增模块时这里和 aoci.code.txt 一起补最稳
+settings.gradle.kts[TG7S]: F:列出全部 Gradle 模块 | R:code:build.gradle.kts,code:app/build.gradle.kts | A:include 清单，含 :feature:home | S:新增模块时这里和 aoci.code.txt 一起补最稳
 gradle.properties[TG3S]: F:放构建参数与打包位置说明 | R:code:site/build_history.py | A:JVM 堆、ABI、离线包体积、packaging=cloud | S:只留 arm64-v8a，云端与真机行为一致最稳
 .gitignore[TG1S]: F:排除本机状态与大文件 | R:code:aoci.txt | A:忽略规则 | S:凭据留在仓库外的 .secrets，安装包交给云端产出最稳
 
@@ -20,60 +20,64 @@ gradle.properties[TG3S]: F:放构建参数与打包位置说明 | R:code:site/bu
 libs.versions.toml[TG7M]: F:集中管理依赖坐标与版本 | R:code:ATTRIBUTION.md,code:logging/build.gradle.kts | A:全部 library 与 plugin 别名 | S:版本改动同步署名登记，整仓依赖解析一致最稳
 
 === docs/ ===
-功能矩阵.md[GA9L]: F:把 23 项功能映射到模块与上游 | R:code:README.md,code:缝合清单.md | A:功能编号、模块、状态 | S:会员墙里的内容在这里全部列为打开即用最稳
-缝合清单.md[GI9L]: F:登记每块功能的上游仓库与接入方式 | R:code:ATTRIBUTION.md,code:integration/README.md | A:模块→仓库→许可→接入方式 | S:标待核的条目用 gh repo view 回填后再接最稳
+功能矩阵.md[GA9L]: F:把功能映射到模块与上游 | R:code:README.md,code:缝合清单.md | A:功能编号、模块、状态 | S:已经能用的与接下来接的分两栏写，读者一眼看清进度最稳
+缝合清单.md[GI9L]: F:登记每块功能的上游仓库与接入方式 | R:code:ATTRIBUTION.md,code:integration/README.md | A:模块→仓库→许可→接入方式 | S:来源用 gh repo view 回填后再接最稳
 调研纪要.md[GG7M]: F:汇总来源、结论与核实出来的纠偏 | R:code:合规与许可.md | A:来源清单与纠偏记录 | S:dwv 为 GPL-3.0、human-atlas 为 MIT 这两处按核实结果写最稳
 项目导图.md[GG7M]: F:用 Mermaid 画分层、主链路、治理环与资产管线 | R:code:docs/项目导图.html,code:接口契约.md | A:五张图与验收记录 | S:HTML 版由规格生成，改图先改规格最稳
 合规与许可.md[GL9L]: F:写清各许可的义务与上架前动作 | R:code:ATTRIBUTION.md,code:tools/check_assets_license.py | A:义务速查与商用清单 | S:模型以 CC BY 4.0 为主并保留署名，法务路径最短
 接口契约.md[CG9L]: F:定义 SceneContract、事件与消息桥 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt | A:SceneBackend、SceneEvent、NavCommand | S:界面只看契约、状态放在 ViewModel，换渲染实现原地不动最稳
 开发路线图.md[GG7M]: F:排 P0–P5 的集成顺序与验收 | R:code:缝合清单.md,code:风险登记册.md | A:阶段、内容、验收标志 | S:先接决定架构的，WebView 域放在契约稳定之后最稳
 风险登记册.md[GG7M]: F:登记风险与应对 | R:code:合规与许可.md | A:等级与处置 | S:左右轴单测与许可校验排在 P0 最稳
-工程管理.md[GG9L]: F:落地 AOCI 九工具治理环与任务面板 | R:code:aoci.txt,code:tools/aoci_index.py | A:工具映射与增量维护流程 | S:索引只重写受影响行，认知和代码一起走最稳
-index.html[GC7M]: F:项目官网主页，展示产品、日志与下载入口 | R:code:docs/history.html,code:README.md | A:主页与外链 | S:版本信息从 releases.json 读，页面文字保持静态最稳
+工程管理.md[GG9L]: F:落地 AOCI 九工具治理环与任务面板 | R:code:aoci.txt,code:tools/aoci_index.py | A:工具映射与增量维护流程 | S:索引跟着当前源码整篇重写，认知和代码一起走最稳
+index.html[GC7M]: F:项目官网主页，展示六个页签、日志与下载入口 | R:code:docs/history.html,code:README.md | A:主页与外链 | S:页面文字跟着当前版本写，版本数据从 releases.json 读最稳
 history.html[GC7M]: F:历史版本页，列出历次 APK 下载 | R:code:docs/releases.json,code:site/build_history.py | A:版本卡片与下载按钮 | S:数据由 CI 生成，页面只负责渲染最稳
 
 === docs/decisions/ ===
 ADR-0001-底座与许可路线.md[GL7M]: F:记录底座与模型许可的选择 | R:code:README.md,code:ATTRIBUTION.md | A:决策、备选、后果 | S:法务接受 CC BY-SA 与否决定走哪条模型路线，写在这里最稳
 
 === tools/ ===
-aoci_index.py[TG9M]: F:算指纹、查漂移、列出待写条目 | R:code:aoci.txt,code:aoci.code.txt | A:--fingerprint / --drift / --scaffold | S:原子写加基线校验，索引与源码同提交最稳
-check_assets_license.py[TL9M]: F:校验资产清单的许可白名单 | R:code:ATTRIBUTION.md,code:assets/schemas/manifest.schema.json | A:白名单与黑名单规则 | S:CC BY-SA 资产单独成包并明文存放，校验最稳
+aoci_index.py[TG9M]: F:算指纹、查漂移、列出待写条目 | R:code:aoci.txt,code:aoci.code.txt | A:--fingerprint / --drift / --scaffold | S:日志与生成物留观察区，原子写加基线校验最稳
+check_assets_license.py[TL9M]: F:校验资产清单的许可白名单 | R:code:ATTRIBUTION.md,code:assets/schemas/manifest.schema.json | A:白名单与授权待核规则 | S:CC BY-SA 资产单独成包并明文存放，校验最稳
 gen_manifest.py[TS7M]: F:把 FMA 映射与模型目录合成资产清单 | R:code:assets/schemas/fma_map.csv,code:ATTRIBUTION.md | A:fma_id / license / sha256 等字段 | S:构建期一次生成、运行时读本地最稳
-scaffold.py[TG7M]: F:生成 15 个功能模块与各层契约文件 | R:code:settings.gradle.kts,code:docs/功能矩阵.md | A:--apply 写出骨架 | S:骨架生成后跑一次漂移检测补齐条目最稳
+scaffold.py[TG7M]: F:生成功能模块与各层契约文件的骨架 | R:code:settings.gradle.kts,code:docs/功能矩阵.md | A:--apply 写出骨架 | S:骨架生成后跑一次漂移检测补齐条目最稳
 
 === assets/schemas/ ===
 fma_map.csv[SA9L]: F:把上游语义名对齐到 FMA 主键 | R:code:tools/gen_manifest.py,code:接口契约.md | A:source_id / fma_id / zh_cn / en / system | S:全工程共用一个主键，成对骨左右轴单测跟着这张表最稳
 manifest.schema.json[SA7S]: F:定义离线资产清单契约 | R:code:tools/gen_manifest.py | A:必填字段与许可枚举 | S:许可与 GLB extras 内嵌值保持一致最稳
-acupoints.schema.json[SM5S]: F:定义经穴数据契约 | R:code:feature/meridian/Contract.kt | A:id / meridian / position_3d / reviewed | S:条目带审校标记与教学说明最稳
-quiz.schema.json[SQ5S]: F:定义题库数据契约 | R:code:feature/quiz/Contract.kt,code:aoci.database.txt | A:question / options / answer / fma_refs | S:题目自编并带结构引用，跳转 3D 最稳
-motion.schema.json[SR5S]: F:定义动作库与关键帧高亮契约 | R:code:feature/animation/Contract.kt,code:assets/schemas/fma_map.csv | A:motion_id / frames / glb_file | S:动画素体与解剖网格分场景，新增动作只改数据最稳
+acupoints.schema.json[SM5S]: F:定义经穴数据契约 | R:code:docs/开发路线图.md | A:id / meridian / position_3d / reviewed | S:条目带审校标记与教学说明最稳
+quiz.schema.json[SQ5S]: F:定义题库数据契约 | R:code:feature/quiz/src/main/kotlin/com/anatomyforge/feature/quiz/QuizViewModel.kt | A:question / options / answer / fma_refs | S:题目按结构主键稳定生成，题号带 FMA 便于还原最稳
+motion.schema.json[SR5S]: F:定义动作库与关键帧高亮契约 | R:code:assets/schemas/fma_map.csv | A:motion_id / frames / glb_file | S:动画素体与解剖网格分场景，新增动作只改数据最稳
 
 === domain/ ===
-build.gradle.kts[CG7S]: F:装配纯 Kotlin 契约层 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt | A:serialization 插件与 json 依赖 | S:这一层保持无 Android 依赖，分层边界最清楚
+build.gradle.kts[CG7S]: F:装配纯 Kotlin 契约层 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/Structure.kt | A:serialization 插件与 json 依赖 | S:这一层保持无 Android 依赖，分层边界最清楚
 
 === domain/src/main/kotlin/com/anatomyforge/domain/ ===
 SceneContract.kt[CG9S]: F:定义 SceneBackend 唯一渲染契约 | R:code:render/,code:feature/ | A:load / select / setVisibility / setClip / playMotion / snapshot / events | S:Filament 与 WebView 按同一签名实现，换后端时功能代码原地不动最稳
-Structure.kt[CA7S]: F:定义解剖结构实体与 FMA 主键 | R:code:assets/schemas/fma_map.csv,code:aoci.database.txt | A:Structure 字段 | S:中文名按审定名词自录，主键全场统一最稳
+Structure.kt[CA7S]: F:定义解剖结构实体、十二系统枚举与 FMA 主键 | R:code:app/src/main/assets/anatomy/structures.json,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:Structure / BodySystem | S:中文名按审定名词自录，十二系统共用一份顺序最稳
 SceneEvent.kt[CG9S]: F:定义跨引擎事件 | R:code:render/src/main/kotlin/com/anatomyforge/render/JsBridge.kt | A:Tap / Slice / Ready / Fps | S:消息序列化成 JSON，切片与 AI 定位共用一条通道最稳
 NavCommand.kt[CG7S]: F:定义模块间统一导航指令 | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:To / Quiz / Section | S:题库跳转与结构定位走同一条路最稳
-RepositoryContracts.kt[CD7S]: F:定义领域层仓库接口 | R:code:data/,code:UseCases.kt | A:StructureRepository / QuizRepository / AssetRepository | S:资产来源做成可替换接口，离线包与内置资产切换最稳
+RepositoryContracts.kt[CD7S]: F:定义仓库接口、练习模式与学习记录模型 | R:code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt,code:feature/home/src/main/kotlin/com/anatomyforge/feature/home/HomeViewModel.kt | A:AnatomyRepository / QuizMode / StudyOverview | S:一个仓库供六个页面进出，契约跟着功能一起长最稳
 UseCases.kt[CA7M]: F:定义剖面、聚焦、截图能力用例 | R:code:SceneContract.kt | A:ClipUseCase / FocusUseCase / SnapshotUseCase | S:功能层经用例调能力，渲染实现藏在后面最稳
 
 === data/ ===
-build.gradle.kts[DA7S]: F:装配数据层实现领域接口 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:Room 与 :domain 依赖 | S:表结构变更同步 aoci.database.txt 最稳
+build.gradle.kts[DA7S]: F:装配数据层，Room 与 Hilt 实现领域接口 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:Room、Hilt、序列化依赖 | S:表结构变更同步 aoci.database.txt，装配只写一处最稳
 
 === data/src/main/kotlin/com/anatomyforge/data/ ===
 AssetProvider.kt[DA7S]: F:抽象离线资产来源 | R:code:AssetPackManager.kt | A:get / listPacks / verifySha256 | S:运行时读本地清单，来源可替换最稳
 AssetPackManager.kt[DA7M]: F:管理系统模型包的分发与校验 | R:code:tools/gen_manifest.py | A:download / pause / resume / verify / clear | S:首启只取一小包，其余按需下载最稳
-RoomContracts.kt[DD7M]: F:声明预置库与表清单 | R:code:aoci.database.txt | A:DB_NAME / DB_VERSION / TABLES | S:表清单与数据库索引保持一致最稳
+RoomContracts.kt[DD7M]: F:声明本机库名、版本与三张表 | R:code:AnatomyDatabase.kt,code:aoci.database.txt | A:DB_NAME / DB_VERSION / TABLES | S:表清单与真实实体、数据库索引三处对齐最稳
+AnatomyDatabase.kt[DA9M]: F:Room 实体、DAO 与 1→2 迁移 | R:code:RoomContracts.kt,code:AnatomyRepositoryImpl.kt | A:bookmark / wrong_question / study_event | S:加表写一条 Migration，老版本装机的收藏笔记完整留下最稳
+AnatomyRepositoryImpl.kt[DA9L]: F:词表加载、出题、错题还原与学习统计 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt,code:app/src/main/assets/anatomy/structures.json | A:quizQuestions / questionById / overview / recentViews | S:题号带 FMA 主键，错题重练按题号还原原题最稳
+DiModule.kt[DA7S]: F:Hilt 装配数据库、DAO 与仓库实现 | R:code:AnatomyDatabase.kt,code:AnatomyRepositoryImpl.kt | A:@Provides / @Binds | S:第三方类型用 Provides，自有实现用 Binds 最稳
 
 === render/ ===
-build.gradle.kts[RA7S]: F:装配渲染层 | R:code:gradle/libs.versions.toml | A:Filament 与 :domain 依赖 | S:引擎版本锁在版本目录最稳
+build.gradle.kts[RA7S]: F:装配渲染层与 Compose WebView | R:code:gradle/libs.versions.toml | A:Filament、Compose 与 :domain 依赖 | S:引擎版本锁在版本目录最稳
 
 === render/src/main/kotlin/com/anatomyforge/render/ ===
 FilamentBackendContract.kt[RA9S]: F:声明主场景后端边界 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt | A:裁剪 / 材质 / 截图 / Draco 注册 | S:渲染循环随 Activity 生命周期启停，回来重接上下文最稳
 WebBackendContract.kt[RI7S]: F:声明 WebView 兜底后端边界 | R:code:JsBridge.kt | A:离线页加载与事件回传 | S:同一时刻只显示一个渲染后端，国产 ROM 表现最稳
 JsBridge.kt[RI9S]: F:定义白名单消息桥 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneEvent.kt | A:postMessage 与类型白名单 | S:DICOM 切片、经络取穴、AI 指令共用一条协议最稳
+HumanAtlasWebView.kt[RI9M]: F:按官方 AndroidView 写法嵌入 human-atlas 在线 3D 查看器 | R:code:feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt,code:ATTRIBUTION.md | A:进度条、失败重试、WebSettings | S:WebView 随 Activity 重建，加载失败给一句人话加按钮最稳
 
 === logging/ ===
 build.gradle.kts[LA7S]: F:装配日志模块 | R:code:gradle/libs.versions.toml,code:ATTRIBUTION.md | A:timber / okhttp / work / security-crypto | S:依赖来源与许可一起登记最稳
@@ -89,10 +93,13 @@ LogUploadWorker.kt[LA9S]: F:有网时把最近两天日志推到仓库 | R:code:
 LogScheduler.kt[LA9S]: F:按 15 分钟节奏持续上传 | R:code:LogUploadWorker.kt | A:enable / disable | S:系统最小周期配联网约束，省电又稳定最稳
 
 === app/ ===
-build.gradle.kts[AG7S]: F:装配应用与双 flavor | R:code:settings.gradle.kts,code:logging/build.gradle.kts | A:applicationId / versionName / assembleDomesticDebug | S:云端按这个任务名出包，接口不变只换渠道最稳
+build.gradle.kts[AG7S]: F:装配应用、双 flavor 与十六个功能模块 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:applicationId / versionName / assembleDomesticDebug | S:云端按这个任务名出包，接口不变只换渠道最稳
 
 === app/src/main/ ===
 AndroidManifest.xml[AG7S]: F:声明权限、图标与唯一 Activity | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:ic_launcher / MainActivity | S:图标走 mipmap，加密偏好排除出备份最稳
+
+=== app/src/main/assets/anatomy/ ===
+structures.json[SA9L]: F:96 个结构的中英词表，含部位、功能与临床联系 | R:code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/Structure.kt | A:source / version / structures | S:中文名按审定名词自录，FMA 编号作跨源对齐主键最稳
 
 === app/src/main/res/values/ ===
 strings.xml[AG5S]: F:放界面文案与教育说明 | R:code:docs/合规与许可.md | A:app_name / disclaimer_education | S:教育说明全站共用这一条最稳
@@ -104,11 +111,11 @@ data_extraction_rules.xml[AG5S]: F:排除加密偏好出设备迁移 | R:code:lo
 
 === app/src/main/kotlin/com/anatomyforge/app/ ===
 AnatomyForgeApp.kt[AG7S]: F:启动装好日志并接上周期上传 | R:code:logging/src/main/kotlin/com/anatomyforge/logging/AppLog.kt | A:@HiltAndroidApp | S:填过令牌就在这里把节奏接上最稳
-MainActivity.kt[AA9M]: F:启动直接进主页，导出日志与改令牌 | R:code:FirstRunScreen.kt,code:logging/src/main/kotlin/com/anatomyforge/logging/MarkdownExporter.kt | A:CreateDocument 导出 / HomeScreen | S:首启引导只在未决定时出现，之后从设置随时回来最稳
+MainActivity.kt[AA9M]: F:六个页签、类型安全路由、导出日志与首启引导 | R:code:feature/home/src/main/kotlin/com/anatomyforge/feature/home/HomeScreen.kt,code:FirstRunScreen.kt | A:HomeRoute / QuizRoute / CreateDocument | S:每个页签传具体路由类型，底部高亮跟着跳转一起改最稳
 FirstRunScreen.kt[AA7M]: F:首启引导填令牌或跳过 | R:code:MainActivity.kt | A:onSave / onSkip | S:rememberSaveable 接住旋转屏幕，令牌留在加密存储最稳
 
 === .github/workflows/ ===
-android-release.yml[GC9M]: F:云端编 APK、发 Release、同步历史页 | R:code:site/build_history.py,code:docs/history.html | A:tag 触发 / assembleDomesticDebug / action-gh-release | S:用内置 GITHUB_TOKEN，主页数据由脚本生成最稳
+android-release.yml[GC9M]: F:云端编 APK、发 Release、同步历史页并归档编译记录 | R:code:site/build_history.py,code:docs/history.html | A:tag 触发 / assembleDomesticDebug / action-gh-release | S:历史页数据走 Contents API 写回，并发推送也稳最稳
 
 === site/ ===
 build_history.py[TC7M]: F:读 Releases 生成历史页数据 | R:code:.github/workflows/android-release.yml | A:docs/releases.json | S:CI 里用内置令牌读公开数据，页面只渲染最稳
@@ -120,5 +127,18 @@ gradle-wrapper.properties[TG5S]: F:固定 Gradle 发行版本 | R:code:build.gra
 README.md[IG9M]: F:写清上游代码接适配层的做法 | R:code:CONTRIBUTING.md,code:docs/缝合清单.md | A:五步流程与许可头模板 | S:每条上游记下 commit，功能层只跟契约打交道最稳
 
 === feature/ ===
-Contract.kt[F*7S]: F:各功能模块的对外契约 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/UseCases.kt,code:docs/功能矩阵.md | A:featureId / onCommand | S:15 个模块各看 :domain，会员墙里的内容打开即用最稳
-build.gradle.kts[F*3S]: F:各功能模块的 Gradle 装配 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:implementation(:domain) | S:依赖收在版本目录，整仓解析一致最稳
+build.gradle.kts[F*3S]: F:各功能模块的 Gradle 装配 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:Compose / Hilt / lifecycle 依赖 | S:依赖收在版本目录，整仓解析一致最稳
+HomeScreen.kt[FA9M]: F:今天首页，统计卡、今日一结构、练习入口与最近记录 | R:code:HomeViewModel.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:overview / recentViews / 六个跳转 | S:首页数字全部来自本机学习流水，打开就有内容最稳
+HomeViewModel.kt[FA7S]: F:今天页取统计、最近记录与每日一结构 | R:code:HomeScreen.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:overview / recentViews / todayStructure | S:每天按日序号换一个结构，失忆也能接着看最稳
+AtlasScreen.kt[FA9M]: F:十二系统卡片与系统内结构列表 | R:code:AtlasViewModel.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/Structure.kt | A:SystemCard / StructureRow | S:系统顺序跟着 BodySystem 枚举走，加系统只改一处最稳
+AtlasViewModel.kt[FA7S]: F:图谱页取系统清单与每系统结构数 | R:code:AtlasScreen.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:systems / countOf / structuresOf | S:只读仓库不持有界面状态，旋转屏幕也稳最稳
+ViewerScreen.kt[FA7S]: F:3D 人体查看器页面与开源署名说明 | R:code:render/src/main/kotlin/com/anatomyforge/render/HumanAtlasWebView.kt | A:HumanAtlasWebView | S:页面只给一句用法说明，交互交给成熟查看器最稳
+DetailScreen.kt[FA9M]: F:结构详情、收藏与笔记 | R:code:DetailViewModel.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/Structure.kt | A:InfoCard / 笔记框 / 在 3D 中看 | S:进入页面记一条学习流水，收藏与笔记一起存本机最稳
+DetailViewModel.kt[FA7S]: F:详情页取结构、收藏状态与笔记 | R:code:DetailScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:bookmarked / note / markViewed | S:Flow 用生命周期感知收集，页面退出就停最稳
+SearchScreen.kt[FA7S]: F:中英混搜与快捷词 | R:code:SearchViewModel.kt | A:OutlinedTextField / ResultRow | S:输中文名、英文名、FMA、部位、系统名都走同一个仓库方法最稳
+SearchViewModel.kt[FA5S]: F:搜索页转发查询与快捷词 | R:code:SearchScreen.kt | A:search / quickTerms | S:查询逻辑留在仓库，页面只管输入与结果最稳
+QuizScreen.kt[FA9M]: F:三种练习模式、系统挑选、判分与错题列表 | R:code:QuizViewModel.kt,code:docs/开发路线图.md | A:ModeRow / SystemRow / QuestionCard / FinishCard | S:模式切换只改页面状态，返回栈保持干净最稳
+QuizViewModel.kt[FA9M]: F:出题、判分、错题还原与再来一组 | R:code:QuizScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:QuizUiState / load / choose / next | S:错题按题号还原原题，重练时题目与原来一致最稳
+NotesScreen.kt[FA7M]: F:收藏与笔记列表 | R:code:NotesViewModel.kt | A:BookmarkRow / 空态提示 | S:列表直接读 Room Flow，收藏一改界面就跟着变最稳
+NotesViewModel.kt[FA5S]: F:收藏页取标题、英文名与取消收藏 | R:code:NotesScreen.kt | A:bookmarks / title / remove | S:标题按 FMA 主键现查词表，词表更新后列表跟着变最稳
+SettingsScreen.kt[FA7M]: F:令牌、日志上传、导出与关于 | R:code:logging/src/main/kotlin/com/anatomyforge/logging/TokenStore.kt,code:ATTRIBUTION.md | A:onExportLog / 版本与署名 | S:令牌输入用密码键盘，状态改完立刻写进加密存储最稳

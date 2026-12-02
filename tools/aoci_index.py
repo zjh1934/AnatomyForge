@@ -31,7 +31,7 @@ TEXT_EXT = {
 }
 SKIP_DIRS = {
     ".git", "build", ".gradle", ".idea", "__pycache__",
-    "assets/models", "assets/packs", "assets/brand",
+    "assets/models", "assets/packs", "assets/brand", "logs",
 }
 SKIP_SUFFIX = {".png", ".jpg", ".jpeg", ".webp", ".jar", ".apk", ".aab", ".svg"}
 SKIP_NAMES = {
