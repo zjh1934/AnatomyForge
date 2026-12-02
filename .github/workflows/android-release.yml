@@ -58,15 +58,16 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
 
-      - name: 生成历史页数据
+      - name: 生成历史页数据并写回仓库
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 site/build_history.py
-
-      - name: 把版本写回主页数据
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/releases.json
-          git diff --cached --quiet || git commit -m "chore: 同步历史版本页 ${GITHUB_REF_NAME}"
-          git push origin HEAD:main
+          python3 site/build_history.py
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/docs/releases.json" --jq .sha)
+          base64 -w0 docs/releases.json > releases.b64
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/releases.json" -X PUT \
+            -f "message=chore: 同步历史版本页 ${GITHUB_REF_NAME}" \
+            --field content=@releases.b64 \
+            -f encoding=base64 \
+            -f branch=main \
+            -f "sha=$SHA"
