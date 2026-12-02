@@ -23,10 +23,15 @@ jobs:
           distribution: 'temurin'
 
       - name: 准备 Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: 装对应平台
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "SDK=$SDK"
+          ls "$SDK/platforms" 2>/dev/null || true
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SM" ]; then
+            yes | "$SM" --licenses > /dev/null 2>&1 || true
+            "$SM" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
+          fi
 
       - name: 准备 Gradle
         uses: gradle/actions/setup-gradle@v4
