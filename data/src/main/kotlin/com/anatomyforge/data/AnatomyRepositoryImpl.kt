@@ -66,7 +66,7 @@ class AnatomyRepositoryImpl @Inject constructor(
     override fun noteFor(fma: String): Flow<String> = dao.note(fma).map { it.orEmpty() }
 
     override fun wrongQuestions(): Flow<List<WrongQuestion>> =
-        dao.wrongs().map { rows -> rows.map { WrongQuestion(it.questionId, it.count, it.lastAt) } }
+        dao.wrongs().map { rows -> rows.map { WrongQuestion(it.questionId, it.times, it.lastAt) } }
 
     override suspend fun recordWrong(questionId: String, correct: Boolean) {
         if (correct) {
