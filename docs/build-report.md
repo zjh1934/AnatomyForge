@@ -1,21 +1,21 @@
 # 云端构建记录
 
 ```
-> Task :app:mapDomesticDebugSourceSetPaths
-> Task :app:generateDomesticDebugResources
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libfilament-jni.so, libgltfio-jni.so.
 
-> Task :domain:compileDebugKotlin FAILED
-e: file:///home/runner/work/AnatomyForge/AnatomyForge/domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt:3:16 Unresolved reference 'coroutines'.
-e: file:///home/runner/work/AnatomyForge/AnatomyForge/domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt:22:17 Unresolved reference 'Flow'.
+> Task :app:compileDomesticDebugKotlin
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:95:2 Unresolved reference 'Composable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:96:13 Functions which invoke @Composable functions must be marked with the @Composable annotation
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:101:5 @Composable invocations can only happen from the context of a @Composable function
 
-> Task :app:mergeDomesticDebugResources
-> Task :logging:compileDebugKotlin
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796216876992.json
+> Task :app:compileDomesticDebugKotlin FAILED
+> Task :app:validateSigningDomesticDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796217057575.json
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':domain:compileDebugKotlin'.
+Execution failed for task ':app:compileDomesticDebugKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
    > Compilation error. See log for more details
 
@@ -25,7 +25,7 @@ Execution failed for task ':domain:compileDebugKotlin'.
 > Get more help at https://help.gradle.org.
 
 * Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':domain:compileDebugKotlin'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileDomesticDebugKotlin'.
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:130)
 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:293)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:128)
@@ -219,6 +219,6 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	... 2 more
 
 
-BUILD FAILED in 1m 39s
-273 actionable tasks: 170 executed, 103 from cache
+BUILD FAILED in 2m 51s
+388 actionable tasks: 284 executed, 104 from cache
 ```
