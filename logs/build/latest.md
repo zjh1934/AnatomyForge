@@ -1,43 +1,101 @@
-# 云端构建记录 · v0.2.0 · run 46905579155
+# 云端构建记录 · v0.2.0 · run 46906568767
 
 ```
-/home/runner/work/AnatomyForge/AnatomyForge/app/src/main/AndroidManifest.xml:16:9-42 Warning:
-	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
-The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
+> Task :feature:ai:bundleLibRuntimeToJarDebug
+> Task :feature:media:bundleLibRuntimeToJarDebug
+> Task :data:processDebugJavaRes
+> Task :domain:processDebugJavaRes
+> Task :logging:processDebugJavaRes
+> Task :render:processDebugJavaRes
+> Task :feature:ai:processDebugJavaRes NO-SOURCE
+> Task :feature:animation:processDebugJavaRes NO-SOURCE
+> Task :feature:atlas:processDebugJavaRes
+> Task :feature:detail:processDebugJavaRes
+> Task :feature:imaging:processDebugJavaRes NO-SOURCE
+> Task :feature:layer:processDebugJavaRes NO-SOURCE
+> Task :feature:media:processDebugJavaRes NO-SOURCE
+> Task :feature:meridian:processDebugJavaRes NO-SOURCE
+> Task :feature:notes:processDebugJavaRes
+> Task :feature:rehab:processDebugJavaRes NO-SOURCE
+> Task :feature:section:processDebugJavaRes NO-SOURCE
+> Task :feature:specialty:processDebugJavaRes NO-SOURCE
+> Task :app:desugarDomesticDebugFileDependencies
+> Task :feature:settings:kspDebugKotlin
+> Task :feature:quiz:kspDebugKotlin
+> Task :feature:quiz:compileDebugKotlin
+> Task :feature:settings:compileDebugKotlin
+> Task :feature:settings:compileDebugJavaWithJavac NO-SOURCE
+> Task :feature:search:kspDebugKotlin
+> Task :app:mergeExtDexDomesticDebug
+> Task :feature:quiz:compileDebugJavaWithJavac
+> Task :feature:settings:transformDebugClassesWithAsm
+> Task :feature:settings:bundleLibCompileToJarDebug
+> Task :feature:quiz:transformDebugClassesWithAsm
+> Task :feature:settings:bundleLibRuntimeToJarDebug
+> Task :feature:quiz:bundleLibCompileToJarDebug
+> Task :feature:quiz:processDebugJavaRes
+> Task :feature:settings:processDebugJavaRes
+> Task :feature:quiz:bundleLibRuntimeToJarDebug
+> Task :data:bundleLibRuntimeToDirDebug
+> Task :feature:search:compileDebugKotlin
+> Task :feature:atlas:bundleLibRuntimeToDirDebug
+> Task :render:bundleLibRuntimeToDirDebug
+> Task :feature:search:compileDebugJavaWithJavac
+> Task :feature:layer:bundleLibRuntimeToDirDebug
+> Task :feature:search:processDebugJavaRes
+> Task :feature:search:transformDebugClassesWithAsm
+> Task :feature:search:bundleLibCompileToJarDebug
+> Task :feature:section:bundleLibRuntimeToDirDebug
+> Task :feature:search:bundleLibRuntimeToJarDebug
+> Task :feature:search:bundleLibRuntimeToDirDebug
+> Task :feature:detail:bundleLibRuntimeToDirDebug
+> Task :feature:quiz:bundleLibRuntimeToDirDebug
+> Task :feature:animation:bundleLibRuntimeToDirDebug
+> Task :feature:imaging:bundleLibRuntimeToDirDebug
+> Task :feature:meridian:bundleLibRuntimeToDirDebug
+> Task :feature:specialty:bundleLibRuntimeToDirDebug
+> Task :feature:rehab:bundleLibRuntimeToDirDebug
+> Task :feature:notes:bundleLibRuntimeToDirDebug
+> Task :feature:media:bundleLibRuntimeToDirDebug
+> Task :feature:ai:bundleLibRuntimeToDirDebug
+> Task :feature:settings:bundleLibRuntimeToDirDebug
+> Task :domain:bundleLibRuntimeToDirDebug
+> Task :logging:bundleLibRuntimeToDirDebug
+> Task :app:mergeDomesticDebugJniLibFolders
+> Task :app:mergeLibDexDomesticDebug
+> Task :app:mergeDomesticDebugNativeLibs
+> Task :app:validateSigningDomesticDebug
+> Task :app:writeDomesticDebugAppMetadata
+> Task :app:writeDomesticDebugSigningConfigVersions
+> Task :app:kspDomesticDebugKotlin
 
-> Task :app:processDomesticDebugManifest
-> Task :app:processDomesticDebugManifestForPackage
-> Task :feature:detail:kspDebugKotlin
-> Task :app:processDomesticDebugResources
-> Task :feature:imaging:compileDebugKotlin NO-SOURCE
-> Task :feature:imaging:compileDebugJavaWithJavac NO-SOURCE
-> Task :feature:imaging:bundleLibCompileToJarDebug
-> Task :feature:layer:compileDebugKotlin NO-SOURCE
-> Task :feature:layer:compileDebugJavaWithJavac NO-SOURCE
-> Task :feature:layer:bundleLibCompileToJarDebug
-> Task :feature:media:compileDebugKotlin NO-SOURCE
-> Task :feature:media:compileDebugJavaWithJavac NO-SOURCE
-> Task :feature:media:bundleLibCompileToJarDebug
-> Task :feature:meridian:compileDebugKotlin NO-SOURCE
-> Task :feature:meridian:compileDebugJavaWithJavac NO-SOURCE
-> Task :feature:meridian:bundleLibCompileToJarDebug
-> Task :data:kspDebugKotlin
+> Task :app:stripDomesticDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libfilament-jni.so, libgltfio-jni.so.
 
-> Task :data:compileDebugKotlin FAILED
-e: file:///home/runner/work/AnatomyForge/AnatomyForge/data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt:69:79 Unresolved reference 'count'.
-
-> Task :feature:atlas:kspDebugKotlin
-
-> Task :feature:detail:compileDebugKotlin
-w: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/detail/src/main/kotlin/com/anatomyforge/feature/detail/DetailScreen.kt:60:44 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
-
-> Task :feature:notes:kspDebugKotlin
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796222527748.json
+> Task :app:compileDomesticDebugKotlin FAILED
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:47:16 Unresolved reference 'serialization'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:52:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:52:2 Illegal annotation class 'Serializable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:53:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:53:2 Illegal annotation class 'Serializable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:54:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:54:2 Illegal annotation class 'Serializable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:55:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:55:2 Illegal annotation class 'Serializable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:56:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:56:2 Illegal annotation class 'Serializable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:57:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:57:2 Illegal annotation class 'Serializable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:58:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:58:2 Illegal annotation class 'Serializable'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:59:2 Cannot access 'typealias Serializable = Serializable': it is internal in file.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt:59:2 Illegal annotation class 'Serializable'.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796222822310.json
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':data:compileDebugKotlin'.
+Execution failed for task ':app:compileDomesticDebugKotlin'.
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
    > Compilation error. See log for more details
 
@@ -47,7 +105,7 @@ Execution failed for task ':data:compileDebugKotlin'.
 > Get more help at https://help.gradle.org.
 
 * Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':data:compileDebugKotlin'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileDomesticDebugKotlin'.
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:130)
 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:293)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:128)
@@ -77,35 +135,6 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':data:co
 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
-	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:138)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:123)
-	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
-	at org.gradle.execution.DryRunBuildExecutionAction.execute(DryRunBuildExecutionAction.java:51)
-	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
-	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
-	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$10(DefaultBuildLifecycleController.java:313)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:266)
-	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$8(StateTransitionController.java:177)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:44)
-	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:177)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:304)
-	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
-	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:181)
-	at org.gradle.composite.internal.DefaultBuildController.access$000(DefaultBuildController.java:50)
-	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
-	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
-	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
@@ -235,35 +264,6 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
-	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:138)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:123)
-	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
-	at org.gradle.execution.DryRunBuildExecutionAction.execute(DryRunBuildExecutionAction.java:51)
-	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
-	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
-	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$10(DefaultBuildLifecycleController.java:313)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:266)
-	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$8(StateTransitionController.java:177)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:44)
-	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:177)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:304)
-	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
-	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:181)
-	at org.gradle.composite.internal.DefaultBuildController.access$000(DefaultBuildController.java:50)
-	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
-	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
-	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilation error. See log for more details
@@ -299,6 +299,6 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	... 2 more
 
 
-BUILD FAILED in 2m 1s
-304 actionable tasks: 202 executed, 102 from cache
+BUILD FAILED in 3m 20s
+392 actionable tasks: 290 executed, 102 from cache
 ```
