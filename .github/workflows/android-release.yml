@@ -38,7 +38,7 @@ jobs:
         run: |
           chmod +x ./gradlew
           set -o pipefail
-          ./gradlew :app:assembleDomesticDebug --stacktrace 2>&1 | tee /tmp/gradle.log
+          ./gradlew :app:assembleDomesticDebug --stacktrace --continue 2>&1 | tee /tmp/gradle.log
 
       - name: 归档构建日志
         if: failure()
