@@ -25,8 +25,6 @@ jobs:
       - name: 准备 Android SDK
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "SDK=$SDK"
-          ls "$SDK/platforms" 2>/dev/null || true
           SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SM" ]; then
             yes | "$SM" --licenses > /dev/null 2>&1 || true
@@ -39,35 +37,17 @@ jobs:
       - name: 编出 APK
         run: |
           chmod +x ./gradlew
-          set -o pipefail
-          ./gradlew :app:assembleDomesticDebug --stacktrace 2>&1 | tee build.log
-
-      - name: 回传构建日志
-        if: always()
-        run: |
-          mkdir -p docs
-          {
-            echo "# 云端构建记录"
-            echo
-            echo '```'
-            tail -n 220 build.log 2>/dev/null || echo "暂无日志"
-            echo '```'
-          } > docs/build-report.md
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/build-report.md
-          git diff --cached --quiet || git commit -m "ci: 回传构建日志"
-          git push origin HEAD:main || true
+          ./gradlew :app:assembleDomesticDebug --stacktrace
 
       - name: 收集产物
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/domestic/debug/*.apk "dist/层见-${{ github.ref_name }}.apk"
+          cp app/build/outputs/apk/domestic/debug/*.apk "dist/AnatomyForge-${{ github.ref_name }}.apk"
 
       - name: 留一份构建产物
         uses: actions/upload-artifact@v4
         with:
-          name: 层见-${{ github.ref_name }}
+          name: AnatomyForge-${{ github.ref_name }}
           path: dist/*.apk
 
       - name: 发布 Release
