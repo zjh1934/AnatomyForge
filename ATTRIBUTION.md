@@ -60,9 +60,17 @@
 ## A4 · 旧版补模 BodyParts3D OBJ
 - 许可：CC BY-SA 2.1 Japan；单独成包、单独署名，与 4.0 各自分发
 
-## A5 · Web 交互参考 human-atlas
-- 来源：https://github.com/ashemag/human-atlas ｜ 许可：MIT（代码）+ CC BY 4.0（数据）
-- 接入：仅参考分层树、爆炸视图与移动端交互范式，不进依赖树
+## A5 · 在线 3D 查看器 human-atlas
+- 作品名称：Human Atlas 在线查看器（2234 个 mesh、15 系统层、3432 个 FMA 概念）
+- 著作权人：ashemag 及贡献者
+- 来源：https://github.com/ashemag/human-atlas ｜ 演示站 https://human-atlas-seven.vercel.app
+- 许可：应用代码 **MIT**；解剖数据 BodyParts3D 4.0 **CC BY 4.0**
+- 全文：https://opensource.org/licenses/MIT ｜ https://creativecommons.org/licenses/by/4.0/legalcode
+- 版本：接入时回填上游 commit hash
+- 修改说明：按 Android Developers「在 Compose 中封装 WebView」用 `AndroidView` 嵌入演示站，补进度条与失败重试
+- 既往修改继承：上游已对 BodyParts3D 4.0 做减面与批合并，本工程沿用
+- 边界声明：查看器在远端运行，本工程只嵌一个 WebView；离线模型包单独成包
+- 免责：按「原样」提供，不含担保；联网使用，内容用于医学教育
 
 ## A6 · 中医经络与穴位
 - `newearthmartin/acupoints3D`：361 经穴 / 十四经 / GLB 人体模型 CC0（接入前复核）
@@ -84,6 +92,11 @@
 - `com.jakewharton.timber:timber:5.0.1`：Apache-2.0（日志门面）
 - `androidx.work:work-runtime-ktx:2.9.1`：Apache-2.0（周期上传）
 - `androidx.security:security-crypto:1.1.0-alpha06`：Apache-2.0（令牌加密存储）
+- `androidx.hilt:hilt-navigation-compose:1.2.0`：Apache-2.0（页面取 ViewModel）
+- `androidx.lifecycle:lifecycle-runtime-compose:2.8.7`：Apache-2.0（生命周期感知收集 Flow）
+- `androidx.navigation:navigation-compose:2.8.5`：Apache-2.0（类型安全路由）
+- `androidx.room:room-compiler:2.6.1`：Apache-2.0（DAO 实现生成）
+- `org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3`：Apache-2.0（词表与路由序列化）
 - `mrdoob/three.js`：MIT，仅 WebView 离线页
 - `three/examples webgl_clipping_stencil`：MIT，仅移植封盖算法到 Filament 材质
 
@@ -91,6 +104,7 @@
 - `actions/checkout@v4`、`actions/setup-java@v4`、`android-actions/setup-android@v3`、`gradle/actions/setup-gradle@v4`、`actions/upload-artifact@v4`、`softprops/action-gh-release@v2`：各自仓库许可
 - GitHub REST Contents API：官方 public docs
 - 历史页数据由 `site/build_history.py` 读取本仓库 Releases 生成
+- 云端编译记录由 `android-release.yml` 归档到 `logs/build/latest.md`，与 App 运行日志同在 `logs/` 目录
 
 ## A11 · AOCI-CODE 规范适配
 - 来源：https://github.com/aoci-spec/aoci-code ｜ 许可：FSL-1.1 / MIT 双声明（源码可见型）
@@ -107,11 +121,22 @@
 - 边界声明：自产图形，不含第三方素材
 - 免责：按「原样」提供
 
-## A13 · 拉黑清单
-- OpenStax《Anatomy and Physiology 2e》：CC BY-NC-SA，商用需书面授权
-- Mixamo 免费资产：ToS 限非商业
-- 3DBody / Visible Body / Complete Anatomy：模型、图谱、题库、视频、品牌属原权利人
-- `thebuggeddev/anatomy`（已重写失效）、`lostdata2/AnatomyAR-Explorer`（附加条款限制上架与商用）
+## A13 · 接入前需取得授权的来源
+- OpenStax《Anatomy and Physiology 2e》：CC BY-NC-SA，商用先取书面授权
+- Mixamo 免费资产：按 ToS 用于非商业场景
+- 3DBody / Visible Body / Complete Anatomy：模型、图谱、题库、视频、品牌向原权利人取得授权
+- `lostdata2/AnatomyAR-Explorer`：按仓库附加条款核对上架与商用范围
+
+## A14 · 自录结构词表
+- 作品名称：层见教学词表（96 条结构的中文名、英文名、FMA 编号、系统、部位、功能、临床联系）
+- 著作权人：本项目自录
+- 来源：`app/src/main/assets/anatomy/structures.json`
+- 许可：本项目代码同许可（Apache-2.0）
+- 版本：1.0
+- 修改说明：中文名依《人体解剖学名词》自录，功能与临床联系按通用解剖学教材整理；题目按词表主键稳定生成
+- 既往修改继承：直接自录
+- 边界声明：文字内容自产，FMA 编号作跨源对齐主键使用；三维模型另依 A2/A5
+- 免责：按「原样」提供，不含担保；内容用于医学教育，不构成诊疗建议
 
 ---
 

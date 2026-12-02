@@ -18,7 +18,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): AnatomyDatabase =
-        Room.databaseBuilder(context, AnatomyDatabase::class.java, RoomContracts.DB_NAME).build()
+        Room.databaseBuilder(context, AnatomyDatabase::class.java, RoomContracts.DB_NAME)
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun userDataDao(db: AnatomyDatabase): UserDataDao = db.userDataDao()

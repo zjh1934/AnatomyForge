@@ -24,6 +24,7 @@ include(":data")
 include(":render")
 include(":logging")
 
+include(":feature:home")
 include(":feature:atlas")
 include(":feature:layer")
 include(":feature:section")

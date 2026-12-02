@@ -17,8 +17,8 @@ android {
         applicationId = "com.anatomyforge.app"
         minSdk = 27
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
@@ -45,7 +45,7 @@ dependencies {
     implementation(project(":render"))
     implementation(project(":logging"))
     listOf(
-        "atlas", "layer", "section", "search", "detail", "quiz", "animation",
+        "home", "atlas", "layer", "section", "search", "detail", "quiz", "animation",
         "meridian", "imaging", "rehab", "specialty", "notes", "ai", "media", "settings",
     ).forEach { implementation(project(":feature:$it")) }
 

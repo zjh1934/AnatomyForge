@@ -3,10 +3,14 @@ package com.anatomyforge.data
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "bookmark")
@@ -21,6 +25,15 @@ data class WrongEntity(
     @PrimaryKey val questionId: String,
     val times: Int = 1,
     val lastAt: Long = 0L,
+)
+
+/** 一条流水记一次「点开结构」或「答过题」，首页统计与最近记录从这里聚合。 */
+@Entity(tableName = "study_event")
+data class StudyEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val fma: String,
+    val kind: String,
+    val at: Long,
 )
 
 @Dao
@@ -51,9 +64,32 @@ interface UserDataDao {
 
     @Query("DELETE FROM wrong_question WHERE questionId = :id")
     suspend fun clearWrong(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEvent(event: StudyEventEntity)
+
+    @Query("SELECT * FROM study_event ORDER BY at DESC")
+    fun events(): Flow<List<StudyEventEntity>>
 }
 
-@Database(entities = [BookmarkEntity::class, WrongEntity::class], version = RoomContracts.DB_VERSION, exportSchema = false)
+@Database(
+    entities = [BookmarkEntity::class, WrongEntity::class, StudyEventEntity::class],
+    version = RoomContracts.DB_VERSION,
+    exportSchema = false,
+)
 abstract class AnatomyDatabase : RoomDatabase() {
     abstract fun userDataDao(): UserDataDao
+}
+
+/** 0.2.0 装机的库是 version 1，加流水表时把老数据完整留着。 */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `study_event` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`fma` TEXT NOT NULL, " +
+                "`kind` TEXT NOT NULL, " +
+                "`at` INTEGER NOT NULL)",
+        )
+    }
 }

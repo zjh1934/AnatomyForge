@@ -35,7 +35,7 @@ SKIP_DIRS = {
 }
 SKIP_SUFFIX = {".png", ".jpg", ".jpeg", ".webp", ".jar", ".apk", ".aab", ".svg"}
 SKIP_NAMES = {
-    "gradlew", "gradlew.bat", "gradle-wrapper.jar", ".nojekyll",
+    "gradlew", "gradlew.bat", "gradle-wrapper.jar", ".nojekyll", "latest.md",
     "项目导图.html", "项目导图.visual-check.json", "项目导图.visual-check.html",
     "releases.json", "manifest.json", "architecture.candidate.json",
     ".aoci_baseline.json",

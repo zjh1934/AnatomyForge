@@ -1,8 +1,9 @@
 package com.anatomyforge.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
-/** 结构数据来自 APK 内只读词表，用户数据落 Room；两边都经这一个仓库进出。 */
+/** 结构词表来自 APK 内只读资产，收藏、笔记、错题与学习记录落 Room，统一经这一个仓库进出。 */
 interface AnatomyRepository {
     fun systems(): List<BodySystem>
     fun listBySystem(system: String): List<Structure>
@@ -17,16 +18,22 @@ interface AnatomyRepository {
     fun wrongQuestions(): Flow<List<WrongQuestion>>
     suspend fun recordWrong(questionId: String, correct: Boolean)
 
-    fun quizQuestions(count: Int): List<QuizQuestion>
+    /** 限定系统时从该系统出题，不限定时从全库抽题；题号由结构主键稳定生成。 */
+    fun quizQuestions(count: Int, system: String? = null): List<QuizQuestion>
+    fun questionById(id: String): QuizQuestion?
+
+    suspend fun recordStudy(fma: String, kind: String)
+    fun recentViews(): Flow<List<StudyEvent>>
+    fun overview(): Flow<StudyOverview>
 }
 
-@kotlinx.serialization.Serializable
+@Serializable
 data class Bookmark(val fma: String, val note: String = "", val createdAt: Long = 0L)
 
-@kotlinx.serialization.Serializable
+@Serializable
 data class WrongQuestion(val questionId: String, val count: Int, val lastAt: Long)
 
-@kotlinx.serialization.Serializable
+@Serializable
 data class QuizQuestion(
     val id: String,
     val prompt: String,
@@ -35,5 +42,26 @@ data class QuizQuestion(
     val reason: String,
     val relatedFma: String,
 )
+
+/** view 表示点开过结构，answer 表示答过一道题。 */
+@Serializable
+data class StudyEvent(val fma: String, val kind: String, val at: Long)
+
+/** 首页四张卡片与最近记录共用一份聚合。 */
+@Serializable
+data class StudyOverview(
+    val todayAnswers: Int = 0,
+    val bookmarkCount: Int = 0,
+    val wrongCount: Int = 0,
+    val streakDays: Int = 0,
+    val viewedCount: Int = 0,
+)
+
+@Serializable
+enum class QuizMode(val zhCn: String) {
+    RANDOM("随堂十题"),
+    SYSTEM("按系统练"),
+    WRONGS("错题重练"),
+}
 
 interface AssetRepository { fun verifySha256(ref: String): Boolean }

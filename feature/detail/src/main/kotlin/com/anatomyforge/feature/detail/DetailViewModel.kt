@@ -25,4 +25,7 @@ class DetailViewModel @Inject constructor(
     fun toggle(fma: String) = viewModelScope.launch { repository.toggleBookmark(fma) }
 
     fun saveNote(fma: String, text: String) = viewModelScope.launch { repository.saveNote(fma, text) }
+
+    /** 点开一次就留一条流水，首页的「最近看过」与看过总数从这里长出来。 */
+    fun markViewed(fma: String) = viewModelScope.launch { repository.recordStudy(fma, "view") }
 }

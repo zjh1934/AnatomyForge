@@ -5,10 +5,13 @@ import com.anatomyforge.domain.AnatomyRepository
 import com.anatomyforge.domain.BodySystem
 import com.anatomyforge.domain.Bookmark
 import com.anatomyforge.domain.QuizQuestion
+import com.anatomyforge.domain.StudyEvent
+import com.anatomyforge.domain.StudyOverview
 import com.anatomyforge.domain.Structure
 import com.anatomyforge.domain.WrongQuestion
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -74,42 +77,92 @@ class AnatomyRepositoryImpl @Inject constructor(
         } else {
             dao.saveWrong(WrongEntity(questionId, (dao.count(questionId) ?: 0) + 1, System.currentTimeMillis()))
         }
+        dao.insertEvent(StudyEventEntity(fma = questionId.substringAfter(":"), kind = ANSWER, at = System.currentTimeMillis()))
     }
 
-    /** 两类题：归属系统与主要功能。干扰项由主键哈希固定，重进不跳题。 */
-    override fun quizQuestions(count: Int): List<QuizQuestion> {
-        val rng = Random(20261202)
-        val pool = structures.shuffled(rng).take(count.coerceAtMost(structures.size))
-        return pool.map { s ->
-            val systemQuestion = s.fma.hashCode() % 2 == 0
-            if (systemQuestion) {
-                val others = BodySystem.entries.map { it.zhCn }.filter { it != s.system }.shuffled(Random(s.fma.hashCode())).take(3)
-                val options = (others + s.system).shuffled(Random(s.fma.hashCode() + 7))
-                QuizQuestion(
-                    id = "sys:${s.fma}",
-                    prompt = "「${s.zhCn}」属于哪个系统？",
-                    options = options,
-                    answerIndex = options.indexOf(s.system),
-                    reason = "${s.zhCn}（${s.en}）归 ${s.system}，位于${s.region}。",
-                    relatedFma = s.fma,
-                )
-            } else {
-                val others = structures.filter { it.fma != s.fma }
-                    .shuffled(Random(s.fma.hashCode())).take(3).map { it.function }
-                val options = (others + s.function).shuffled(Random(s.fma.hashCode() + 11))
-                QuizQuestion(
-                    id = "fun:${s.fma}",
-                    prompt = "「${s.zhCn}」的主要作用是什么？",
-                    options = options,
-                    answerIndex = options.indexOf(s.function),
-                    reason = "${s.zhCn}：${s.function}",
-                    relatedFma = s.fma,
-                )
-            }
+    override fun quizQuestions(count: Int, system: String?): List<QuizQuestion> {
+        val pool = if (system.isNullOrBlank()) structures else structures.filter { it.system == system }
+        val picked = pool.shuffled(Random((system ?: "all").hashCode() + count)).take(count.coerceAtMost(pool.size))
+        return picked.map { questionFor(it) }
+    }
+
+    /** 题号里带着结构主键，错题本只要存题号就能把原题还原出来。 */
+    override fun questionById(id: String): QuizQuestion? {
+        val fma = id.substringAfter(":")
+        val structure = findByFma(fma) ?: return null
+        return questionFor(structure, forceSystem = id.startsWith("sys:"))
+    }
+
+    private fun questionFor(structure: Structure, forceSystem: Boolean = structure.fma.hashCode() % 2 == 0): QuizQuestion {
+        val seed = structure.fma.hashCode()
+        return if (forceSystem) {
+            val others = BodySystem.entries.map { it.zhCn }.filter { it != structure.system }
+                .shuffled(Random(seed)).take(3)
+            val options = (others + structure.system).shuffled(Random(seed + 7))
+            QuizQuestion(
+                id = "sys:${structure.fma}",
+                prompt = "「${structure.zhCn}」属于哪个系统？",
+                options = options,
+                answerIndex = options.indexOf(structure.system),
+                reason = "${structure.zhCn}（${structure.en}）归 ${structure.system}，位于${structure.region}。",
+                relatedFma = structure.fma,
+            )
+        } else {
+            val others = structures.filter { it.fma != structure.fma }
+                .shuffled(Random(seed)).take(3).map { it.function }
+            val options = (others + structure.function).shuffled(Random(seed + 11))
+            QuizQuestion(
+                id = "fun:${structure.fma}",
+                prompt = "「${structure.zhCn}」的主要作用是什么？",
+                options = options,
+                answerIndex = options.indexOf(structure.function),
+                reason = "${structure.zhCn}：${structure.function}",
+                relatedFma = structure.fma,
+            )
         }
+    }
+
+    override suspend fun recordStudy(fma: String, kind: String) {
+        dao.insertEvent(StudyEventEntity(fma = fma, kind = kind, at = System.currentTimeMillis()))
+    }
+
+    override fun recentViews(): Flow<List<StudyEvent>> =
+        dao.events().map { rows ->
+            rows.filter { it.kind == VIEW && findByFma(it.fma) != null }
+                .distinctBy { it.fma }
+                .take(6)
+                .map { StudyEvent(it.fma, it.kind, it.at) }
+        }
+
+    override fun overview(): Flow<StudyOverview> =
+        combine(dao.bookmarks(), dao.wrongs(), dao.events()) { marks, wrongs, events ->
+            val today = dayIndex(System.currentTimeMillis())
+            StudyOverview(
+                todayAnswers = events.count { it.kind == ANSWER && dayIndex(it.at) == today },
+                bookmarkCount = marks.size,
+                wrongCount = wrongs.size,
+                streakDays = streak(events.map { dayIndex(it.at) }.toSet(), today),
+                viewedCount = events.filter { it.kind == VIEW }.distinctBy { it.fma }.size,
+            )
+        }
+
+    /** 手机时区按东八区算日序号，今天没学时从昨天往前数，连续有记录的天数就是打卡天数。 */
+    private fun dayIndex(epochMs: Long): Long = (epochMs + 8L * 3600L * 1000L) / 86_400_000L
+
+    private fun streak(days: Set<Long>, today: Long): Int {
+        if (days.isEmpty()) return 0
+        var cursor = if (days.contains(today)) today else today - 1
+        var n = 0
+        while (days.contains(cursor)) {
+            n++
+            cursor--
+        }
+        return n
     }
 
     private companion object {
         const val ASSET_PATH = "anatomy/structures.json"
+        const val VIEW = "view"
+        const val ANSWER = "answer"
     }
 }

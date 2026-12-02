@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -35,6 +36,7 @@ import com.anatomyforge.feature.atlas.AtlasScreen
 import com.anatomyforge.feature.atlas.SystemScreen
 import com.anatomyforge.feature.atlas.ViewerScreen
 import com.anatomyforge.feature.detail.DetailScreen
+import com.anatomyforge.feature.home.HomeScreen
 import com.anatomyforge.feature.notes.NotesScreen
 import com.anatomyforge.feature.quiz.QuizScreen
 import com.anatomyforge.feature.search.SearchScreen
@@ -49,16 +51,17 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@Serializable object HomeRoute
 @Serializable object AtlasRoute
 @Serializable data class SystemRoute(val system: String)
 @Serializable data class DetailRoute(val fma: String)
 @Serializable object ViewerRoute
 @Serializable object SearchRoute
-@Serializable object QuizRoute
+@Serializable data class QuizRoute(val mode: String, val system: String)
 @Serializable object NotesRoute
 @Serializable object SettingsRoute
 
-/** 装好就能用：五个页签、十二系统、3D 查看器、练习、笔记、日志设置。 */
+/** 装好就能用：今天、图谱、3D、练习、收藏、我的，六个页签都是真页面。 */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -112,7 +115,8 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    ATLAS("图谱", Icons.Default.Home),
+    TODAY("今天", Icons.Default.Home),
+    ATLAS("图谱", Icons.Default.Search),
     VIEWER("3D", Icons.Default.Place),
     QUIZ("练习", Icons.Default.Edit),
     NOTES("收藏", Icons.Default.Star),
@@ -124,6 +128,10 @@ private fun AppScaffold(onExportLog: () -> Unit) {
     val navController = rememberNavController()
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val tabs = Tab.entries.toList()
+    val goTab: (Int) -> Unit = { index ->
+        selected = index
+        navController.navigateToTab(index)
+    }
 
     Scaffold(
         bottomBar = {
@@ -131,12 +139,10 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                 tabs.forEachIndexed { index, tab ->
                     NavigationBarItem(
                         selected = selected == index,
-                        onClick = {
-                            selected = index
-                            navController.navigateToTab(index)
-                        },
+                        onClick = { goTab(index) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label) },
+                        alwaysShowLabel = false,
                     )
                 }
             }
@@ -144,9 +150,25 @@ private fun AppScaffold(onExportLog: () -> Unit) {
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = AtlasRoute,
+            startDestination = HomeRoute,
             modifier = Modifier.padding(padding),
         ) {
+            composable<HomeRoute> {
+                HomeScreen(
+                    onOpenDetail = { navController.navigate(DetailRoute(it)) },
+                    onOpenQuiz = { mode, system ->
+                        selected = 3
+                        navController.navigate(QuizRoute(mode, system)) {
+                            popUpTo(HomeRoute) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onOpenAtlas = { goTab(1) },
+                    onOpenSearch = { navController.navigate(SearchRoute) },
+                    onOpenViewer = { goTab(2) },
+                )
+            }
             composable<AtlasRoute> {
                 AtlasScreen(
                     onOpenSystem = { navController.navigate(SystemRoute(it)) },
@@ -171,8 +193,16 @@ private fun AppScaffold(onExportLog: () -> Unit) {
             composable<SearchRoute> {
                 SearchScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
             }
-            composable<QuizRoute> {
-                QuizScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
+            composable<QuizRoute> { entry ->
+                val route = entry.toRoute<QuizRoute>()
+                var mode by rememberSaveable { mutableStateOf(route.mode) }
+                var system by rememberSaveable { mutableStateOf(route.system) }
+                QuizScreen(
+                    initialMode = mode,
+                    initialSystem = system,
+                    onModeChange = { m, s -> mode = m; system = s },
+                    onOpenDetail = { navController.navigate(DetailRoute(it)) },
+                )
             }
             composable<NotesRoute> {
                 NotesScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
@@ -183,16 +213,36 @@ private fun AppScaffold(onExportLog: () -> Unit) {
 }
 
 private fun NavController.navigateToTab(index: Int) {
-    val route = when (index) {
-        0 -> AtlasRoute
-        1 -> ViewerRoute
-        2 -> QuizRoute
-        3 -> NotesRoute
-        else -> SettingsRoute
-    }
-    navigate(route) {
-        popUpTo(AtlasRoute) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
+    when (index) {
+        0 -> navigate(HomeRoute) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        1 -> navigate(AtlasRoute) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        2 -> navigate(ViewerRoute) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        3 -> navigate(QuizRoute("RANDOM", "")) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        4 -> navigate(NotesRoute) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        else -> navigate(SettingsRoute) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
     }
 }

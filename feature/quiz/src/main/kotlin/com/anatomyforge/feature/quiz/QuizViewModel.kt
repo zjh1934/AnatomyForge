@@ -3,6 +3,7 @@ package com.anatomyforge.feature.quiz
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anatomyforge.domain.AnatomyRepository
+import com.anatomyforge.domain.QuizMode
 import com.anatomyforge.domain.QuizQuestion
 import com.anatomyforge.domain.WrongQuestion
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,18 +21,31 @@ data class QuizUiState(
     val selected: Int? = null,
     val answered: Boolean = false,
     val finished: Boolean = false,
+    val mode: QuizMode = QuizMode.RANDOM,
+    val system: String = "",
 )
 
+/** 三分法借鉴章节习题、收藏习题与每日练习的成熟做法：随机、按系统、错题重练。 */
 @HiltViewModel
 class QuizViewModel @Inject constructor(
     private val repository: AnatomyRepository,
 ) : ViewModel() {
 
-    private val _ui = MutableStateFlow(QuizUiState(questions = repository.quizQuestions(10)))
+    private val _ui = MutableStateFlow(QuizUiState())
     val ui = _ui.asStateFlow()
     val wrongs: Flow<List<WrongQuestion>> = repository.wrongQuestions()
+    private var wrongIds: List<String> = emptyList()
 
-    val current: QuizQuestion? get() = _ui.value.questions.getOrNull(_ui.value.index)
+    fun load(modeName: String, system: String, ids: List<String>) {
+        wrongIds = ids
+        val mode = QuizMode.entries.firstOrNull { it.name == modeName } ?: QuizMode.RANDOM
+        val questions = when (mode) {
+            QuizMode.RANDOM -> repository.quizQuestions(10)
+            QuizMode.SYSTEM -> repository.quizQuestions(10, system.ifBlank { null })
+            QuizMode.WRONGS -> ids.mapNotNull { repository.questionById(it) }
+        }
+        _ui.value = QuizUiState(questions = questions, mode = mode, system = system)
+    }
 
     fun choose(optionIndex: Int) {
         val state = _ui.value
@@ -58,8 +72,10 @@ class QuizViewModel @Inject constructor(
     }
 
     fun restart() {
-        _ui.value = QuizUiState(questions = repository.quizQuestions(10))
+        val state = _ui.value
+        load(state.mode.name, state.system, wrongIds)
     }
 
     fun structureName(fma: String): String = repository.findByFma(fma)?.zhCn ?: fma
+    fun systems() = repository.systems()
 }

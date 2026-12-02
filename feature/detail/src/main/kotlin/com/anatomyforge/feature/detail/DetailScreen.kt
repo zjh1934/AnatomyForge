@@ -50,6 +50,7 @@ fun DetailScreen(
     var draft by remember { mutableStateOf("") }
 
     LaunchedEffect(savedNote) { draft = savedNote }
+    LaunchedEffect(fma) { viewModel.markViewed(fma) }
 
     Scaffold(
         topBar = {
