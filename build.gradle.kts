@@ -13,13 +13,9 @@ plugins {
     alias(libs.plugins.ksp) apply false
 }
 
-// Java 与 Kotlin 用同一个编译目标，全部模块保持一致。
+// Android 模块默认 Java 1.8，Kotlin 对齐过去，两边一致。
 subprojects {
     tasks.withType<KotlinCompile>().configureEach {
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
-    }
-    tasks.withType<JavaCompile>().configureEach {
-        sourceCompatibility = "17"
-        targetCompatibility = "17"
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_1_8)
     }
 }
