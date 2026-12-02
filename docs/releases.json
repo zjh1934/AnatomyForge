@@ -1,6 +1,21 @@
 {
   "app": "层见",
   "repo": "https://github.com/zjh1934/AnatomyForge",
-  "updated": "2026-12-02",
-  "releases": []
+  "updated": "2026-12-02 13:18 UTC",
+  "releases": [
+    {
+      "tag": "v0.1.0",
+      "name": "层见 v0.1.0",
+      "published": "2026-12-02T12:56:15Z",
+      "url": "https://github.com/zjh1934/AnatomyForge/releases/tag/v0.1.0",
+      "notes": "层见 · AnatomyForge 首个版本。\n\n**装上能做什么**\n- 启动直接进主页，日志按天记在本机，界面一键导出完整 Markdown。\n- 首次打开可填 GitHub 令牌，之后每 15 分钟把当天日志送到仓库 logs/ 目录，随时查问题、安排后续改动；跳过也照常记本地。\n- 包名 `com.anatomyforge.app`，图标是三层错位人体加一道剖切线。\n\n**APK 怎么来的**\n推 v 标签触发 GitHub Actions：装 JDK 与 Android SDK、编出 APK、上传到这里，并同步[历史版本页](https://zjh1934.github.io/AnatomyForge/history.html)。\n\n**代码**\n每块功能先联网读成熟实现再接适配层：日志分片借鉴 androidfilelogger，上传用 GitHub Contents API 的 PUT 写法，周期任务用 WorkManager，令牌存系统加密偏好，导出用 ACTION_CREATE_DOCUMENT。\n\n本产品用于医学教育，不构成诊疗建议。\n\n**Full Changelog**: https://github.com/zjh1934/AnatomyForge/commits/v0.1.0",
+      "apks": [
+        {
+          "name": "-v0.1.0.apk",
+          "url": "https://github.com/zjh1934/AnatomyForge/releases/download/v0.1.0/-v0.1.0.apk",
+          "size": 17397899
+        }
+      ]
+    }
+  ]
 }
