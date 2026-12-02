@@ -42,6 +42,7 @@ fun HomeScreen(
     onOpenAtlas: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenViewer: () -> Unit,
+    onOpenReport: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val overview by viewModel.overview.collectAsStateWithLifecycle(StudyOverview())
@@ -68,6 +69,7 @@ fun HomeScreen(
                     onAtlas = onOpenAtlas,
                     onSearch = onOpenSearch,
                     onViewer = onOpenViewer,
+                    onReport = onOpenReport,
                 )
             }
             item {
@@ -145,6 +147,7 @@ private fun QuickActions(
     onAtlas: () -> Unit,
     onSearch: () -> Unit,
     onViewer: () -> Unit,
+    onReport: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -156,6 +159,7 @@ private fun QuickActions(
             OutlinedButton(onClick = onSearch, Modifier.weight(1f)) { Text("搜结构") }
             OutlinedButton(onClick = onViewer, Modifier.weight(1f)) { Text("3D 人体") }
         }
+        OutlinedButton(onClick = onReport, Modifier.fillMaxWidth()) { Text("看学习报告 · 三十天与十二系统") }
     }
 }
 

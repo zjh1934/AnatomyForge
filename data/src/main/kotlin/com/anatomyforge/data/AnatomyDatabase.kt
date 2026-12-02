@@ -12,7 +12,9 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "bookmark")
 data class BookmarkEntity(
     @PrimaryKey val fma: String,
@@ -20,6 +22,7 @@ data class BookmarkEntity(
     val createdAt: Long = 0L,
 )
 
+@Serializable
 @Entity(tableName = "wrong_question")
 data class WrongEntity(
     @PrimaryKey val questionId: String,
@@ -28,6 +31,7 @@ data class WrongEntity(
 )
 
 /** 一条流水记一次「点开结构」或「答过题」，首页统计与最近记录从这里聚合。 */
+@Serializable
 @Entity(tableName = "study_event")
 data class StudyEventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -70,6 +74,27 @@ interface UserDataDao {
 
     @Query("SELECT * FROM study_event ORDER BY at DESC")
     fun events(): Flow<List<StudyEventEntity>>
+
+    @Query("SELECT * FROM bookmark")
+    suspend fun allBookmarks(): List<BookmarkEntity>
+
+    @Query("SELECT * FROM wrong_question")
+    suspend fun allWrongs(): List<WrongEntity>
+
+    @Query("SELECT * FROM study_event")
+    suspend fun allEvents(): List<StudyEventEntity>
+
+    @Upsert
+    suspend fun saveBookmarks(items: List<BookmarkEntity>)
+
+    @Upsert
+    suspend fun saveWrongs(items: List<WrongEntity>)
+
+    @Query("SELECT COUNT(*) FROM study_event WHERE fma = :fma AND kind = :kind AND at = :at")
+    suspend fun eventExists(fma: String, kind: String, at: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEvents(items: List<StudyEventEntity>)
 }
 
 @Database(

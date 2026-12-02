@@ -25,6 +25,13 @@ interface AnatomyRepository {
     suspend fun recordStudy(fma: String, kind: String)
     fun recentViews(): Flow<List<StudyEvent>>
     fun overview(): Flow<StudyOverview>
+
+    /** 三十天热力与十二系统进度，报告页从这一份聚合读。 */
+    fun report(): Flow<StudyReport>
+
+    /** 导出本机用户数据成一段 JSON；导入时按主键合并，返回带进来的条数。 */
+    suspend fun exportBackup(): String
+    suspend fun importBackup(json: String): Int
 }
 
 @Serializable
@@ -55,6 +62,22 @@ data class StudyOverview(
     val wrongCount: Int = 0,
     val streakDays: Int = 0,
     val viewedCount: Int = 0,
+)
+
+/** day 是东八区日序号，报告页按它排格子。 */
+@Serializable
+data class DayCount(val day: Long, val views: Int, val answers: Int)
+
+@Serializable
+data class SystemCount(val system: String, val viewed: Int, val total: Int)
+
+@Serializable
+data class StudyReport(
+    val days: List<DayCount> = emptyList(),
+    val bySystem: List<SystemCount> = emptyList(),
+    val totalViews: Int = 0,
+    val totalAnswers: Int = 0,
+    val streakDays: Int = 0,
 )
 
 @Serializable

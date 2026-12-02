@@ -37,6 +37,7 @@ import com.anatomyforge.feature.atlas.SystemScreen
 import com.anatomyforge.feature.atlas.ViewerScreen
 import com.anatomyforge.feature.detail.DetailScreen
 import com.anatomyforge.feature.home.HomeScreen
+import com.anatomyforge.feature.home.ReportScreen
 import com.anatomyforge.feature.notes.NotesScreen
 import com.anatomyforge.feature.quiz.QuizScreen
 import com.anatomyforge.feature.search.SearchScreen
@@ -52,6 +53,7 @@ import java.util.Date
 import java.util.Locale
 
 @Serializable object HomeRoute
+@Serializable object ReportRoute
 @Serializable object AtlasRoute
 @Serializable data class SystemRoute(val system: String)
 @Serializable data class DetailRoute(val fma: String)
@@ -167,7 +169,11 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                     onOpenAtlas = { goTab(1) },
                     onOpenSearch = { navController.navigate(SearchRoute) },
                     onOpenViewer = { goTab(2) },
+                    onOpenReport = { navController.navigate(ReportRoute) },
                 )
+            }
+            composable<ReportRoute> {
+                ReportScreen(onBack = { navController.popBackStack() })
             }
             composable<AtlasRoute> {
                 AtlasScreen(

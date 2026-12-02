@@ -4,16 +4,21 @@ import android.content.Context
 import com.anatomyforge.domain.AnatomyRepository
 import com.anatomyforge.domain.BodySystem
 import com.anatomyforge.domain.Bookmark
+import com.anatomyforge.domain.DayCount
 import com.anatomyforge.domain.QuizQuestion
 import com.anatomyforge.domain.StudyEvent
 import com.anatomyforge.domain.StudyOverview
+import com.anatomyforge.domain.StudyReport
 import com.anatomyforge.domain.Structure
+import com.anatomyforge.domain.SystemCount
 import com.anatomyforge.domain.WrongQuestion
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +31,9 @@ private data class Wordbook(
     val structures: List<Structure> = emptyList(),
 )
 
+private val backupJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+private val wordbookJson = Json { ignoreUnknownKeys = true }
+
 /** 词表只读一次缓存，用户数据经 Room，题目按结构主键稳定生成。 */
 @Singleton
 class AnatomyRepositoryImpl @Inject constructor(
@@ -35,7 +43,7 @@ class AnatomyRepositoryImpl @Inject constructor(
 
     private val structures: List<Structure> by lazy {
         val text = context.assets.open(ASSET_PATH).bufferedReader().use { it.readText() }
-        Json { ignoreUnknownKeys = true }.decodeFromString<Wordbook>(text).structures
+        wordbookJson.decodeFromString<Wordbook>(text).structures
     }
 
     override fun systems(): List<BodySystem> = BodySystem.entries.toList()
@@ -145,6 +153,50 @@ class AnatomyRepositoryImpl @Inject constructor(
                 viewedCount = events.filter { it.kind == VIEW }.distinctBy { it.fma }.size,
             )
         }
+
+    /** 三十天按日排格子，十二系统按「看过几个 / 一共几个」出进度，报告页只读这一份。 */
+    override fun report(): Flow<StudyReport> = dao.events().map { rows ->
+        val today = dayIndex(System.currentTimeMillis())
+        val byDay = rows.groupBy { dayIndex(it.at) }
+        val days = ((today - 29)..today).map { day ->
+            val list = byDay[day].orEmpty()
+            DayCount(day, list.count { it.kind == VIEW }, list.count { it.kind == ANSWER })
+        }
+        val viewed = rows.filter { it.kind == VIEW }.map { it.fma }.toSet()
+        val bySystem = systems().map { system ->
+            val all = listBySystem(system.zhCn)
+            SystemCount(system.zhCn, all.count { it.fma in viewed }, all.size)
+        }
+        StudyReport(
+            days = days,
+            bySystem = bySystem,
+            totalViews = viewed.size,
+            totalAnswers = rows.count { it.kind == ANSWER },
+            streakDays = streak(rows.map { dayIndex(it.at) }.toSet(), today),
+        )
+    }
+
+    override suspend fun exportBackup(): String = backupJson.encodeToString(
+        BackupFile(
+            exportedAt = System.currentTimeMillis(),
+            bookmarks = dao.allBookmarks(),
+            wrongs = dao.allWrongs(),
+            events = dao.allEvents(),
+        ),
+    )
+
+    /** 收藏与错题按主键合并，流水按「结构+类型+时间」去重，重复导入同一份也不会翻倍。 */
+    override suspend fun importBackup(json: String): Int {
+        val file = backupJson.decodeFromString<BackupFile>(json)
+        if (file.app != "层见") return 0
+        if (file.bookmarks.isNotEmpty()) dao.saveBookmarks(file.bookmarks)
+        if (file.wrongs.isNotEmpty()) dao.saveWrongs(file.wrongs)
+        val fresh = file.events
+            .filter { dao.eventExists(it.fma, it.kind, it.at) == 0 }
+            .map { it.copy(id = 0L) }
+        if (fresh.isNotEmpty()) dao.insertEvents(fresh)
+        return file.bookmarks.size + file.wrongs.size + fresh.size
+    }
 
     /** 手机时区按东八区算日序号，今天没学时从昨天往前数，连续有记录的天数就是打卡天数。 */
     private fun dayIndex(epochMs: Long): Long = (epochMs + 8L * 3600L * 1000L) / 86_400_000L
