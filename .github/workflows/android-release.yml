@@ -38,6 +38,7 @@ jobs:
 
       - name: 编出 APK
         run: |
+          chmod +x ./gradlew
           set -o pipefail
           ./gradlew :app:assembleDomesticDebug --stacktrace 2>&1 | tee build.log
 
