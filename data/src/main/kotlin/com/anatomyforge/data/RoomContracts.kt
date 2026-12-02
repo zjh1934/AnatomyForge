@@ -1,13 +1,8 @@
 package com.anatomyforge.data
 
-/** Room 实体与预置 anatomy.db；表级 FRAS 见 aoci.database.txt
- *  表结构变更必须同步 aoci.database.txt 与 aoci.code.txt */
+/** 结构词表是 APK 内只读资产，Room 只存用户自己的收藏、笔记与错题。 */
 object RoomContracts {
-    const val DB_NAME = "anatomy.db"
+    const val DB_NAME = "anatomy_user.db"
     const val DB_VERSION = 1
-    val TABLES = listOf(
-        "structure", "structure_alias", "mesh_asset", "asset_pack",
-        "question", "exam_paper", "wrong_book", "bookmark",
-        "annotation", "history", "motion", "acupoint", "imaging_slice",
-    )
+    val TABLES = listOf("bookmark", "wrong_question")
 }

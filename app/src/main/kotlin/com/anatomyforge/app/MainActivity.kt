@@ -5,49 +5,70 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.anatomyforge.feature.atlas.AtlasScreen
+import com.anatomyforge.feature.atlas.SystemScreen
+import com.anatomyforge.feature.atlas.ViewerScreen
+import com.anatomyforge.feature.detail.DetailScreen
+import com.anatomyforge.feature.notes.NotesScreen
+import com.anatomyforge.feature.quiz.QuizScreen
+import com.anatomyforge.feature.search.SearchScreen
+import com.anatomyforge.feature.settings.SettingsScreen
 import com.anatomyforge.logging.AppLog
 import com.anatomyforge.logging.LogScheduler
 import com.anatomyforge.logging.MarkdownExporter
 import com.anatomyforge.logging.TokenStore
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.serialization.Serializable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 启动直接进主页：看状态、导出完整 md、随时回来改令牌。 */
+@Serializable object AtlasRoute
+@Serializable data class SystemRoute(val system: String)
+@Serializable data class DetailRoute(val fma: String)
+@Serializable object ViewerRoute
+@Serializable object SearchRoute
+@Serializable object QuizRoute
+@Serializable object NotesRoute
+@Serializable object SettingsRoute
+
+/** 装好就能用：五个页签、十二系统、3D 查看器、练习、笔记、日志设置。 */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = TokenStore(applicationContext)
-        val exporter = MarkdownExporter(applicationContext)
 
         setContent {
             var showSetup by rememberSaveable { mutableStateOf(!store.isDecided()) }
+            val exporter = MarkdownExporter(applicationContext)
             val exportLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("text/markdown"),
             ) { uri ->
@@ -57,6 +78,10 @@ class MainActivity : ComponentActivity() {
                     }
                     AppLog.i("完整日志已导出")
                 }
+            }
+            val exportLog = {
+                val day = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                exportLauncher.launch("层见-日志-$day.md")
             }
 
             MaterialTheme {
@@ -79,52 +104,95 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 } else {
-                    HomeScreen(
-                        uploading = store.isEnabled(),
-                        onExport = {
-                            val day = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-                            exportLauncher.launch("层见-日志-$day.md")
-                        },
-                        onSetup = { showSetup = true },
-                    )
+                    AppScaffold(onExportLog = exportLog)
                 }
             }
         }
     }
 }
 
+private enum class Tab(val label: String, val icon: ImageVector) {
+    ATLAS("图谱", Icons.Default.Home),
+    VIEWER("3D", Icons.Default.Place),
+    QUIZ("练习", Icons.Default.Edit),
+    NOTES("收藏", Icons.Default.Star),
+    SETTINGS("我的", Icons.Default.Settings),
+}
+
 @Composable
-private fun HomeScreen(
-    uploading: Boolean,
-    onExport: () -> Unit,
-    onSetup: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(
-            painter = painterResource(R.mipmap.ic_launcher),
-            contentDescription = stringResource(R.string.app_name),
-            modifier = Modifier.size(96.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(10.dp))
-        Text(
-            if (uploading) "日志每 15 分钟自动送到仓库，本地也留一份" else "日志记在本机，随时可以导出",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.height(28.dp))
-        Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) {
-            Text("导出完整日志（Markdown）")
+private fun AppScaffold(onExportLog: () -> Unit) {
+    val navController = rememberNavController()
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = Tab.entries.toList()
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                tabs.forEachIndexed { index, tab ->
+                    NavigationBarItem(
+                        selected = selected == index,
+                        onClick = {
+                            selected = index
+                            navController.navigateToTab(index)
+                        },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = AtlasRoute,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable<AtlasRoute> {
+                AtlasScreen(
+                    onOpenSystem = { navController.navigate(SystemRoute(it)) },
+                    onOpenSearch = { navController.navigate(SearchRoute) },
+                    onOpenViewer = { navController.navigate(ViewerRoute) },
+                )
+            }
+            composable<SystemRoute> { entry ->
+                SystemScreen(
+                    system = entry.toRoute<SystemRoute>().system,
+                    onOpenDetail = { navController.navigate(DetailRoute(it)) },
+                )
+            }
+            composable<DetailRoute> { entry ->
+                DetailScreen(
+                    fma = entry.toRoute<DetailRoute>().fma,
+                    onBack = { navController.popBackStack() },
+                    onOpenViewer = { navController.navigate(ViewerRoute) },
+                )
+            }
+            composable<ViewerRoute> { ViewerScreen() }
+            composable<SearchRoute> {
+                SearchScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
+            }
+            composable<QuizRoute> {
+                QuizScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
+            }
+            composable<NotesRoute> {
+                NotesScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
+            }
+            composable<SettingsRoute> { SettingsScreen(onExportLog = onExportLog) }
         }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = onSetup, modifier = Modifier.fillMaxWidth()) {
-            Text("令牌与上传设置")
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.disclaimer_education), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private fun NavController.navigateToTab(index: Int) {
+    val route = when (index) {
+        0 -> AtlasRoute
+        1 -> ViewerRoute
+        2 -> QuizRoute
+        3 -> NotesRoute
+        else -> SettingsRoute
+    }
+    navigate(route) {
+        popUpTo(AtlasRoute) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

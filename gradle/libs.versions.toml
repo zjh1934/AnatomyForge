@@ -21,6 +21,8 @@ work = "2.9.1"
 securityCrypto = "1.1.0-alpha06"
 moshi = "1.15.1"
 junit = "4.13.2"
+hiltNavigationCompose = "1.2.0"
+lifecycleRuntimeCompose = "2.8.7"
 
 [libraries]
 filament-android = { group = "com.google.android.filament", name = "filament-android", version.ref = "filament" }
@@ -51,6 +53,8 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
+hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
+lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
