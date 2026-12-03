@@ -51,6 +51,14 @@ jobs:
           {
             echo "# 云端构建记录 · source=CI · run=${GITHUB_RUN_ID} · ref=${GITHUB_REF_NAME} · result=${RESULT}"
             echo
+            if [ "$RESULT" = "failure" ]; then
+              echo '## 编译错误摘录'
+              echo
+              echo '```'
+              grep -E '^e: |^w: |error:|Unresolved reference|None of the following' /tmp/gradle.log | head -60 || true
+              echo '```'
+              echo
+            fi
             echo '```'
             tail -n "$TAIL" /tmp/gradle.log 2>/dev/null || echo "暂无日志"
             echo '```'

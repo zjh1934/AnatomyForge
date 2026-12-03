@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.anatomyforge.feature.atlas
 
 import android.content.Context
