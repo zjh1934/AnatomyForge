@@ -16,5 +16,6 @@ android {
 dependencies {
     implementation(libs.timber)
     implementation(libs.okhttp)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.coroutines.android)
 }

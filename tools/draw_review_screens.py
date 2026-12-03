@@ -874,6 +874,74 @@ def diagnostic_screen(outdir):
     return save(img, outdir, "08_我的_上传诊断日志.png")
 
 
+def diagnostic_photos(outdir):
+    img, d = phone("⑨ 我的 · 上传前带两张附图", "按规矩绘制")
+    topbar(d, "上传诊断日志", back=True)
+    y = CONTENT_Y + 18
+    card(d, CX0, y, 358, 74, SECONDARY_CONTAINER, OUTLINE)
+    text(d, CX0 + 14, y + 10, "诊断日志上传（可选功能）", 14, INK, bold=True)
+    wrap(d, CX0 + 14, y + 32,
+         "脱敏日志与主动选中的附图经 HTTPS 传到 GitHub 私有仓；附图手机端重编码丢 EXIF/GPS，30 天删除。",
+         11, 330, MUTED, line_h=15, max_lines=2)
+    y += 86
+    text(d, CX0, y, "令牌已存好，点上传不用再填", 12, MUTED)
+    y += 24
+    field(d, CX0, y, 358, "给这次上传留一句话（可选，120 字内）", "剖面这层看清楚了", h=64)
+    y += 76
+    text(d, CX0, y, "附图（可选，一次最多 3 张）", 14, INK, bold=True)
+    y += 22
+    # 两张已选图的缩略块，颜色取自工程语义色，示意缩略与「去掉」
+    for i, fill in enumerate((PRIMARY_CONTAINER, TERTIARY_CONTAINER)):
+        x = CX0 + i * 104
+        rrect(d, (x, y, x + 84, y + 84), 10, fill, OUTLINE)
+        d.ellipse((x + 28, y + 22, x + 56, y + 50), fill=CYAN if i == 0 else ORANGE)
+        text(d, x + 42, y + 90, "去掉", 11, PRIMARY, anchor="mm")
+    text(d, CX0 + 218, y + 30, "已选 2 张", 13, INK)
+    text(d, CX0 + 218, y + 52, "合计 318 KB", 12, MUTED)
+    y += 116
+    button(d, CX0, y, 358, 42, "从相册选附图", filled=False)
+    y += 52
+    button(d, CX0, y, 358, 44, "上传诊断日志")
+    y += 56
+    wrap(d, CX0, y,
+         "机主选哪张才读哪张，不申请全量相册权限；不选图照样能传文字日志。",
+         11, 358, MUTED, line_h=16, max_lines=2)
+    navbar(d, 5)
+    return save(img, outdir, "08b_我的_上传前带两张附图.png")
+
+
+def diagnostic_receipt(outdir):
+    img, d = phone("⑩ 我的 · 上传完成回执", "按规矩绘制")
+    topbar(d, "上传诊断日志", back=True)
+    y = CONTENT_Y + 18
+    card(d, CX0, y, 358, 352, SECONDARY_CONTAINER, OUTLINE)
+    text(d, CX0 + 14, y + 12, "上传完成", 19, INK, bold=True)
+    text(d, CX0 + 14, y + 42, "会话 20261204093001 · 2026-12-04T09:30:12+08:00", 11, MUTED)
+    text(d, CX0 + 14, y + 62, "6 个文件 · 含 2 张附图 · 324 KB", 14, INK, bold=True)
+    y2 = y + 90
+    text(d, CX0 + 14, y2, "仓内目录", 13, INK, bold=True)
+    text(d, CX0 + 14, y2 + 18, "anatomyforge/v0.9.9/2026-12-04/20261204093001", 11, MUTED)
+    y2 += 46
+    for name in (
+        "· ..._main.log",
+        "· ..._device.json",
+        "· ..._shot01.jpg",
+        "· ..._shot02.jpg",
+        "· _session.json",
+    ):
+        text(d, CX0 + 14, y2, name, 11, MUTED)
+        y2 += 19
+    text(d, CX0 + 14, y + 318, "复制目录    收起回执", 13, PRIMARY)
+    y += 364
+    button(d, CX0, y, 358, 44, "上传诊断日志")
+    y += 54
+    wrap(d, CX0, y,
+         "回执里的会话号、文件清单与体积都从这次上传的真实结果来，传完就能核。",
+         11, 358, MUTED, line_h=16, max_lines=2)
+    navbar(d, 5)
+    return save(img, outdir, "08c_我的_上传完成回执.png")
+
+
 def quiz(outdir):
     img, d = phone("⑥ 练习 · QuizScreen", "按源码绘制")
     topbar(d, "随堂练习")
@@ -1121,6 +1189,7 @@ def main():
         section_bookmark_screen(outdir),
         quiz(outdir), quiz_answered(outdir), notes(outdir),
         notes_with_section(outdir), settings(outdir), diagnostic_screen(outdir),
+        diagnostic_photos(outdir), diagnostic_receipt(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),
     ]
     sheet = contact_sheet(paths, outdir)

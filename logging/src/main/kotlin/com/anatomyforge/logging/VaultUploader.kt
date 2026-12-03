@@ -25,15 +25,20 @@ data class UploadOutcome(
     val message: String,
     val code: String = "",
     val sessionId: String = "",
+    val repoPath: String = "",
+    val uploadedAt: String = "",
+    val fileNames: List<String> = emptyList(),
     val fileCount: Int = 0,
+    val imageCount: Int = 0,
     val totalBytes: Long = 0,
     val warn: Boolean = false,
 )
 
 /**
- * 只在用户亲手点「上传诊断日志」时工作：读本机日志 → 五步脱敏 → 按 RULES 第 4/5/6 章
- * 建一次会话目录 → Contents API 逐文件 PUT，最后传 _session.json → 成功后覆盖 manifest
- * 与 quota 自己那一行。没有定时器、没有后台上报、没有删除权限。
+ * 只在用户亲手点「上传诊断日志」时工作：读本机日志 → 五步脱敏 → 附图重编码 →
+ * 按 RULES v1.1 建一次会话目录 → Contents API 逐文件 PUT，最后传 _session.json
+ * → 成功后覆盖 manifest、quota 自己那一行与 README 最近上传行，并给出一份完整回执。
+ * 没有定时器、没有后台上报、没有删除权限。
  */
 class VaultUploader(context: Context) {
 
@@ -50,6 +55,16 @@ class VaultUploader(context: Context) {
     private val repoUrl =
         "https://api.github.com/repos/${VaultConfig.REPO_OWNER}/${VaultConfig.REPO_NAME}"
 
+    private data class SessionFile(
+        val name: String,
+        val bytes: ByteArray,
+        val role: String? = null,
+        val mime: String = "text/plain",
+        val exifStripped: Boolean = false,
+    ) {
+        val sha12: String get() = Sanitizer.sha12Bytes(bytes)
+    }
+
     /** 首次填写令牌时先校验仓库可访问，通过后才加密落盘。 */
     suspend fun verify(token: String): UploadOutcome = withContext(Dispatchers.IO) {
         try {
@@ -60,11 +75,24 @@ class VaultUploader(context: Context) {
         }
     }
 
-    suspend fun upload(token: String, note: String = ""): UploadOutcome = withContext(Dispatchers.IO) {
+    suspend fun upload(
+        token: String,
+        note: String = "",
+        photos: List<PhotoEncoder.Photo> = emptyList(),
+    ): UploadOutcome = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!prefs.canUpload(now)) {
             return@withContext UploadOutcome(false, "上传太频繁，稍等几分钟再试", "rate")
         }
+        if (photos.size > VaultConfig.IMAGE_MAX_PER_SESSION) {
+            return@withContext UploadOutcome(
+                false, "一次最多带 3 张附图，去掉几张再传", "photo_count",
+            )
+        }
+        if (photos.any { it.bytes.size > VaultConfig.IMAGE_MAX_SINGLE_BYTES }) {
+            return@withContext UploadOutcome(false, "有图还是太大，换一张再传", "photo_size")
+        }
+
         val verified = verify(token)
         if (!verified.ok) return@withContext verified
 
@@ -97,53 +125,77 @@ class VaultUploader(context: Context) {
         val dirPath = "${VaultConfig.APP_ID}/v${AppLog.versionTag}/$date/$sessionId"
         check(dirPath.startsWith(VaultConfig.APP_ID + "/"))
         val prefix = "${sessionId}_${VaultConfig.APP_ID}_v${AppLog.versionTag}_$hash"
-        val files = listOf(
-            "${prefix}_main.log" to main.text,
-            "${prefix}_device.json" to device.text,
-        )
-        val total = files.sumOf { it.second.toByteArray(Charsets.UTF_8).size.toLong() }
-        if (files.size > VaultConfig.SESSION_MAX_FILES || total > VaultConfig.SESSION_MAX_BYTES) {
+
+        val files = buildList {
+            add(SessionFile("${prefix}_main.log", main.text.toByteArray(Charsets.UTF_8), "main", "text/plain"))
+            add(SessionFile("${prefix}_device.json", device.text.toByteArray(Charsets.UTF_8), "device", "application/json"))
+            photos.forEachIndexed { index, photo ->
+                val role = "shot%02d".format(index + 1)
+                add(
+                    SessionFile(
+                        "${prefix}_$role.jpg", photo.bytes, role, "image/jpeg", exifStripped = true,
+                    ),
+                )
+            }
+        }
+        val total = files.sumOf { it.bytes.size.toLong() }
+        if (files.size + 1 > VaultConfig.SESSION_MAX_FILES || total > VaultConfig.SESSION_MAX_BYTES) {
             return@withContext UploadOutcome(false, "这次日志超过单次上限，已取消上传", "size_over")
         }
         val noteSafe = if (note.isBlank()) "" else {
-            val checked = Sanitizer.run(note.take(VaultConfig.NOTE_MAX_CHARS))
+            val checked = Sanitizer.note(note.take(VaultConfig.NOTE_MAX_CHARS))
             if (checked.ok) checked.text else ""
+        }
+        if (photos.isNotEmpty()) {
+            AppLog.event(
+                "LOG_UPLOAD_SHOT", "OK", "n/a", "上传页",
+                "count=${photos.size} bytes=${photos.sumOf { it.bytes.size }}",
+            )
         }
 
         // 中途失败记下同一个 session_id，下次进页重试补缺，绝不新开目录。
         val done = prefs.pendingDone().split(",").filter { it.isNotBlank() }.toMutableSet()
-        for ((name, text) in files) {
-            if (name in done) continue
-            val outcome = putFile(token, "$dirPath/$name", text, "diag: $sessionId $name")
+        for (file in files) {
+            if (file.name in done) continue
+            val outcome = putFile(token, "$dirPath/${file.name}", file.bytes, "diag: $sessionId ${file.name}")
             if (!outcome.ok) {
                 prefs.setPendingSession(sessionId)
                 prefs.setPendingDone(done.joinToString(","))
                 return@withContext outcome
             }
-            done += name
+            done += file.name
         }
         val sessionText = sessionJson(sessionId, files, noteSafe, main.rule, hash)
-        val last = putFile(token, "$dirPath/_session.json", sessionText, "diag: $sessionId session")
+        val last = putFile(
+            token, "$dirPath/_session.json",
+            sessionText.toByteArray(Charsets.UTF_8), "diag: $sessionId session",
+        )
         if (!last.ok) {
             prefs.setPendingSession(sessionId)
             prefs.setPendingDone(done.joinToString(","))
             return@withContext last
         }
 
-        val quotaUpdated = updateQuotaAndManifest(token, sessionId, dirPath, files, total, used)
+        val quotaUpdated = updateQuotaAndManifest(token, sessionId, dirPath, files, total, used, photos.size)
         prefs.noteUpload(now)
         prefs.clearPendingSession()
         prefs.setPendingDone("")
         if (quotaUpdated) prefs.setUsedBytes(used + total)
+        val uploadedAt = isoNow()
         AppLog.event(
             "LOG_UPLOAD_OK", "OK", "n/a", "上传页",
-            "session=$sessionId files=${files.size} bytes=$total",
+            "session=$sessionId files=${files.size} images=${photos.size} bytes=$total",
         )
+        AppLog.event("LOG_UPLOAD_DONE", "OK", "n/a", "上传页", "session=$sessionId files=${files.size}")
         UploadOutcome(
-            true,
-            "上传完成 · $sessionId · ${files.size} 个文件 · ${total / 1024} KB",
+            ok = true,
+            message = "上传完成 · $sessionId · ${files.size + 1} 个文件 · ${total / 1024} KB",
             sessionId = sessionId,
-            fileCount = files.size,
+            repoPath = dirPath,
+            uploadedAt = uploadedAt,
+            fileNames = files.map { it.name } + "_session.json",
+            fileCount = files.size + 1,
+            imageCount = photos.size,
             totalBytes = total,
             warn = warn,
         )
@@ -162,16 +214,16 @@ class VaultUploader(context: Context) {
         }
     }
 
-    private fun putFile(token: String, path: String, text: String, message: String): UploadOutcome {
+    private fun putFile(token: String, path: String, bytes: ByteArray, message: String): UploadOutcome {
         val url = "$contentsBase/$path"
         return try {
             var sha = getSha(token, url)
             try {
-                writeOnce(token, url, text, message, sha)
+                writeOnce(token, url, bytes, message, sha)
             } catch (e: UploadHttpException) {
                 if (e.status != 409) throw e
                 sha = getSha(token, url)
-                writeOnce(token, url, text, message, sha)
+                writeOnce(token, url, bytes, message, sha)
             }
             UploadOutcome(true, "")
         } catch (e: Exception) {
@@ -180,11 +232,11 @@ class VaultUploader(context: Context) {
     }
 
     private fun writeOnce(
-        token: String, url: String, text: String, message: String, sha: String?,
+        token: String, url: String, bytes: ByteArray, message: String, sha: String?,
     ) {
         val payload = JSONObject().apply {
             put("message", message)
-            put("content", Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+            put("content", Base64.encodeToString(bytes, Base64.NO_WRAP))
             put("branch", VaultConfig.BRANCH)
             if (!sha.isNullOrBlank()) put("sha", sha)
         }.toString()
@@ -213,7 +265,7 @@ class VaultUploader(context: Context) {
     /** 只改 quota.json 里自己那一行；409 重试 2 次后放弃累加，绝不覆盖别的项目字段。 */
     private fun updateQuotaAndManifest(
         token: String, sessionId: String, dirPath: String,
-        files: List<Pair<String, String>>, total: Long, usedBefore: Long,
+        files: List<SessionFile>, total: Long, usedBefore: Long, imageCount: Int,
     ): Boolean {
         var quotaOk = false
         for (attempt in 0..2) {
@@ -230,7 +282,7 @@ class VaultUploader(context: Context) {
                 apps.put(VaultConfig.APP_ID, mine)
                 json.put("apps", apps)
                 writeOnce(
-                    token, url, json.toString(2), "quota: $sessionId",
+                    token, url, json.toString(2).toByteArray(Charsets.UTF_8), "quota: $sessionId",
                     obj.optString("sha").takeIf { it.isNotBlank() },
                 )
                 quotaOk = true
@@ -245,12 +297,8 @@ class VaultUploader(context: Context) {
         // manifest 只有上传成功才覆盖写，失败的上传不写（RULES 第 7 章）。
         try {
             val names = JSONArray()
-            files.forEach { (name, text) ->
-                names.put(JSONObject().apply {
-                    put("name", name)
-                    put("bytes", text.toByteArray(Charsets.UTF_8).size)
-                    put("sha256", Sanitizer.sha12(text))
-                })
+            files.forEach { file ->
+                names.put(fileEntry(file))
             }
             val manifest = JSONObject().apply {
                 put("app_id", VaultConfig.APP_ID)
@@ -260,6 +308,9 @@ class VaultUploader(context: Context) {
                 put("repo_path", dirPath)
                 put("files", names)
                 put("totals_bytes", total)
+                put("image_count", imageCount)
+                put("images_bytes", files.filter { it.role?.startsWith("shot") == true }
+                    .sumOf { it.bytes.size })
                 put("app_quota_bytes_used", usedBefore + total)
                 put("result", "ok")
                 put("fail_reason", "")
@@ -267,7 +318,8 @@ class VaultUploader(context: Context) {
             }
             val url = "$contentsBase/${VaultConfig.APP_ID}/manifest.json"
             writeOnce(
-                token, url, manifest.toString(2), "manifest: $sessionId", getSha(token, url),
+                token, url, manifest.toString(2).toByteArray(Charsets.UTF_8),
+                "manifest: $sessionId", getSha(token, url),
             )
         } catch (e: Exception) {
             AppLog.event("LOG_UPLOAD_FAIL", "manifest", "n/a", "上传页", "")
@@ -279,17 +331,26 @@ class VaultUploader(context: Context) {
             val obj = call(token, "$url?ref=${VaultConfig.BRANCH}", "GET", null)
             val updated = decodeContent(obj).lines().joinToString("\n") { line ->
                 if (line.startsWith("最近上传：")) {
-                    "最近上传：v${AppLog.versionTag} / ${isoNow()} / ${files.size} 文件 / $total 字节 / $sessionId"
+                    "最近上传：v${AppLog.versionTag} / ${isoNow()} / ${files.size + 1} 文件（含 $imageCount 张附图）/ $total 字节 / $sessionId"
                 } else line
             }
             writeOnce(
-                token, url, updated, "readme: $sessionId",
-                obj.optString("sha").takeIf { it.isNotBlank() },
+                token, url, updated.toByteArray(Charsets.UTF_8),
+                "readme: $sessionId", obj.optString("sha").takeIf { it.isNotBlank() },
             )
         } catch (e: Exception) {
             AppLog.event("LOG_UPLOAD_FAIL", "readme", "n/a", "上传页", "")
         }
         return quotaOk
+    }
+
+    private fun fileEntry(file: SessionFile): JSONObject = JSONObject().apply {
+        put("name", file.name)
+        put("bytes", file.bytes.size)
+        put("sha256", file.sha12)
+        if (file.role != null) put("role", file.role)
+        put("mime", file.mime)
+        if (file.exifStripped) put("exif_stripped", true)
     }
 
     private fun decodeContent(obj: JSONObject): String = String(
@@ -298,17 +359,12 @@ class VaultUploader(context: Context) {
     )
 
     private fun sessionJson(
-        sessionId: String, files: List<Pair<String, String>>,
+        sessionId: String, files: List<SessionFile>,
         note: String, rule: String, hash: String,
     ): String {
         val arr = JSONArray()
-        files.forEach { (name, text) ->
-            arr.put(JSONObject().apply {
-                put("name", name)
-                put("bytes", text.toByteArray(Charsets.UTF_8).size)
-                put("sha256", Sanitizer.sha12(text))
-            })
-        }
+        files.forEach { arr.put(fileEntry(it)) }
+        val imageFiles = files.filter { it.role?.startsWith("shot") == true }
         return JSONObject().apply {
             put("schema_version", VaultConfig.SCHEMA_VERSION)
             put("app_id", VaultConfig.APP_ID)
@@ -322,7 +378,9 @@ class VaultUploader(context: Context) {
             put("device_model", VaultConfig.deviceModel())
             put("locale", Locale.getDefault().toString())
             put("files", arr)
-            put("totals_bytes", files.sumOf { it.second.toByteArray(Charsets.UTF_8).size })
+            put("totals_bytes", files.sumOf { it.bytes.size })
+            put("image_count", imageFiles.size)
+            put("images_bytes", imageFiles.sumOf { it.bytes.size })
             put("trigger", "user_manual")
             put("sanitize_pass", rule)
             put("note", note.take(VaultConfig.NOTE_MAX_CHARS))
@@ -395,7 +453,7 @@ class VaultUploader(context: Context) {
             status == 429 -> "请求太频繁，约 10 分钟后可继续" to "rate"
             status == 404 -> "找不到这个仓库：检查令牌是否授权该仓库" to "network"
             status == 409 -> "文件已被更新，正在核对后重试" to "conflict"
-            status == 422 -> "请求被仓库拒绝，请改用「导出日志」" to "rejected"
+            status == 422 -> "请求被仓库拒绝，可去掉附图再试，或改用「导出日志」" to "rejected"
             else -> "日志已存好，联网后可点重试" to "network"
         }
         AppLog.event("LOG_UPLOAD_FAIL", code, "n/a", "上传页", "http=$status")

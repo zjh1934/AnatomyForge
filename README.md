@@ -100,9 +100,10 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 - 每次进入页面按官方 `NavController` 的集中监听记一行路由名，日志里能还原「今天 → 图谱 → 详情」这样的路径；只写路由名，不写搜索词与结构编号。
 - 事件行只记枚举、数值、档位、域名与版本；收藏笔记、搜索词、说名字定位的输入、断面书签留言和用户目录路径一律不进日志。
 - 全局未捕获异常先记一行「崩溃 · 最后页面＝某某」，再原样交还系统处理器；开机回读上次进程退出原因码。
-- 只有用户在三级页「我的 → 关于层见 → 上传诊断日志」亲手点上传，脱敏后的日志才经 GitHub Contents API 写进本人私有仓 `diagnostic-vault` 的 `anatomyforge/` 目录。
-- 一次上传一个会话目录：主日志与设备信息先传，`_session.json` 最后传并以其成功为准；成功后才覆盖 manifest、配额里自己那一行与 README 的最近上传行。失败按固定中文模板提示，日志与队列都留在手机上。
+- 只有用户在三级页「我的 → 关于层见 → 上传诊断日志」亲手点上传，脱敏后的日志才经 GitHub Contents API 写进本人私有仓 `diagnostic-vault` 的 `anatomyforge/` 目录。同一页可写一句留言、从系统 Photo Picker 选最多 3 张附图，跟日志进同一个会话目录。
+- 一次上传一个会话目录：主日志、设备信息与 `shot01.jpg`–`shot03.jpg` 先传，`_session.json` 最后传并以其成功为准；成功后才覆盖 manifest、配额里自己那一行与 README 的最近上传行，界面给一张完整回执（会话号、时间、逐文件清单、体积、仓内目录）。失败按固定中文模板提示，日志与队列都留在手机上。
 - 令牌是只勾这一个私有仓的 fine-grained PAT，校验通过后用系统 Keystore 的 AES/GCM 加密落盘；备份规则排除令牌偏好与本机日志。零令牌时把 `.log` 导出到本机，由机主在电脑上自行上传。
+- 附图在手机端按官方 `ExifInterface` 读旋转角度，用 `Bitmap` 解码、长边收到 1080、JPEG q82 重编码，EXIF/GPS 随编码丢掉，单张 600 KB、一次 3 张，落进原有「会话 8 文件 / 8 MiB」配额里，31–90 天瘦身时随会话删掉。仓规矩见 `diagnostic-vault` 的 RULES v1.1。
 - 3D 页额外记网页控制台、HTTP 错误、资源出错与渲染探针结果，真机上看不到模型时翻日志就能定位。
 
 相关代码在 `logging/`，界面在 `feature/settings/`。
@@ -132,7 +133,7 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 | 离线人体与穴位 | Three.js 官方 `GLTFLoader` / `OrbitControls` / `TubeGeometry` / `Raycaster`，Mesh2Motion 的 CC0 人体网格，`acupoints3D` 的 361 穴坐标、姿态烘焙与贴面算法 |
 | 三种练习 | compose-quiz 的章节 / 收藏 / 每日练习三分法，AnkiDroid 的筛选牌组思路 |
 | 本机数据 | Room 官方 `@Entity` / `@Dao` / `@Insert` / `@Upsert` / `Flow` 与 `Migration(1,2)`，Hilt `@Provides` / `@Binds` |
-| 诊断日志 | `SmartMoveSystems/androidfilelogger` 的滚动分片、GitHub 官方 Contents API 的 PUT 写法、AndroidKeystore AES/GCM、五步脱敏流水线 |
+| 诊断日志与附图 | `SmartMoveSystems/androidfilelogger` 的滚动分片、GitHub 官方 Contents API 的 PUT 写法、AndroidKeystore AES/GCM、五步脱敏流水线、Android Developers 的 Photo Picker 与 `ExifInterface` / `Bitmap` 重编码 |
 | 云端打包 | `setup-java`、`setup-gradle`、`softprops/action-gh-release` |
 
 分层：`domain` 放纯 Kotlin 契约，`data` 放两份只读词表、Room 与备份格式，`render` 放 WebView 四档来源与 Filament 渲染边界，`logging` 管日志，六个 `feature` 放已经能用的页面，`app` 装配导航。解剖结构与穴位共用一张 Structure 表和同一个仓库，收藏、笔记、学习流水零改动就一起覆盖。渲染统一走 `SceneContract`。全部第三方资产登记在 [ATTRIBUTION.md](ATTRIBUTION.md)。

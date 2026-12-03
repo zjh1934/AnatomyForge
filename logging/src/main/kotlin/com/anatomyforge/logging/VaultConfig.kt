@@ -13,8 +13,12 @@ object VaultConfig {
     const val REPO_NAME = "diagnostic-vault"
     const val BRANCH = "main"
     const val TOKEN_NAME = "anatomyforge-logdrop"
-    const val SANITIZE_VERSION = "cengjian-sanitize-1.0"
-    const val SCHEMA_VERSION = 1
+    const val SANITIZE_VERSION = "cengjian-sanitize-1.1"
+    const val SCHEMA_VERSION = 2
+    const val IMAGE_MAX_PER_SESSION = 3
+    const val IMAGE_MAX_SINGLE_BYTES = 600 * 1024
+    const val IMAGE_LONG_EDGE = 1080
+    const val IMAGE_JPEG_QUALITY = 82
     const val LOCAL_DIR = "logs"
     const val SINGLE_FILE_MAX_BYTES = 2 * 1024 * 1024
     const val SESSION_MAX_FILES = 8

@@ -13,7 +13,6 @@ import dagger.hilt.android.HiltAndroidApp
 class AnatomyForgeApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        AppLog.install(this)
         AppLog.versionTag = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         }.getOrDefault("")
@@ -25,6 +24,7 @@ class AnatomyForgeApp : Application() {
                 @Suppress("DEPRECATION") info.versionCode
             }
         }.getOrDefault(0)
+        AppLog.install(this)
 
         // 上一轮进程为什么退的，开机先读回日志；只记原因码与 pid 这类数值。
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {

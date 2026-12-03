@@ -76,8 +76,18 @@ object Sanitizer {
         return "$head\n[TRUNCATED]\n$tail"
     }
 
-    fun sha12(text: String): String = MessageDigest.getInstance("SHA-256")
-        .digest(text.toByteArray(Charsets.UTF_8))
+    /** 留言是 RULES 第 8 章明确允许的 ≤120 字录入：只抹敏感片段，不按整行内容丢弃。 */
+    fun note(raw: String): Outcome {
+        var text = raw.take(VaultConfig.NOTE_MAX_CHARS)
+        REDACT.forEach { (pattern, mask) -> text = pattern.replace(text, mask) }
+        val hits = BLACKLIST.count { it.containsMatchIn(text) }
+        return Outcome(text, hits == 0, 0, sha12(text), VaultConfig.SANITIZE_VERSION)
+    }
+
+    fun sha12(text: String): String = sha12Bytes(text.toByteArray(Charsets.UTF_8))
+
+    fun sha12Bytes(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
         .take(12)
 }

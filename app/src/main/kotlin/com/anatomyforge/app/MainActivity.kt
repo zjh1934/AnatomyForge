@@ -119,6 +119,7 @@ private fun AppScaffold(onExportLog: () -> Unit) {
         val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
             val name = destination.route
                 ?.substringAfterLast('.')
+                ?.substringBefore('?')
                 ?.substringBefore('/')
                 ?: "未知页面"
             AppLog.i("进入页面 · $name · 来自 $previous")

@@ -92,6 +92,46 @@ def source_checks() -> None:
         "0 处旧写法",
     )
 
+    # RULES v1.1：会话附图。配额与会话上限不扩，图压到 600KB / 3 张落进原 8MiB。
+    encoder = (log_dir / "PhotoEncoder.kt").read_text(encoding="utf-8")
+    check(
+        "附图在手机端重编码丢 EXIF",
+        (log_dir / "PhotoEncoder.kt").exists()
+        and "ExifInterface" in encoder
+        and "Bitmap.CompressFormat.JPEG" in encoder
+        and "openInputStream" in encoder,
+        "PhotoEncoder.kt",
+    )
+    check(
+        "附图参数写死且落在原配额里",
+        'IMAGE_MAX_PER_SESSION = 3' in config
+        and 'IMAGE_MAX_SINGLE_BYTES = 600 * 1024' in config
+        and 'SCHEMA_VERSION = 2' in config
+        and 'session_mb' not in config,
+        "3 张 / 600KB / schema 2",
+    )
+    ui_text = ui.read_text(encoding="utf-8")
+    check(
+        "选图走系统 Photo Picker",
+        "PickMultipleVisualMedia" in ui_text
+        and "READ_MEDIA_IMAGES" not in ui_text
+        and "READ_EXTERNAL_STORAGE" not in ui_text,
+        "免全量相册权限",
+    )
+    check(
+        "上传完成给完整回执",
+        "上传完成" in ui_text and "r.repoPath" in ui_text and "r.fileNames" in ui_text,
+        "会话号 / 目录 / 逐文件清单",
+    )
+    check(
+        "附图按 RULES v1.1 落仓",
+        'shot%02d' in uploader
+        and 'put("image_count"' in uploader
+        and 'put("exif_stripped", true)' in uploader
+        and 'put("sanitize_pass", rule)' in uploader,
+        "shot01–03 / image_count / exif_stripped",
+    )
+
 
 def apk_checks(apk: Path) -> None:
     check("安装包存在", apk.is_file(), str(apk))

@@ -6,7 +6,7 @@
 
 界面改完跑一次 `python3 tools/draw_review_screens.py /data/workspace/层见界面评审`，按当前源码重画一套带手机外壳的示意图，交给第三方研究员看图看代码提意见。研究员说看不到图就如实记下来，意见自己权衡，采纳的才动代码。色值集中在 `AnatomyForgeTheme.kt`，页面里读 `MaterialTheme.colorScheme`；绘图脚本的配色跟着主题一起改，图和代码说同一套话。
 
-诊断日志按私有仓 `diagnostic-vault` 的 RULES v1.0 落地：本机按天写纯文本 `.log`，只有用户在三级页亲手点上传才经 Contents API 写进仓里；上传前跑五步脱敏流水线，命中黑名单即中止。失败提示用固定模板，服务端原文不进界面。令牌用系统 Keystore 加密，备份排除令牌偏好与本机日志；云端构建记录照旧写进 `logs/build/`。
+诊断日志按私有仓 `diagnostic-vault` 的 RULES v1.1 落地：本机按天写纯文本 `.log`，只有用户在三级页亲手点上传才经 Contents API 写进仓里；上传前跑五步脱敏流水线，命中黑名单即中止。附图走系统 Photo Picker，机主选哪张才读哪张，手机端按 `ExifInterface` 与 `Bitmap` 重编码丢掉 EXIF/GPS，按 `shot01`–`shot03` 跟日志进同一个会话目录，传完给一张完整回执。失败提示用固定模板，服务端原文不进界面。令牌用系统 Keystore 加密，备份排除令牌偏好与本机日志；云端构建记录照旧写进 `logs/build/`。
 
 剖面页是 `app/src/main/assets/viewer/section.html` 与 `section.js`，三个 `THREE.Plane` 常挂材质、收起时把 `constant` 推远，模板组与封盖平面按官方示例成对增减。改完跑 `python3 tools/check_section_view.py /data/workspace/层见界面评审`：起本地静态服务，用 Chromium 等十五个分片装完，拖切面、切俯视、开透视、双击设旋转中心，核对控制台与断面像素，留下实测图。
 
