@@ -7,6 +7,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
+/** 上传失败带上 HTTP 码，日志里就能分清令牌失效与网络波动。 */
+class UploadFailure(val code: Int, detail: String) : IllegalStateException("GitHub $code: $detail")
+
 /**
  * 用 GitHub Contents API 把一份 Markdown 日志写进仓库。
  * 写法来自官方「创建或更新文件内容」端点：PUT + message + base64 content + branch；
@@ -39,10 +42,19 @@ class GithubLogUploader(private val config: LogConfig = LogConfig()) {
 
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) error("GitHub ${response.code}: ${body.take(200)}")
+                if (!response.isSuccessful) throw UploadFailure(response.code, sanitize(body))
                 JSONObject(body).optJSONObject("content")?.optString("sha").orEmpty()
             }
         }
+
+    /** 报错正文里可能带回令牌或请求头，写进日志前先抹掉。 */
+    private fun sanitize(body: String): String = body
+        .replace(Regex("ghp_[A-Za-z0-9]+"), "[令牌]")
+        .replace(Regex("github_pat_[A-Za-z0-9_]+"), "[令牌]")
+        .replace(Regex("(?i)authorization\\S*"), "[请求头]")
+        .replace("|", "\\|")
+        .replace("\n", " ")
+        .take(200)
 
     private fun readSha(token: String, url: String): String? {
         val request = Request.Builder()
@@ -54,7 +66,7 @@ class GithubLogUploader(private val config: LogConfig = LogConfig()) {
         return client.newCall(request).execute().use { response ->
             if (response.code == 404) return null
             val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) error("读取日志版本 ${response.code}: ${body.take(160)}")
+            if (!response.isSuccessful) throw UploadFailure(response.code, sanitize(body))
             JSONObject(body).optString("sha").takeIf { it.isNotBlank() }
         }
     }

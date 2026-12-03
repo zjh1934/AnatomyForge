@@ -4,7 +4,9 @@
 
 写之前先把这一块的源码读完，写完回头核一遍依赖和版本。Gradle 坐标集中在 gradle/libs.versions.toml，改动一并登记 ATTRIBUTION.md 的署名与版本。模型类资产进 assets 前跑一遍 tools/check_assets_license.py，清单由 tools/gen_manifest.py 生成。
 
-界面改完跑一次 `python3 tools/draw_review_screens.py /data/workspace/层见界面评审`，按当前源码重画一套带手机外壳的示意图，交给第三方研究员看图看代码提意见。研究员说看不到图就如实记下来，意见自己权衡，采纳的才动代码。
+界面改完跑一次 `python3 tools/draw_review_screens.py /data/workspace/层见界面评审`，按当前源码重画一套带手机外壳的示意图，交给第三方研究员看图看代码提意见。研究员说看不到图就如实记下来，意见自己权衡，采纳的才动代码。色值集中在 `AnatomyForgeTheme.kt`，页面里读 `MaterialTheme.colorScheme`；绘图脚本的配色跟着主题一起改，图和代码说同一套话。
+
+端上日志写进 `logs/app/`，云端构建记录写进 `logs/build/`；上传失败记 HTTP 码、重试次数与网络类型，错误正文先脱敏。崩溃处理器记完最后页面就交还系统。
 
 离线全量查看器走两条流水线。上游 human-atlas 更新时，手动触发 `.github/workflows/atlas-assets.yml`：取源码、`tools/localize_atlas.py` 按字典翻界面、`npm run build`、`tools/install_atlas_assets.py` 把产物铺进 assets 根目录并写回仓库。字典逐条对账，上游改了哪句会当场报出来，跟着更新那一句即可。结构名与 FMA 编号保留标准英文术语。
 

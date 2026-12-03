@@ -9,6 +9,10 @@ object AppLog {
     @Volatile
     private var installed = false
 
+    /** 崩溃时记下用户最后停在哪个页面，只存路由名，不带搜索词或编号。 */
+    @Volatile
+    var lastPage: String = "启动"
+
     fun install(context: Context, config: LogConfig = LogConfig()) {
         if (installed) return
         synchronized(this) {

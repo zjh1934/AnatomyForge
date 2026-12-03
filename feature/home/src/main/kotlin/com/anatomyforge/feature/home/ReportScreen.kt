@@ -83,7 +83,7 @@ fun ReportScreen(
                     when {
                         report.streakDays >= 7 -> "连着学了 ${report.streakDays} 天，这个节奏挺稳的"
                         report.streakDays >= 1 -> "已经连着学了 ${report.streakDays} 天，今天再来一次就接上了"
-                        else -> "点开一个结构，报告就热闹起来了"
+                        else -> "答满十题、点开几个结构，报告就热起来了"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )

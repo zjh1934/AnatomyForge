@@ -30,22 +30,23 @@ SX0, SX1, SY0, SY1 = 23, 407, 34, 886
 CX0, CX1 = 36, 394
 TOP_Y, CONTENT_Y, NAV_Y = 84, 142, 802
 
-INK = "#1D1B20"
-MUTED = "#625B71"
-PRIMARY = "#6750A4"
+INK = "#16324F"
+MUTED = "#5A7186"
+PRIMARY = "#0F2742"
 ON_PRIMARY = "#FFFFFF"
-PRIMARY_CONTAINER = "#EADDFF"
-SECONDARY_CONTAINER = "#E8DEF8"
-SURFACE = "#FFFBFE"
-SURFACE_VARIANT = "#E7E0EC"
-OUTLINE = "#CAC4D0"
-CARD = "#FDF7FF"
+PRIMARY_CONTAINER = "#D7E8F2"
+SECONDARY_CONTAINER = "#D8F1EE"
+TERTIARY_CONTAINER = "#FBE4CF"
+SURFACE = "#FDFCFF"
+SURFACE_VARIANT = "#E7ECF1"
+OUTLINE = "#C4CFD9"
+CARD = "#FDFCFF"
 BG = "#EFF2F7"
 SHELL = "#20293A"
 SHELL_EDGE = "#0B1220"
 NAVY = "#0F2742"
-CYAN = "#35C4B5"
-ORANGE = "#F5A25D"
+CYAN = "#0B8C84"
+ORANGE = "#B75D1F"
 
 
 def tw(d, s, f):
@@ -97,7 +98,7 @@ def chip(d, x, y, label, selected=False, size=13):
     h = 34
     rrect(d, (x, y, x + w, y + h), 17,
           SECONDARY_CONTAINER if selected else SURFACE,
-          PRIMARY if selected else OUTLINE)
+          CYAN if selected else OUTLINE)
     text(d, x + w / 2, y + h / 2 - size * 0.62, label, size,
          INK if selected else MUTED)
     return w
@@ -345,7 +346,7 @@ def meridian(outdir):
     return save(img, outdir, "04_经络穴位.png")
 
 
-def viewer(outdir, mode, name, note, dots=False, acu=False):
+def viewer(outdir, mode, name, note, dots=False, acu=False, offline_warning=False):
     img, d = phone(name, "按源码绘制")
     topbar(d, "3D 人体")
     x = CX0 - 4
@@ -363,6 +364,11 @@ def viewer(outdir, mode, name, note, dots=False, acu=False):
     if acu:
         chip(d, CX1 - 76, CONTENT_Y + 62, "穴位", selected=True)
     body_figure(d, (CX0, y, CX1, 760), accent=CYAN if not acu else ORANGE, dots=dots)
+    if offline_warning:
+        card(d, CX0 + 8, y + 8, 342, 62, TERTIARY_CONTAINER, ORANGE)
+        wrap(d, CX0 + 20, y + 16,
+             "现在没网，在线全量打不开；点上面的「离线全量」，装包里那套照样能点",
+             11, 318, INK, 16, 2)
     # 站点里的中文控件
     rrect(d, (CX0 + 8, y + 10, CX0 + 116, y + 42), 8, "#13263B", "#2D4A63")
     text(d, CX0 + 18, y + 18, "人体图谱 3D", 12, "#EAF4F8")
@@ -386,7 +392,8 @@ def viewer(outdir, mode, name, note, dots=False, acu=False):
         text(d, CX0 + 20, 708, "足三里 · ST36", 13, "#EAF4F8")
         text(d, CX0 + 20, 730, "足阳明胃经 · 教学定位", 11, "#9FB6C6")
     navbar(d, 2)
-    return save(img, outdir, f"05_3D_{mode}.png")
+    suffix = "_断网" if offline_warning else ""
+    return save(img, outdir, f"05_3D_{mode}{suffix}.png")
 
 
 def quiz(outdir):
@@ -405,12 +412,41 @@ def quiz(outdir):
     return save(img, outdir, "06_练习.png")
 
 
+def quiz_answered(outdir):
+    img, d = phone("⑥ 练习 · QuizScreen（答题反馈）", "按源码绘制")
+    topbar(d, "随堂练习")
+    x = CX0
+    for lab in ("随堂十题", "按系统练", "错题重练"):
+        x += chip(d, x, CONTENT_Y, lab, selected=(lab == "随堂十题")) + 8
+    text(d, CX0, CONTENT_Y + 48, "第 1 / 10 题 · 已得 0 分", 12, MUTED)
+    y = CONTENT_Y + 74
+    card(d, CX0, y, 358, 290, CARD, OUTLINE)
+    wrap(d, CX0 + 16, y + 14, "颅骨属于下列哪个系统？", 18, 326, INK, 26, 2)
+    for i, opt in enumerate(("运动系统", "消化系统", "呼吸系统", "循环系统")):
+        by = y + 62 + i * 54
+        if i == 2:  # 选错的那一项
+            rrect(d, (CX0 + 16, by, CX1 - 16, by + 44), 22, "#B3261E")
+            text(d, W / 2, by + 13, opt, 14, "#FFFFFF", anchor="ma")
+        else:
+            button(d, CX0 + 16, by, 326, 44, opt, True, 14)
+    y += 300
+    card(d, CX0, y, 358, 96, CARD, OUTLINE)
+    text(d, CX0 + 14, y + 10, "答错了，看一眼解析", 13, "#B3261E")
+    wrap(d, CX0 + 14, y + 34, "颅骨属运动系统，构成头部骨性支架并保护脑。",
+         12, 326, INK, 18, 2)
+    y += 104
+    button(d, CX0, y, 358, 44, "下一题", True)
+    navbar(d, 3)
+    return save(img, outdir, "06_练习_答题反馈.png")
+
+
 def notes(outdir):
     img, d = phone("⑦ 收藏 · NotesScreen（空态）", "按源码绘制")
     topbar(d, "收藏与笔记")
     text(d, W / 2, 420, "还没有收藏", 20, INK, anchor="ma")
     wrap(d, 76, 456, "去图谱里点开一个结构，右上角点星星就收进来了",
          14, 280, MUTED, 22, 2)
+    button(d, 130, 522, 170, 44, "逛逛图谱", True)
     navbar(d, 4)
     return save(img, outdir, "07_收藏空态.png")
 
@@ -430,7 +466,7 @@ def settings(outdir):
     y += 58
     text(d, CX0, y, "日志自动上传", 17, INK)
     y += 26
-    wrap(d, CX0, y, "已开启：每 15 分钟上传当天日志，进入页面也记一行",
+    wrap(d, CX0, y, "已开启：每 15 分钟上传日志，页面轨迹、失败原因与崩溃都记",
          12, 340, MUTED, 18, 1)
     y += 28
     field(d, CX0, y, 358, "GitHub 令牌", value="", h=54)
@@ -444,7 +480,7 @@ def settings(outdir):
     card(d, CX0, y, 358, 128, CARD, OUTLINE)
     text(d, CX0 + 12, y + 8, "关于层见", 14, INK)
     for i, line in enumerate((
-        "0.9.1 · com.anatomyforge.app",
+        "0.9.2 · com.anatomyforge.app",
         "96 个结构、124 个常用穴、十二系统、三档 3D",
         "离线全量 2234 个结构，界面已翻成中文",
         "0.9.0 起同一证书，新版直接覆盖装",
@@ -483,7 +519,7 @@ def report(outdir):
         text(d, CX1 - 12, y + 8, "0 / 8", 10, MUTED, anchor="ra")
         rrect(d, (CX0 + 12, y + 34, CX1 - 12, y + 40), 3, SURFACE_VARIANT)
         y += 60
-    text(d, CX0, y + 4, "点开一个结构，报告就热闹起来了", 12, MUTED)
+    text(d, CX0, y + 4, "答满十题、点开几个结构，报告就热起来了", 12, MUTED)
     navbar(d, 0)
     return save(img, outdir, "09_学习报告.png")
 
@@ -492,7 +528,7 @@ def search(outdir):
     img, d = phone("⑩ 搜索 · SearchScreen（空态）", "按源码绘制")
     topbar(d, "搜索结构")
     field(d, CX0, CONTENT_Y, 358, "输中文名、英文名或 FMA 编号", h=56)
-    text(d, CX0, CONTENT_Y + 66, "试试这些，或直接输结构名", 11, MUTED)
+    text(d, CX0, CONTENT_Y + 66, "试试这些，点一下就搜，或直接输结构名", 11, MUTED)
     x = CX0
     for term in ("心脏", "股骨", "足三里", "胃"):
         w = tw(d, term, font(12)) + 24
@@ -558,7 +594,7 @@ def contact_sheet(paths, outdir):
     sheet = Image.new("RGB", (cols * cellw, rows * cellh + 40), "#FFFFFF")
     d = ImageDraw.Draw(sheet)
     text(d, 16, 10, "层见 · 按源码绘制的带壳界面一览（给研究员看图用）", 18, NAVY)
-    for i, p in enumerate(paths[:16]):
+    for i, p in enumerate(paths[:20]):
         im = Image.open(p).convert("RGB").resize((cellw, cellh))
         sheet.paste(im, ((i % cols) * cellw, 40 + (i // cols) * cellh))
     out = Path(outdir) / "00_界面总览.png"
@@ -576,14 +612,17 @@ def main():
     paths = [
         first_run(outdir), home(outdir), atlas(outdir), meridian(outdir),
         viewer(outdir, "在线全量", "⑤ 3D · 在线全量 ViewerScreen",
-               "2234 个可点结构、十五个系统层、按 FMA 检索，来自开源 human-atlas，联网时最全。"),
+               "需联网 · 2234 个可点结构、十五个系统层、按 FMA 检索，来自开源 human-atlas，联网时最全。"),
+        viewer(outdir, "在线全量", "⑤ 3D · 在线全量断网提示",
+               "需联网 · 断网时给一条橙色提示，指路装包自带的离线全量。",
+               offline_warning=True),
         viewer(outdir, "离线全量", "⑤ 3D · 离线全量 ViewerScreen",
-               "2234 个结构、十五个系统层、搜索与爆炸图全在安装包里，断网也能点结构、切系统、拉开来细看。"),
+               "装包自带 · 2234 个结构、十五个系统层、搜索与爆炸图全在安装包里，飞行模式也能点。"),
         viewer(outdir, "离线穴位", "⑤ 3D · 离线穴位 ViewerScreen",
-               "人体、十四经连线与 124 个常用穴都在安装包里，断网也能转、点亮穴位看中文定位。",
+               "穴位专用 · 人体、十四经连线与 124 个常用穴都在安装包里，断网也能转、点亮穴位看中文定位。",
                dots=True, acu=True),
-        quiz(outdir), notes(outdir), settings(outdir), report(outdir),
-        search(outdir), detail(outdir), system_list(outdir),
+        quiz(outdir), quiz_answered(outdir), notes(outdir), settings(outdir),
+        report(outdir), search(outdir), detail(outdir), system_list(outdir),
     ]
     sheet = contact_sheet(paths, outdir)
     print(f"共 {len(paths)} 张单页 + 1 张总览")

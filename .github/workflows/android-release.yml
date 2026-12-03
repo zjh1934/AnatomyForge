@@ -49,7 +49,7 @@ jobs:
           TAIL=80
           if [ "$RESULT" = "failure" ]; then TAIL=300; fi
           {
-            echo "# 云端构建记录 · ${GITHUB_REF_NAME} · run ${GITHUB_RUN_ID} · ${RESULT}"
+            echo "# 云端构建记录 · source=CI · run=${GITHUB_RUN_ID} · ref=${GITHUB_REF_NAME} · result=${RESULT}"
             echo
             echo '```'
             tail -n "$TAIL" /tmp/gradle.log 2>/dev/null || echo "暂无日志"

@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 exportLauncher.launch("层见-日志-$day.md")
             }
 
-            MaterialTheme {
+            AnatomyForgeTheme {
                 if (showSetup) {
                     FirstRunScreen(
                         currentToken = store.read().orEmpty(),
@@ -141,6 +141,7 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                 ?.substringBefore('/')
                 ?: "未知页面"
             AppLog.i("进入页面 · $name · 来自 $previous")
+            AppLog.lastPage = name
             previous = name
         }
         navController.addOnDestinationChangedListener(listener)
@@ -233,7 +234,10 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                 )
             }
             composable<NotesRoute> {
-                NotesScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
+                NotesScreen(
+                    onOpenDetail = { navController.navigate(DetailRoute(it)) },
+                    onOpenAtlas = { goTab(1) },
+                )
             }
             composable<SettingsRoute> { SettingsScreen(onExportLog = onExportLog) }
         }

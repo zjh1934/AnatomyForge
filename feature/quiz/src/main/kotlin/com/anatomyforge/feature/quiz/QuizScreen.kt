@@ -83,6 +83,12 @@ fun QuizScreen(
                     if (state.answered) {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
+                                Text(
+                                    if (state.selected == question.answerIndex) "答对了" else "答错了，看一眼解析",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (state.selected == question.answerIndex)
+                                        MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                )
                                 Text(question.reason, style = MaterialTheme.typography.bodyMedium)
                                 Spacer(Modifier.height(8.dp))
                                 Button(onClick = { onOpenDetail(question.relatedFma) }) { Text("看这个结构") }

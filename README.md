@@ -8,7 +8,7 @@
 |---|---|
 | 软件名 | **层见**（英文 AnatomyForge） |
 | 包名 | `com.anatomyforge.app` |
-| 当前版本 | 0.9.1 |
+| 当前版本 | 0.9.2 |
 | LOGO | 三层错位人体 + 剖切线，深蓝配青橙白，SVG 源在 `assets/brand/logo.svg` |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
@@ -20,7 +20,7 @@
 
 0.9.0 起每个包都用 `signing/debug.keystore` 这一张证书签名，云端出包时 `apksigner verify --print-certs` 会跟 `signing/certificate.sha256` 对一次，指纹一致才发版。以后下载新版直接点覆盖安装，收藏、笔记、错题都留着。手上装的是 0.8.0 的话，这一版先卸一次旧版：老包是临时 runner 生成的证书，私钥随机器走了。升级前在「我的」里导出一次备份，装好再恢复，数据照样完整。
 
-0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB；0.9.1 让六个页签都带文字、日志记页面轨迹，体积基本一样。
+0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB；0.9.1 让六个页签都带文字、日志记页面轨迹；0.9.2 把品牌配色、上传失败分级与崩溃记录补齐，体积基本一样。
 
 ## 现在能用的
 
@@ -48,6 +48,12 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 
 流水线在 `.github/workflows/atlas-assets.yml`，手动触发一次就走完 setup-node 22、取上游源码、`tools/localize_atlas.py` 翻界面、`npm ci`、`npm run build`、`tools/install_atlas_assets.py` 铺资产、把产物写回仓库。上游的 `public/ATTRIBUTION.md` 随包分发，BodyParts3D 4.0 的 CC BY 4.0 署名、来源链接与改动说明都在里面。
 
+## 品牌配色与界面反馈
+
+`AnatomyForgeTheme.kt` 按官方 `lightColorScheme` 一次配齐整套语义色：深蓝 `#0F2742` 作主色，青 `#0B8C84` 作次要色，橙 `#B75D1F` 留给出错与提示，浅蓝浅青作卡片底色。功能界面继续读 `MaterialTheme.colorScheme`，页面里不写死色值；3D 页自带的深蓝画布和主题连成一片。
+
+按源码画出十六张带壳界面图请研究员看图之后，几处反馈也跟着落地：在线全量档断网时给一条橙色提示并指路离线全量；三档说明开头分别点明「需联网」「装包自带」「穴位专用」；收藏空态多一个「逛逛图谱」按钮，搜索空态点明快捷词可点，报告全零时给一句下一步；练习答完立刻写一句对错并展开解析，详情小标题用主色拉开层级；关于卡片版本改从系统 `PackageInfo.versionName` 读，出新版不用手抄。
+
 ## 中文界面怎么接的
 
 按 Vite 构建期静态替换的成熟做法，自己手写一份逐条对账的文案字典：`tools/localize_atlas.py` 把上游 `app/page.tsx`、`app/anatomy.ts`、`app/scene.tsx`、`app/model-download.ts` 与 `web/index.html` 里的 117 处界面文案换成中文，十五个系统名、系统说明、九个常见结构说明、搜索面板、详情面板、关于面板、加载与报错提示都覆盖，上游哪句改了脚本会当场报出来。结构名与 FMA 编号保留解剖学标准英文术语，检索与在线全量同一套叫法。产物是原生中文页面，React 怎么重渲染都不会把中文冲掉。实测过：本地静态服务器加无头浏览器跑一遍，十五个 gzip 分片全部命中，页面渲染出完整人体、`2,229 个结构可见`、十五个中文系统开关、`展开人体` 滑杆、中文搜索框与「来源与署名」，控制台没有加载错误。
@@ -60,9 +66,10 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 
 - 运行事件落到按天分片的本地 Markdown，「我的」里一键导出完整日志。
 - 每次进入页面按官方 `NavController` 的集中监听记一行路由名，日志里能还原「今天 → 图谱 → 详情」这样的路径；只写路由名，不写搜索词与结构编号。
-- 首次打开可填 GitHub 令牌，之后每 15 分钟自动把当天日志经 GitHub Contents API 送到仓库 `logs/` 目录。
-- 跳过也照常记本地日志；令牌存在系统加密存储里，日志正文只记运行事件与设备信息。
-- 云端每次构建都把编译记录刷新到 `logs/build/latest.md`，成功留 80 行，失败留 300 行。
+- 上传失败按 HTTP 码分级：记下 `code`、WorkManager 重试次数、网络类型（`WIFI` / `移动网络`），401 与 403 直接判令牌失效并提示去「我的」换一个；成功记字节数。错误正文先抹掉 `ghp_` 开头的令牌与请求头再落盘。
+- 全局未捕获异常先记一行「崩溃 · 最后页面＝某某」，再原样交还系统处理器；最后页面由导航监听同步更新。
+- 首次打开可填 GitHub 令牌，之后每 15 分钟自动把当天日志经 GitHub Contents API 送到仓库 `logs/app/` 目录。跳过也照常记本地日志；令牌存在系统加密存储里，日志正文只记运行事件与设备信息。
+- 端上日志头部写「来源：APP · 层见客户端」，云端构建记录首行写 `source=CI`，两者分处 `logs/app/` 与 `logs/build/`，翻目录一眼分清；构建记录成功留 80 行，失败留 300 行。
 
 相关代码在 `logging/`，界面在 `feature/settings/`。
 
@@ -74,6 +81,9 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 |---|---|
 | 六个页签与页面跳转 | Android Developers 的 NavigationBar + Scaffold、Navigation Compose 2.8 类型安全路由，`NavigationBarItem` 官方默认让六项都带文字标签 |
 | 页面轨迹日志 | Android Developers `NavController` 的 `addOnDestinationChangedListener` 集中监听与 `removeOnDestinationChangedListener` 注销，配 `DisposableEffect` |
+| 品牌主题 | Android Developers `MaterialTheme` + `lightColorScheme` 语义色写法，功能界面只读 `MaterialTheme.colorScheme` |
+| 崩溃与上传分级 | `Thread.setDefaultUncaughtExceptionHandler` 先留原处理器再交还，WorkManager `WorkerParameters.getRunAttemptCount`，`PackageInfo.versionName` 读版本 |
+| 界面评审图 | `tools/draw_review_screens.py` 用 PIL 按源码画带壳示意图，改了界面就重画 |
 | 今天首页与学习报告 | Now in Android 的 ForYou 卡片流、TimeImprint 与 Compose-HeatMap 的格子思路、Canvas 自绘 |
 | 换机备份 | Room-DB-Export-Import 的 CreateDocument / OpenDocument 写法，RideLogApp 的 JSON 合并恢复 |
 | 经络穴位词表 | WHO《Standard Acupuncture Nomenclature》第二版的十四经代码、FHIR 中医穴位代码系统、Compose 官方 `stickyHeader` |

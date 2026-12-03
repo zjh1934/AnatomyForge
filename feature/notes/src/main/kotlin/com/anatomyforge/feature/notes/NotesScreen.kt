@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import com.anatomyforge.domain.Bookmark
 @Composable
 fun NotesScreen(
     onOpenDetail: (String) -> Unit,
+    onOpenAtlas: () -> Unit,
     viewModel: NotesViewModel = hiltViewModel(),
 ) {
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(emptyList())
@@ -42,6 +44,9 @@ fun NotesScreen(
             ) {
                 Text("还没有收藏", style = MaterialTheme.typography.titleMedium)
                 Text("去图谱里点开一个结构，右上角点星星就收进来了")
+                Button(onClick = onOpenAtlas, modifier = Modifier.padding(top = 16.dp)) {
+                    Text("逛逛图谱")
+                }
             }
             return@Scaffold
         }

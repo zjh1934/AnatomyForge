@@ -54,6 +54,7 @@ class FileLogTree(filesDir: File, private val config: LogConfig) : Timber.Tree()
 
     private fun markdownHeader(day: String) = buildString {
         append("# 层见 运行日志 · ").append(day).append("\n\n")
+        append("- 来源：APP · 层见客户端\n")
         append("- 设备：").append(LogConfig.deviceLabel()).append("\n")
         append("- 用途：定位问题、安排后续开发\n\n")
         append("| 时间 | 级别 | 标签 | 内容 |\n|---|---|---|---|\n")

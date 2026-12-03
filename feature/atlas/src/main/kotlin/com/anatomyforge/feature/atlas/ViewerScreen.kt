@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +69,18 @@ fun ViewerScreen() {
                         selected = mode == option,
                         onClick = { modeName = option.name },
                         label = { Text(option.label) },
+                    )
+                }
+            }
+            if (mode == ViewMode.ONLINE && !hasNetwork(context)) {
+                Card(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                ) {
+                    Text(
+                        "现在没网，在线全量打不开；点上面的「离线全量」，装包里那套照样能点",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp),
                     )
                 }
             }

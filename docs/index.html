@@ -62,6 +62,13 @@
   </section>
 
   <section>
+    <h2>品牌配色与看图之后的改进</h2>
+    <div class="note">
+      全站换成品牌色：深蓝 <code>#0F2742</code> 作主色，青 <code>#0B8C84</code> 作次要色，橙 <code>#B75D1F</code> 留给提示，按官方 <code>lightColorScheme</code> 一次配齐，功能界面只读 <code>MaterialTheme.colorScheme</code>，3D 页的深蓝画布跟主题连成一片。按源码画出十六张带壳界面图请研究员看图后，在线档断网给一条橙色提示并指路离线全量，三档说明开头点明「需联网」「装包自带」「穴位专用」，收藏空态多了「逛逛图谱」按钮，练习答完立刻给一句对错并展开解析，关于卡片版本改从系统读，出新版不用手抄。
+    </div>
+  </section>
+
+  <section>
     <h2>断网怎么点开 2234 个结构</h2>
     <div class="note">
       上游 human-atlas 是 Vite 静态站，按站点根路径发布：页面在 <code>/index.html</code>，脚本样式在 <code>/assets/</code>，索引与十五个 gzip 几何分片在 <code>/models/</code>。仓库里那条云端流水线跑 <code>npm ci</code> 与 <code>npm run build</code>，把产物铺进 <code>app/src/main/assets/</code> 根目录。
@@ -106,9 +113,11 @@
       <ul class="log">
         <li>运行事件落到按天分片的本地 Markdown，「我的」里一键导出完整日志。</li>
         <li>每次进入页面记一行路由名，日志里能还原「今天 → 图谱 → 详情」这样的路径。</li>
-        <li>首次打开可填一个 GitHub 令牌，之后每 15 分钟把当天日志自动送到仓库 <code>logs/</code> 目录。</li>
+        <li>上传失败记下 HTTP 码、重试次数与网络类型，401 与 403 直接提示换令牌；错误正文先抹掉令牌与请求头再落盘。</li>
+        <li>未捕获异常先记一行「崩溃 · 最后页面＝某某」，再交还系统处理器。</li>
+        <li>首次打开可填一个 GitHub 令牌，之后每 15 分钟把当天日志自动送到仓库 <code>logs/app/</code> 目录。</li>
         <li>跳过也能用，日志照常记在本机；令牌放在系统加密存储里，日志正文只记运行事件与设备信息。</li>
-        <li>云端每次构建都把编译记录刷新到 <code>logs/build/latest.md</code>，成功留 80 行，失败留 300 行。</li>
+        <li>端上日志头部写「来源：APP」，云端构建记录首行写 <code>source=CI</code>，分处 <code>logs/app/</code> 与 <code>logs/build/</code>，一眼分清。</li>
       </ul>
     </div>
   </section>
@@ -116,14 +125,14 @@
   <section>
     <h2>APK 怎么来的</h2>
     <div class="note">
-      沙盒只改源码，安装包交给 GitHub Actions：推一个 <code>v</code> 开头的标签，云端装 JDK 与 Android SDK、编出 APK、核对签名、发到 Release，并把版本写进<a href="history.html">历史版本页</a>。列表接口晚收录新版本时，脚本按当前标签单取补上。包名 <code>com.anatomyforge.app</code>，当前 0.9.1。全量几何资产另有一条手动流水线，上游更新时跑一次就把新分片与中文文案写回仓库。
+      沙盒只改源码，安装包交给 GitHub Actions：推一个 <code>v</code> 开头的标签，云端装 JDK 与 Android SDK、编出 APK、核对签名、发到 Release，并把版本写进<a href="history.html">历史版本页</a>。列表接口晚收录新版本时，脚本按当前标签单取补上。包名 <code>com.anatomyforge.app</code>，当前 0.9.2。全量几何资产另有一条手动流水线，上游更新时跑一次就把新分片与中文文案写回仓库。
     </div>
   </section>
 
   <section>
     <h2>代码怎么写的</h2>
     <div class="note">
-      每动一块先联网读成熟实现，再在自己的工程里接适配层：六页导航用 Android Developers 的 NavigationBar 与类型安全路由，六项都带文字标签按官方 NavigationBarItem 默认写法，页面轨迹按官方 NavController 的集中监听记日志，今天页借 Now in Android 的 ForYou 与打卡天数算法，学习报告借 TimeImprint 与 Compose-HeatMap 的格子思路再用 Canvas 自己画，换机备份借 Room-DB-Export-Import 与 RideLogApp，练习三分法借 compose-quiz 与 AnkiDroid，经络穴位按 WHO 标准十四经代码与 FHIR 中医代码系统自录，分组列表用官方 <code>stickyHeader</code>，三档 3D 按官方 AndroidView 接 human-atlas 与本机静态站，全量几何刷新借 setup-node 与 Vite 官方构建命令，界面汉化用构建期静态文案替换，固定签名借社区「提交同一张 debug keystore」的做法并用 apksigner 验指纹，离线人体与穴位借 Mesh2Motion 的 CC0 网格和 acupoints3D 的坐标、姿态烘焙、贴面与点选写法，本机数据用 Room 与 Hilt 并写一条 1→2 迁移，日志借 androidfilelogger，上传用 GitHub Contents API，周期任务用 WorkManager，云端打包用 setup-java、setup-gradle 与 action-gh-release。解剖结构与穴位共用一张表和一个仓库，收藏、笔记、学习流水零改动一起覆盖。业务界面统一走 SceneContract。
+      每动一块先联网读成熟实现，再在自己的工程里接适配层：六页导航用 Android Developers 的 NavigationBar 与类型安全路由，六项都带文字标签按官方 NavigationBarItem 默认写法，页面轨迹按官方 NavController 的集中监听记日志，品牌主题按官方 lightColorScheme 配语义色，崩溃按「先留原处理器再交还」的写法兜底，上传失败按 WorkManager 重试次数与 HTTP 码分级，版本从 PackageInfo 读，今天页借 Now in Android 的 ForYou 与打卡天数算法，学习报告借 TimeImprint 与 Compose-HeatMap 的格子思路再用 Canvas 自己画，换机备份借 Room-DB-Export-Import 与 RideLogApp，练习三分法借 compose-quiz 与 AnkiDroid，经络穴位按 WHO 标准十四经代码与 FHIR 中医代码系统自录，分组列表用官方 <code>stickyHeader</code>，三档 3D 按官方 AndroidView 接 human-atlas 与本机静态站，全量几何刷新借 setup-node 与 Vite 官方构建命令，界面汉化用构建期静态文案替换，固定签名借社区「提交同一张 debug keystore」的做法并用 apksigner 验指纹，离线人体与穴位借 Mesh2Motion 的 CC0 网格和 acupoints3D 的坐标、姿态烘焙、贴面与点选写法，本机数据用 Room 与 Hilt 并写一条 1→2 迁移，日志借 androidfilelogger，上传用 GitHub Contents API，周期任务用 WorkManager，云端打包用 setup-java、setup-gradle 与 action-gh-release。解剖结构与穴位共用一张表和一个仓库，收藏、笔记、学习流水零改动一起覆盖。业务界面统一走 SceneContract。
     </div>
   </section>
 

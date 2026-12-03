@@ -28,6 +28,7 @@ class MarkdownExporter(
 
     fun dayMarkdown(day: String): String = buildString {
         append("# 层见 运行日志 · ").append(day).append("\n\n")
+        append("- 来源：APP · 层见客户端\n")
         append("- 设备：").append(LogConfig.deviceLabel()).append("\n")
         append("- 设备标识：").append(deviceTag()).append("\n")
         append("- 用途：定位问题、安排后续开发\n\n")
@@ -41,6 +42,7 @@ class MarkdownExporter(
 
     fun fullMarkdown(): String = buildString {
         append("# 层见 · 完整运行日志\n\n")
+        append("- 来源：APP · 层见客户端\n")
         append("- 导出时间：").append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())).append("\n")
         append("- 设备：").append(LogConfig.deviceLabel()).append("\n")
         append("- 设备标识：").append(deviceTag()).append("\n")

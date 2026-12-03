@@ -48,7 +48,7 @@ fun SearchScreen(
             )
             if (query.isBlank()) {
                 Text(
-                    "试试这些，或直接输结构名",
+                    "试试这些，点一下就搜，或直接输结构名",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
