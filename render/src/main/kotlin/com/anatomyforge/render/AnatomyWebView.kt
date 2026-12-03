@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 
-/** 3D 页的两个来源：在线全量查看器，以及装在 APK 里的本机离线人体。 */
+/** 3D 页的两个来源：在线全量查看器，以及装在 APK 里的本机人体与穴位。 */
 enum class ViewMode(val label: String, val note: String) {
     ONLINE(
         "在线全量",
@@ -38,18 +38,18 @@ enum class ViewMode(val label: String, val note: String) {
     ),
     OFFLINE(
         "离线本机",
-        "人体基础模型装在安装包里，断网也能转、能缩放、能切半透明，走到哪都能看。",
+        "人体、十四经连线与 124 个常用穴都在安装包里，断网照样转、点亮穴位看中文定位。",
     ),
 }
 
-/** 在线走公开演示站，离线走 WebViewAssetLoader 映射出来的本机 HTTPS 地址。 */
+/** 在线走公开演示站；本机页、词表、模型、脚本统一由 assets 根目录提供。 */
 private const val ATLAS_URL = "https://human-atlas-seven.vercel.app"
-const val OFFLINE_URL = "https://appassets.androidplatform.net/layer/viewer/offline.html"
+const val OFFLINE_URL = "https://appassets.androidplatform.net/viewer/offline.html"
 
 /**
  * 按 Android Developers「在 Compose 中封装 WebView」与「加载应用内的内容」两篇写法：
- * WebViewAssetLoader 把 assets 映射成同源 HTTPS 地址，GLTFLoader 用 fetch 直接读本机 glb。
- * 上层拿到 WebView 引用后，用 evaluateJavascript 调页面里的小操作，单向调用不暴露 Java 接口。
+ * 一个根路径映射把 assets 变成同源 HTTPS 站点，页面用 fetch 读本机词表与 glb。
+ * 上层拿到 WebView 引用后用 evaluateJavascript 调页面里的小操作，单向调用。
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -67,7 +67,7 @@ fun AnatomyWebView(
     val assetLoader = remember {
         WebViewAssetLoader.Builder()
             .setDomain("appassets.androidplatform.net")
-            .addPathHandler("/layer/", WebViewAssetLoader.AssetsPathHandler(context))
+            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context))
             .build()
     }
 
@@ -131,7 +131,7 @@ fun AnatomyWebView(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("在线图谱这次没连上", style = MaterialTheme.typography.bodyLarge)
-                Text("切到「离线本机」照样能转人体，或者再试一次联网", style = MaterialTheme.typography.bodySmall)
+                Text("切到「离线本机」照样能看人体和穴位，或者再试一次联网", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     failed = false
                     webView?.reload()

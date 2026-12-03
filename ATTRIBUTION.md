@@ -69,7 +69,7 @@
 - 版本：演示站当前发布版，压缩几何约 33 MB
 - 修改说明：按 Android Developers「在 Compose 中封装 WebView」用 `AndroidView` 嵌入，补进度条与失败重试
 - 既往修改继承：上游已对 BodyParts3D 4.0 做减面与批合并
-- 边界声明：查看器在远端运行，本工程只嵌一个 WebView；本机离线人体单列
+- 边界声明：查看器在远端运行，本工程只嵌一个 WebView；本机离线人体与穴位单列
 - 免责：按「原样」提供，不含担保；内容用于医学教育
 
 ## A6 · 经络穴位词表与十四经分组
@@ -78,9 +78,9 @@
 - 来源：WHO《Standard Acupuncture Nomenclature》第二版、FHIR 中医针灸经络穴位代码系统、腾讯医典常用穴条目
 - 许可：WHO 与 FHIR 代码系统作公开标准参考，教学文字由本项目自录
 - 版本：1.0，`app/src/main/assets/anatomy/acupoints.json`
-- 修改说明：按十四经字母代码整理穴名、归经、部位与教学定位
+- 修改说明：按十四经字母代码整理穴名、归经、部位与教学定位；离线页按 `ACU:LU1` → `LU-1` 对齐上游三维点位
 - 既往修改继承：直接自录
-- 边界声明：文字词表自产，三维点位随离线人体模型一起规划
+- 边界声明：文字词表自产，三维坐标由 A18 的穴位数据提供
 - 免责：按「原样」提供，不含担保；取穴与针刺由专业医师演示
 
 ## A7 · 题库与 Anki 导出
@@ -95,7 +95,8 @@
 ## A9 · 引擎与基础库
 - `google/filament` 1.49.1：Apache-2.0
 - `androidx.webkit:webkit` 1.17.1：Apache-2.0，本机离线页用 `WebViewAssetLoader`
-- `mrdoob/three.js` 0.133.1：MIT，随离线页装入 APK
+- `mrdoob/three.js` 0.133.1：MIT，随离线页装入 APK，含 `GLTFLoader` 与 `OrbitControls`
+- `newearthmartin/acupoints3D` 的 `data.js` 83909 字节与 `model-utils.js` 8332 字节：随离线页装入 APK，来源与许可见 A18
 - AndroidX、Hilt、Room、OkHttp、Coil、Media3、kotlinx：Apache-2.0
 - `timber:5.0.1`、`work-runtime-ktx:2.9.1`、`security-crypto:1.1.0-alpha06`、`hilt-navigation-compose:1.2.0`、`lifecycle-runtime-compose:2.8.7`、`navigation-compose:2.8.5`、`room-compiler:2.6.1`、`kotlinx-serialization-json:1.7.3`：Apache-2.0
 
@@ -161,18 +162,18 @@
 - Android Developers / Compose 官方 `LazyColumn.stickyHeader`：分组列表表头吸顶
 - 边界声明：只读标准与官方写法，词表与界面在本工程自写
 
-## A18 · 本机离线人体与查看器
-- 作品名称：`human-base.glb` 人体基础网格，68 个骨骼节点、单一 SkinnedMesh
-- 著作权人：Scott Petrovic 及 Mesh2Motion 贡献者，经 `newearthmartin/acupoints3D` 分发
+## A18 · 本机离线人体与十四经穴位
+- 作品名称：`human-base.glb` 人体基础网格、`data.js` 361 穴与十四经坐标、`model-utils.js` 姿态烘焙与贴面工具
+- 著作权人：Scott Petrovic 及 Mesh2Motion 贡献者提供人体网格；`newearthmartin/acupoints3D` 作者与贡献者整理穴位数据、姿态工具与离线查看页
 - 来源：https://mesh2motion.org/ ｜ https://github.com/scottpetrovic/mesh2motion-app ｜ https://github.com/newearthmartin/acupoints3D
-- 许可：CC0 1.0 公有领域贡献
-- 全文：https://creativecommons.org/publicdomain/zero/1.0/legalcode
-- 版本：`acupoints3D` 主分支 `assets/human-base.glb`，534004 字节，glTF 2.0，Blender I/O v5.1.18 导出
-- 修改说明：直接内置到 APK 的 `assets/viewer/`，运行时统一材质、包围盒自动居中、按尺寸适配相机；页面提供半透明、自动旋转与复位
-- 既往修改继承：网格与骨骼保持上游原样
-- 边界声明：模型随 APK 分发，CC0 无署名义务，本条仍完整记录来源；Three.js 与 androidx.webkit 各自按 A9 许可；离线页 HTML 与业务代码在本工程自写
-- 免责：按「原样」提供，不含担保；这是一具教学用基础人体，器官级点选由在线全量查看器提供
-- 写法借鉴：Android Developers「加载应用内的内容」的 `WebViewAssetLoader` + `AssetsPathHandler` 同源 HTTPS 映射，Three.js 官方 `GLTFLoader` 与 `OrbitControls` 示例
+- 许可：人体网格 CC0 1.0；上游以开源项目发布，README 标注人体网格 CC0，社区资料把整套素材记为 MIT / CC0，来源与许可说明随本工程完整保留
+- 全文：https://creativecommons.org/publicdomain/zero/1.0/legalcode ｜ https://opensource.org/licenses/MIT
+- 版本：`acupoints3D` 主分支，仓库最后推送 2026-07-13；`human-base.glb` 534004 字节、glTF 2.0、Blender I/O v5.1.18 导出；`data.js` 83909 字节；`model-utils.js` 8332 字节
+- 修改说明：三份文件原样装进 `assets/viewer/`；离线页自写适配层，用 `AcuModel.prepare` 把 T 姿摆成解剖姿并烘焙网格，用 `snap` 把坐标吸到皮肤表面，按自录词表只画 124 个常用穴，十四经连线、点选高亮、中文定位卡片与显隐开关由本工程实现；运行时统一材质、按包围盒居中并适配相机
+- 既往修改继承：网格、骨骼、穴位坐标与姿态算法保持上游原样
+- 边界声明：三份文件随 APK 分发，来源、版权与许可说明完整保留；Three.js 与 androidx.webkit 各自按 A9 许可；离线页 HTML 与业务代码在本工程自写
+- 免责：按「原样」提供，不含担保；这是一具教学用基础人体，点位按 stylized 模型归位，器官级点选由在线全量查看器提供，取穴与针刺由专业医师演示
+- 写法借鉴：Android Developers「加载应用内的内容」的 `WebViewAssetLoader` 根路径同源 HTTPS 映射，Three.js 官方 `GLTFLoader`、`OrbitControls`、`TubeGeometry`、`CatmullRomCurve3` 与 `Raycaster` 示例，`acupoints3D` 的 `buildMeridians` 与 `pointerup` 点选写法
 
 ---
 

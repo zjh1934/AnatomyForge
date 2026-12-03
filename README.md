@@ -8,7 +8,7 @@
 |---|---|
 | 软件名 | **层见**（英文 AnatomyForge） |
 | 包名 | `com.anatomyforge.app` |
-| 当前版本 | 0.6.0 |
+| 当前版本 | 0.7.0 |
 | LOGO | 三层错位人体 + 剖切线，深蓝配青橙白，SVG 源在 `assets/brand/logo.svg` |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
@@ -16,7 +16,7 @@
 
 ## 下载
 
-推一个 `v` 开头的标签，GitHub Actions 就装 JDK 与 Android SDK、编出 APK、发到 [Releases](https://github.com/zjh1934/AnatomyForge/releases)，并把版本同步进[历史版本页](https://zjh1934.github.io/AnatomyForge/history.html)。沙盒只改源码，安装包在云端出。从 0.2.0 升级会完整保留收藏、笔记与错题，一路升到 0.6.0 数据都在。
+推一个 `v` 开头的标签，GitHub Actions 就装 JDK 与 Android SDK、编出 APK、发到 [Releases](https://github.com/zjh1934/AnatomyForge/releases)，并把版本同步进[历史版本页](https://zjh1934.github.io/AnatomyForge/history.html)。沙盒只改源码，安装包在云端出。从 0.2.0 升级会完整保留收藏、笔记与错题，一路升到 0.7.0 数据都在。
 
 ## 现在能用的
 
@@ -25,7 +25,7 @@
 - **今天**：四张统计卡、每天换一个的结构卡、随堂十题与错题重练入口、十二个系统的「按系统练」、最近看过的条目、学习报告入口。数字全部来自本机学习流水。
 - **图谱**：十二系统 96 个结构，点开看中英名称、FMA 编号、部位、功能与临床联系；网格底下还有一张「经络穴位」入口。
 - **经络穴位**：124 个常用穴按 WHO 标准十四经分组，经脉名滚到顶上会停住；输穴名、国际代码、经脉名或部位即时筛选；点开看归经与定位，也能收藏写笔记。
-- **3D**：顶部两个来源随时换。**在线全量**接 human-atlas，2234 个可点结构、十五个系统层、按 FMA 检索；**离线本机**把一具 CC0 人体基础网格和 Three.js 一起装进安装包，断网照样转、缩放、平移，还能切半透明、自动旋转、一键复位。手机没网时自动落到离线那一档。
+- **3D**：顶部两个来源随时换。**在线全量**接 human-atlas，2234 个可点结构、十五个系统层、按 FMA 检索；**离线本机**把人体网格、Three.js、十四经连线与 124 个常用穴一起装进安装包，断网照样转、缩放、平移、切半透明、自动旋转、复位，还能一键收起穴位。点亮人体上的小点，底下就浮出中文穴名、代码、归经与教学定位，左右两侧同名穴一起亮。手机没网时自动落到离线那一档。
 - **练习**：随堂十题、按系统练、错题重练三种模式。判分看解析，答错进错题本，答对自动移出，重练按题号还原原题。
 - **收藏**：详情页点星星收藏，笔记和收藏一起存本机。
 - **我的**：换机备份的导出与恢复、令牌、日志上传、导出完整日志、版本与署名。
@@ -34,11 +34,17 @@
 
 从「我的」做**换机备份**：收藏、笔记、错题、学习记录打成一个 JSON，新手机选文件就恢复，按主键合并、流水去重。
 
-顶层还有中英混搜，解剖结构与穴位一起搜。内容用于医学教育，账号、订阅、支付、社区这些运营环节从产品里拿掉，启动直接进今天页。
+顶层还有中英混搜，解剖结构与穴位一起搜。启动直接进今天页，六个页签随点随用。内容用于医学教育，不构成诊疗建议。
 
 ## 离线那一块怎么做的
 
-离线页是 `assets/viewer/` 里一个自带脚本的 HTML：Three.js 0.133.1、`GLTFLoader`、`OrbitControls` 和 534KB 的 `human-base.glb` 全部随 APK 分发。按 Android Developers「加载应用内的内容」的写法用 `WebViewAssetLoader` 把 assets 映射成同源 HTTPS 地址，GLTFLoader 的 fetch 直接读本机 glb，页面与模型一个来源、不碰 `file://`。上层三个按钮用 `evaluateJavascript` 单向调页面里的小函数，Java 接口一个都不暴露。模型是教学用基础人体，器官级点选由在线全量查看器提供。
+离线页是 `assets/viewer/` 里一个自带脚本的 HTML：Three.js 0.133.1、`GLTFLoader`、`OrbitControls`、`human-base.glb`，加上上游 `acupoints3D` 的 `data.js` 与 `model-utils.js`，全部随 APK 分发，合起来 1.35 MB。
+
+按 Android Developers「加载应用内的内容」的写法，用 `WebViewAssetLoader` 把整个 assets 映射成同源 HTTPS 站点，页面用 fetch 读本机词表和 glb，页面、脚本、模型、数据一个来源。上层四个操作用 `evaluateJavascript` 单向调页面里的小函数。
+
+穴位这一步先联网把 `newearthmartin/acupoints3D` 整套源码拉下来读透：`AcuModel.prepare` 把 T 姿摆成解剖姿、把蒙皮网格烘焙成静态几何，`createSnapper` 用三角形重心半径预筛，把每个坐标吸到真实皮肤表面；`buildMeridians` 用 `CatmullRomCurve3` 加 `TubeGeometry` 画十四经连线，用隐形命中球配 `Raycaster` 做手机点选。本工程在这套成熟实现上接自己的适配层：自录词表 `ACU:LU1` 对齐上游 `LU-1`，只画 124 个常用穴，卡片显示中文名与教学定位，左右同名穴一起高亮，再补一个穴位显隐开关。
+
+实测过：烘焙后人体从脚底 y=0 到头顶 y=1.829，与上游坐标注释吻合；抽了中府、合谷、足三里、睛明、水沟、关元六个穴，全部吸到皮肤表面，偏差 1.5 到 12.8 毫米。离线这档是教学用基础人体，器官级点选由在线全量查看器提供。
 
 ## 日志
 
@@ -58,9 +64,9 @@
 | 六个页签与页面跳转 | Android Developers 的 NavigationBar + Scaffold、Navigation Compose 2.8 类型安全路由 |
 | 今天首页与学习报告 | Now in Android 的 ForYou 卡片流、TimeImprint 与 Compose-HeatMap 的格子思路、Canvas 自绘 |
 | 换机备份 | Room-DB-Export-Import 的 CreateDocument / OpenDocument 写法，RideLogApp 的 JSON 合并恢复 |
-| 经络穴位 | WHO《Standard Acupuncture Nomenclature》第二版的十四经代码、FHIR 中医穴位代码系统、Compose 官方 `stickyHeader` |
+| 经络穴位词表 | WHO《Standard Acupuncture Nomenclature》第二版的十四经代码、FHIR 中医穴位代码系统、Compose 官方 `stickyHeader` |
 | 在线 3D | ashemag/human-atlas 演示站，按官方「在 Compose 中封装 WebView」用 `AndroidView` 接入 |
-| 离线 3D | 官方「加载应用内的内容」的 `WebViewAssetLoader` + `AssetsPathHandler`，Three.js 官方 `GLTFLoader` 与 `OrbitControls` 示例，Mesh2Motion 的 CC0 人体网格 |
+| 离线人体与穴位 | 官方「加载应用内的内容」的 `WebViewAssetLoader`，Three.js 官方 `GLTFLoader` / `OrbitControls` / `TubeGeometry` / `Raycaster`，Mesh2Motion 的 CC0 人体网格，`acupoints3D` 的 361 穴坐标、姿态烘焙与贴面算法 |
 | 三种练习 | compose-quiz 的章节 / 收藏 / 每日练习三分法，AnkiDroid 的筛选牌组思路 |
 | 本机数据 | Room 官方 `@Entity` / `@Dao` / `@Insert` / `@Upsert` / `Flow` 与 `Migration(1,2)`，Hilt `@Provides` / `@Binds` |
 | 日志分片与上传 | `SmartMoveSystems/androidfilelogger`、GitHub Contents API 的 PUT 写法、`WorkManager`、`androidx.security` |
@@ -74,7 +80,7 @@
 
 ## 下一步
 
-把离线全量解剖网格按系统分包合进来，再把穴位三维点位贴到模型表面；接着做剖面、影像对照、动画题库、专科与 AI。每推一步重写项目记忆。
+把离线全量解剖网格按系统分包合进来，让 2234 个结构断网也能点；接着做剖面、影像对照、动画题库、专科与 AI。每推一步重写项目记忆。
 
 ---
 

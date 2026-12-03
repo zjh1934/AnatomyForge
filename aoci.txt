@@ -24,7 +24,7 @@ include:
 
 observe-only:
   - assets/brand/**、app/src/main/res/mipmap-*/**     品牌与图标 PNG
-  - app/src/main/assets/viewer/*.js、*.glb              随 APK 分发的 Three.js 运行库与 CC0 人体网格
+  - app/src/main/assets/viewer/*.js、*.glb              随 APK 分发的运行库、穴位数据与姿态工具、CC0 人体网格
   - docs/logo.png、docs/favicon.png、docs/项目导图.html
   - docs/architecture.candidate.json、docs/releases.json、docs/.nojekyll
   - gradlew、gradlew.bat、gradle/wrapper/gradle-wrapper.jar

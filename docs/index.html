@@ -37,7 +37,7 @@
   <img src="logo.png" alt="层见">
   <h1>层见</h1>
   <div class="en">AnatomyForge</div>
-  <p class="tagline">一层层看清楚人体。开源代码缝出来的 3D 解剖学习 App，断网也能转。</p>
+  <p class="tagline">一层层看清楚人体。开源代码缝出来的 3D 解剖学习 App，断网也能转、也能点穴位。</p>
   <div class="btns">
     <a class="btn primary" href="history.html">下载 APK · 历史版本</a>
     <a class="btn ghost" href="https://github.com/zjh1934/AnatomyForge">看代码</a>
@@ -52,25 +52,28 @@
       <div class="card"><b>十二系统图谱</b><span>96 个结构，点开看中英名称、FMA 编号、部位、功能与临床联系。</span></div>
       <div class="card"><b>经络穴位</b><span>124 个常用穴按 WHO 标准十四经分组，经脉名停在顶上，输穴名或国际代码即时筛选。</span></div>
       <div class="card"><b>在线全量 3D</b><span>2234 个可点结构、十五个系统层、按 FMA 检索，来自开源 human-atlas。</span></div>
-      <div class="card"><b>离线本机 3D</b><span>人体网格与 Three.js 一起装进 APK，断网照样转、缩放、平移、切半透明、自动旋转。</span></div>
+      <div class="card"><b>离线本机 3D</b><span>人体、十四经连线与 124 个常用穴都在安装包里，断网照样转、缩放、切半透明、自动旋转。</span></div>
+      <div class="card"><b>点穴看定位</b><span>点亮人体上的小点，浮出中文穴名、代码、归经与教学定位；左右同名穴一起亮，一键收起穴位。</span></div>
       <div class="card"><b>练习</b><span>随堂十题、按系统练、错题重练三种模式，判分看解析，答对自动移出错题本。</span></div>
       <div class="card"><b>收藏与笔记</b><span>结构和穴位都能点星星收进来，随手写的笔记一起存本机。</span></div>
       <div class="card"><b>换机备份与日志</b><span>四类用户数据打成一个 JSON 存手机，新手机选文件就恢复；令牌、上传、导出完整 md。</span></div>
     </div>
-    <p style="margin-top:16px;color:#5A7186">3D 页顶部两个来源随时换，手机没网时自动落到离线那一档。顶层还有中英混搜，解剖结构与穴位一起搜。账号、订阅、支付、社区这些运营环节从产品里拿掉，启动直接进今天页。从 0.2.0 一路升级，收藏、笔记与错题完整留下。内容用于医学教育，不构成诊疗建议。</p>
+    <p style="margin-top:16px;color:#5A7186">3D 页顶部两个来源随时换，手机没网时自动落到离线那一档。顶层还有中英混搜，解剖结构与穴位一起搜。打开直接进今天页，六个页签随点随用。从 0.2.0 一路升级，收藏、笔记与错题完整留下。内容用于医学教育，不构成诊疗建议。</p>
   </section>
 
   <section>
-    <h2>断网也能转，怎么做到的</h2>
+    <h2>断网也能转、也能点，怎么做到的</h2>
     <div class="note">
-      <code>assets/viewer/</code> 里放着一个自带脚本的 HTML、Three.js 0.133.1、<code>GLTFLoader</code>、<code>OrbitControls</code> 和 534KB 的 CC0 人体基础网格，全部随安装包分发。按 Android Developers「加载应用内的内容」的写法，用 <code>WebViewAssetLoader</code> 把 assets 映射成同源 HTTPS 地址，模型加载走 fetch，页面与模型一个来源。三个操作按钮用 <code>evaluateJavascript</code> 单向调页面里的小函数，Java 接口一个都不暴露。离线这档是教学用基础人体，器官级点选由在线全量查看器提供。
+      <code>assets/viewer/</code> 里放着一个自带脚本的 HTML、Three.js 0.133.1、<code>GLTFLoader</code>、<code>OrbitControls</code>、534KB 的 CC0 人体网格，还有开源项目 <code>acupoints3D</code> 的 361 穴坐标与姿态工具，合起来 1.35 MB，全随安装包分发。按 Android Developers「加载应用内的内容」的写法，用 <code>WebViewAssetLoader</code> 把整个 assets 映射成同源 HTTPS 站点，页面用 fetch 读本机词表和模型，页面、脚本、数据一个来源；四个操作按钮用 <code>evaluateJavascript</code> 单向调页面里的小函数。
+      <br><br>
+      穴位这一步先把上游整套源码拉下来读透：姿态工具把 T 姿摆成解剖姿、把蒙皮网格烘焙成静态几何，再用三角形重心半径预筛把每个坐标吸到皮肤表面；十四经连线用曲线加管道几何画出来，手机点选用隐形命中球配射线投射。本工程在这套成熟实现上接自己的适配层：自录词表 <code>ACU:LU1</code> 对齐上游 <code>LU-1</code>，只画 124 个常用穴，卡片出中文名与教学定位。实测烘焙后人体从脚底到头顶 1.829 米，抽六个穴全部贴到皮肤上，偏差 1.5 到 12.8 毫米。器官级点选由在线全量查看器提供。
     </div>
   </section>
 
   <section>
     <h2>接下来接的</h2>
     <div class="note">
-      把离线全量解剖网格按系统分包合进来，再把穴位三维点位贴到模型表面；接着做三轴剖面、影像对照、动画动作库、专科内容与 AI 定位。每轮推进完重写仓库里的「项目记忆.md」。
+      把离线全量解剖网格按系统分包合进来，让 2234 个结构断网也能点；接着做三轴剖面、影像对照、动画动作库、专科内容与 AI 定位。每轮推进完重写仓库里的「项目记忆.md」。
     </div>
   </section>
 
@@ -89,14 +92,14 @@
   <section>
     <h2>APK 怎么来的</h2>
     <div class="note">
-      沙盒只改源码，安装包交给 GitHub Actions：推一个 <code>v</code> 开头的标签，云端装 JDK 与 Android SDK、编出 APK、发到 Release，并把版本写进<a href="history.html">历史版本页</a>。列表接口晚收录新版本时，脚本按当前标签单取补上。包名 <code>com.anatomyforge.app</code>，当前 0.6.0。
+      沙盒只改源码，安装包交给 GitHub Actions：推一个 <code>v</code> 开头的标签，云端装 JDK 与 Android SDK、编出 APK、发到 Release，并把版本写进<a href="history.html">历史版本页</a>。列表接口晚收录新版本时，脚本按当前标签单取补上。包名 <code>com.anatomyforge.app</code>，当前 0.7.0。
     </div>
   </section>
 
   <section>
     <h2>代码怎么写的</h2>
     <div class="note">
-      每动一块先联网读成熟实现，再在自己的工程里接适配层：六页导航用 Android Developers 的 NavigationBar 与类型安全路由，今天页借 Now in Android 的 ForYou 与打卡天数算法，学习报告借 TimeImprint 与 Compose-HeatMap 的格子思路再用 Canvas 自己画，换机备份借 Room-DB-Export-Import 与 RideLogApp，练习三分法借 compose-quiz 与 AnkiDroid，经络穴位按 WHO 标准十四经代码与 FHIR 中医代码系统自录，分组列表用官方 <code>stickyHeader</code>，在线 3D 按官方 AndroidView 接入 human-atlas，离线 3D 用官方 <code>WebViewAssetLoader</code> 配 Three.js 的 <code>GLTFLoader</code> 与 <code>OrbitControls</code>，本机数据用 Room 与 Hilt 并写一条 1→2 迁移，日志借 androidfilelogger，上传用 GitHub Contents API，周期任务用 WorkManager，云端打包用 setup-java、setup-gradle 与 action-gh-release。解剖结构与穴位共用一张表和一个仓库，收藏、笔记、学习流水零改动一起覆盖。业务界面统一走 SceneContract。
+      每动一块先联网读成熟实现，再在自己的工程里接适配层：六页导航用 Android Developers 的 NavigationBar 与类型安全路由，今天页借 Now in Android 的 ForYou 与打卡天数算法，学习报告借 TimeImprint 与 Compose-HeatMap 的格子思路再用 Canvas 自己画，换机备份借 Room-DB-Export-Import 与 RideLogApp，练习三分法借 compose-quiz 与 AnkiDroid，经络穴位按 WHO 标准十四经代码与 FHIR 中医代码系统自录，分组列表用官方 <code>stickyHeader</code>，在线 3D 按官方 AndroidView 接入 human-atlas，离线 3D 用官方 <code>WebViewAssetLoader</code> 配 Three.js 的 <code>GLTFLoader</code> 与 <code>OrbitControls</code>，人体与穴位借 Mesh2Motion 的 CC0 网格和 acupoints3D 的坐标、姿态烘焙、贴面与点选写法，本机数据用 Room 与 Hilt 并写一条 1→2 迁移，日志借 androidfilelogger，上传用 GitHub Contents API，周期任务用 WorkManager，云端打包用 setup-java、setup-gradle 与 action-gh-release。解剖结构与穴位共用一张表和一个仓库，收藏、笔记、学习流水零改动一起覆盖。业务界面统一走 SceneContract。
     </div>
   </section>
 

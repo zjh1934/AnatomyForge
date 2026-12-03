@@ -160,10 +160,10 @@ fun SettingsScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("关于层见", style = MaterialTheme.typography.titleSmall)
-                    Text("0.6.0 · com.anatomyforge.app", style = MaterialTheme.typography.bodySmall)
+                    Text("0.7.0 · com.anatomyforge.app", style = MaterialTheme.typography.bodySmall)
                     Text("96 个结构、124 个常用穴位、十二系统、在线全量与离线本机两套 3D、练习、笔记、学习报告与换机备份", style = MaterialTheme.typography.bodySmall)
-                    Text("穴位按 WHO 标准十四经分组；离线人体模型 CC0，Three.js MIT，署名见仓库 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
-                    Text("在线 3D 来自开源 human-atlas，模型数据 BodyParts3D 4.0", style = MaterialTheme.typography.bodySmall)
+                    Text("离线本机把十四经连线与 124 个常用穴贴在人体表面，点一下看中文名与定位；人体网格 CC0，穴位数据来自 acupoints3D", style = MaterialTheme.typography.bodySmall)
+                    Text("在线 3D 来自开源 human-atlas，模型数据 BodyParts3D 4.0；完整署名见仓库 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
                     Text("本产品用于医学教育，不构成诊疗建议", style = MaterialTheme.typography.bodySmall)
                 }
             }

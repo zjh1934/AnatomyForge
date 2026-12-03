@@ -3,32 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>层见 · 离线人体</title>
+<title>层见 · 离线人体与穴位</title>
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0F2742;touch-action:none}
   canvas{display:block;touch-action:none}
   #status{position:absolute;top:0;left:0;right:0;padding:14px 16px;color:#C9D9E8;
     font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none;text-shadow:0 1px 3px #06283D}
-  #credit{position:absolute;bottom:0;left:0;right:0;padding:10px 16px;color:#8FB0C7;
-    font:12px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none}
+    text-align:center;pointer-events:none;text-shadow:0 1px 3px #06283D;transition:opacity .4s}
   #hint{position:absolute;top:44px;left:0;right:0;padding:0 16px;color:#8FB0C7;
     font:12px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     text-align:center;pointer-events:none}
+  #credit{position:absolute;bottom:0;left:0;right:0;padding:8px 16px;color:#8FB0C7;
+    font:11px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    text-align:center;pointer-events:none}
+  #card{position:absolute;left:12px;right:12px;bottom:14px;background:rgba(9,32,54,.94);
+    border:1px solid #3A6A85;border-radius:16px;padding:14px 16px;color:#EAF4FA;display:none;
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    box-shadow:0 8px 28px rgba(0,0,0,.35)}
+  #card .t{font-size:19px;font-weight:600;color:#fff}
+  #card .t small{font-size:13px;font-weight:400;color:#7FD8CC;margin-left:8px}
+  #card .s{color:#7FD8CC;margin:2px 0 8px;font-size:13px}
+  #card .d{color:#D6E6F0}
+  #card .n{color:#89A7BA;font-size:11px;margin-top:10px}
+  #close{position:absolute;right:12px;top:10px;color:#8FB0C7;font-size:20px;padding:2px 8px}
 </style>
 </head>
 <body>
-<div id="status">正在把人体模型装进来…</div>
-<div id="hint">单指拖动旋转 · 双指缩放平移</div>
-<div id="credit">人体基础模型 CC0 · Mesh2Motion ｜ 渲染 Three.js MIT ｜ 层见本机离线页</div>
+<div id="status">正在把人体和穴位装进来…</div>
+<div id="hint">单指拖动旋转 · 双指缩放平移 · 点亮一个穴位看名字</div>
+<div id="card"><span id="close">×</span><div id="card-body"></div></div>
+<div id="credit">人体 CC0 · Mesh2Motion ｜ 穴位与姿态工具 · acupoints3D MIT ｜ 渲染 Three.js MIT ｜ 层见本机离线页</div>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
 <script src="OrbitControls.js"></script>
+<script src="model-utils.js"></script>
+<script src="data.js"></script>
 <script>
 (function () {
   var status = document.getElementById('status');
   var hint = document.getElementById('hint');
+  var card = document.getElementById('card');
+  var cardBody = document.getElementById('card-body');
+
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0F2742);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x35506b, 1.15));
@@ -53,18 +69,39 @@
   controls.zoomSpeed = 0.8;
   controls.autoRotateSpeed = 1.2;
 
-  var model = null;
-  var home = { x: 0, y: 0, z: 3.2 };
+  var root = new THREE.Group();
+  scene.add(root);
+  var acuGroup = new THREE.Group();
+  root.add(acuGroup);
+
   var baseMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd8c3ad, roughness: 0.72, metalness: 0.02,
-    side: THREE.DoubleSide
+    color: 0xd8c3ad, roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide
   });
+  var invisibleMat = new THREE.MeshBasicMaterial({ visible: false });
+  var dotGeo = new THREE.SphereGeometry(1, 12, 10);
+  var hitGeo = new THREE.SphereGeometry(0.016, 8, 6);
+
+  var home = { x: 0, y: 0, z: 3.2 };
+  var ready = false;
+  var pointsOn = true;
+  var wanted = {};        // 上游 code -> 词表条目
+  var regionOf = {};      // 经脉 id -> 中文经脉名
+  var hitMeshes = [];
+  var visuals = {};       // 经脉 id -> { tubes:[], dots:[] }
+  var selectedDots = [];
+
+  // 词表用 ACU:LU1，上游用 LU-1，两边对齐成同一把钥匙。
+  function normalize(code) {
+    var m = /^([A-Z]+)(\d+)$/.exec(code);
+    return m ? m[1] + '-' + m[2] : code;
+  }
+  function meridianOf(code) { return /^([A-Z]+)/.exec(code)[1]; }
 
   function fit() {
-    var box = new THREE.Box3().setFromObject(model);
+    var box = new THREE.Box3().setFromObject(root);
     var size = box.getSize(new THREE.Vector3());
     var center = box.getCenter(new THREE.Vector3());
-    model.position.sub(center);
+    root.position.sub(center);
     var span = Math.max(size.x, size.y, size.z) || 2;
     home.z = span * 1.75;
     home.y = size.y * 0.04;
@@ -82,23 +119,128 @@
     controls.update();
   }
 
-  var loader = new THREE.GLTFLoader();
-  loader.load('human-base.glb', function (gltf) {
-    model = gltf.scene;
-    model.traverse(function (node) {
-      if (node.isMesh || node.isSkinnedMesh) {
-        node.material = baseMaterial;
-        node.frustumCulled = false;
-      }
+  // 借鉴 acupoints3D 的 buildMeridians：先把坐标吸到皮肤表面，再画管线与穴点。
+  function buildAcupoints(snap) {
+    var LIFT = 0.006;
+    MERIDIANS.forEach(function (m) {
+      visuals[m.id] = { tubes: [], dots: [] };
+      var sides = m.bilateral ? [1, -1] : [1];
+      sides.forEach(function (side) {
+        (m.branches || [m.path]).forEach(function (branch) {
+          var pts = branch.map(function (p) {
+            var v = new THREE.Vector3(side * p.pos[0], p.pos[1], p.pos[2]);
+            var s = snap(v, 0.15);
+            if (s) v = s.point.clone().addScaledVector(s.normal, LIFT);
+            return v;
+          });
+          if (pts.length < 2) return;
+          var curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+          var segs = Math.max(48, pts.length * 6);
+          var tubeMat = new THREE.MeshStandardMaterial({
+            color: m.color, emissive: m.color, emissiveIntensity: 0.55, roughness: 0.4
+          });
+          var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.0045, 8), tubeMat);
+          acuGroup.add(tube);
+          visuals[m.id].tubes.push(tube);
+
+          var hitTube = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, Math.floor(segs / 2), 0.014, 6), invisibleMat);
+          hitTube.userData = { kind: 'meridian', mid: m.id };
+          acuGroup.add(hitTube);
+          hitMeshes.push(hitTube);
+
+          branch.forEach(function (p, i) {
+            if (!p.code || !wanted[p.code]) return;
+            var info = wanted[p.code];
+            var dotMat = new THREE.MeshStandardMaterial({
+              color: m.color, emissive: m.color, emissiveIntensity: 0.8, roughness: 0.35
+            });
+            var dot = new THREE.Mesh(dotGeo, dotMat);
+            dot.position.copy(pts[i]);
+            dot.scale.setScalar(0.009);
+            dot.userData = { kind: 'point', mid: m.id, code: p.code, info: info, source: p };
+            acuGroup.add(dot);
+            visuals[m.id].dots.push(dot);
+
+            var hit = new THREE.Mesh(hitGeo, invisibleMat);
+            hit.position.copy(pts[i]);
+            hit.userData = dot.userData;
+            acuGroup.add(hit);
+            hitMeshes.push(hit);
+          });
+        });
+      });
     });
-    scene.add(model);
-    fit();
-    status.textContent = '人体已装好 · 断网也能转';
-    hint.textContent = '单指拖动旋转 · 双指缩放平移 · 下面按钮切半透明';
-    window.setTimeout(function () { status.style.opacity = '0'; }, 2600);
-  }, undefined, function (err) {
-    status.textContent = '模型没读出来，点上面的重新加载再试';
-    console.error('glb', err);
+  }
+
+  function clearHighlight() {
+    selectedDots.forEach(function (d) { d.scale.setScalar(0.009); });
+    Object.keys(visuals).forEach(function (id) {
+      visuals[id].tubes.forEach(function (t) { t.material.emissiveIntensity = 0.55; });
+    });
+    selectedDots = [];
+  }
+
+  function showCard(html) {
+    cardBody.innerHTML = html;
+    card.style.display = 'block';
+  }
+  function hideCard() { card.style.display = 'none'; }
+
+  function showPoint(data) {
+    var i = data.info, p = data.source;
+    var name = i ? i.zhCn : p.name;
+    var region = regionOf[data.mid] || data.mid;
+    var desc = i ? i.function : p.desc;
+    showCard('<div class="t">' + name + '<small>' + data.code + '</small></div>' +
+      '<div class="s">' + region + '</div>' +
+      '<div class="d">' + desc + '</div>' +
+      '<div class="n">经络教学参考，取穴与针刺由专业医师演示</div>');
+    clearHighlight();
+    selectedDots = acuGroup.children.filter(function (o) {
+      return o.userData && o.userData.kind === 'point' && o.userData.code === data.code;
+    });
+    selectedDots.forEach(function (d) { d.scale.setScalar(0.016); });
+    visuals[data.mid].tubes.forEach(function (t) { t.material.emissiveIntensity = 1.1; });
+  }
+
+  function showMeridian(mid) {
+    var count = 0;
+    Object.keys(wanted).forEach(function (c) { if (meridianOf(c) === mid) count++; });
+    showCard('<div class="t">' + (regionOf[mid] || mid) + '<small>' + mid + '</small></div>' +
+      '<div class="s">十四经之一</div>' +
+      '<div class="d">本机词表收了这条经的 ' + count + ' 个常用穴，点亮任意一个看定位。</div>');
+    clearHighlight();
+    visuals[mid].tubes.forEach(function (t) { t.material.emissiveIntensity = 1.1; });
+  }
+
+  var raycaster = new THREE.Raycaster();
+  var ndc = new THREE.Vector2();
+  var down = null;
+
+  function pick(clientX, clientY) {
+    ndc.x = (clientX / window.innerWidth) * 2 - 1;
+    ndc.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    var hits = raycaster.intersectObjects(hitMeshes, false);
+    if (!hits.length) { hideCard(); clearHighlight(); return; }
+    var d = hits[0].object.userData;
+    var point = hits.filter(function (h) { return h.object.userData.kind === 'point'; })[0];
+    if (point) showPoint(point.object.userData);
+    else showMeridian(d.mid);
+  }
+
+  renderer.domElement.addEventListener('pointerdown', function (e) {
+    if (e.isPrimary) down = { x: e.clientX, y: e.clientY };
+  });
+  renderer.domElement.addEventListener('pointerup', function (e) {
+    if (!down || !e.isPrimary) return;
+    var dx = e.clientX - down.x, dy = e.clientY - down.y;
+    down = null;
+    if (dx * dx + dy * dy < 100 && pointsOn && ready) pick(e.clientX, e.clientY);
+  });
+  document.getElementById('close').addEventListener('click', function () {
+    hideCard(); clearHighlight();
   });
 
   window.addEventListener('resize', function () {
@@ -114,6 +256,32 @@
   }
   frame();
 
+  Promise.all([
+    fetch('/anatomy/acupoints.json').then(function (r) { return r.json(); }),
+    new Promise(function (resolve, reject) {
+      new THREE.GLTFLoader().load('/viewer/human-base.glb', resolve, undefined, reject);
+    })
+  ]).then(function (both) {
+    var list = both[0].structures;
+    list.forEach(function (s) {
+      var raw = s.fma.split(':')[1];
+      wanted[normalize(raw)] = { zhCn: s.zhCn, function: s.function, region: s.region };
+      regionOf[meridianOf(normalize(raw))] = s.region;
+    });
+
+    var prep = AcuModel.prepare(both[1].scene, baseMaterial);
+    root.add(prep.group);
+    buildAcupoints(prep.snap);
+    fit();
+    ready = true;
+    status.textContent = '人体和 ' + list.length + ' 个常用穴已装好 · 断网也能点';
+    hint.textContent = '单指转 · 双指缩放 · 点亮穴位看名字与定位';
+    window.setTimeout(function () { status.style.opacity = '0'; }, 2800);
+  }).catch(function (err) {
+    status.textContent = '模型或词表没读出来，点上面的重新加载再试';
+    console.error('viewer', err);
+  });
+
   window.__anatomy = {
     setXray: function (on) {
       baseMaterial.transparent = on;
@@ -122,8 +290,13 @@
       baseMaterial.needsUpdate = true;
     },
     setSpin: function (on) { controls.autoRotate = !!on; },
+    setPoints: function (on) {
+      pointsOn = !!on;
+      acuGroup.visible = pointsOn;
+      if (!pointsOn) { hideCard(); clearHighlight(); }
+    },
     reset: reset,
-    isReady: function () { return model !== null; }
+    isReady: function () { return ready; }
   };
 })();
 </script>

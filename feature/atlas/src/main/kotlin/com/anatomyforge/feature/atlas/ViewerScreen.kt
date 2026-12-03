@@ -24,13 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.anatomyforge.render.AnatomyWebView
 import com.anatomyforge.render.ViewMode
 
-/** 有网时进全量查看器，没网自动落到装在安装包里的人体；两个来源随时能手动换。 */
+/** 有网时进全量查看器，没网落到装在安装包里的人体与穴位；两个来源随时能手动换。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewerScreen() {
@@ -42,10 +43,12 @@ fun ViewerScreen() {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var xray by remember { mutableStateOf(false) }
     var spin by remember { mutableStateOf(false) }
+    var pointsOn by remember { mutableStateOf(true) }
 
     LaunchedEffect(mode) {
         xray = false
         spin = false
+        pointsOn = true
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text("3D 人体") }) }) { padding ->
@@ -62,11 +65,30 @@ fun ViewerScreen() {
                     )
                 }
             }
-            Text(
-                mode.note,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    mode.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                if (mode == ViewMode.OFFLINE) {
+                    FilterChip(
+                        selected = pointsOn,
+                        onClick = {
+                            val next = !pointsOn
+                            pointsOn = next
+                            webView?.evaluateJavascript(
+                                "window.__anatomy && window.__anatomy.setPoints($next)", null,
+                            )
+                        },
+                        label = { Text("穴位") },
+                    )
+                }
+            }
 
             AnatomyWebView(
                 mode = mode,
