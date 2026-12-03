@@ -1115,7 +1115,7 @@ private fun BoxScope.ImagingNoticeCard(onClose: () -> Unit) {
     Card(
         Modifier
             .align(Alignment.TopCenter)
-            .padding(top = 58.dp, horizontal = 16.dp)
+            .padding(start = 16.dp, top = 58.dp, end = 16.dp)
             .fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
