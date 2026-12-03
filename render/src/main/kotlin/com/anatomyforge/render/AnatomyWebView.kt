@@ -256,7 +256,7 @@ fun AnatomyWebView(
         view.loadUrl(url)
     }
 
-    fun fallBack(reason: String) {
+    fun fallBack() {
         if (currentMode != ViewMode.ONLINE || fallbackFired) return
         fallbackFired = true
         AppLog.w("在线档自动使用本机全量")
@@ -323,7 +323,7 @@ fun AnatomyWebView(
                         ) {
                                                 AppLog.e(null, "网页资源出错 · ${currentMode.label} · host=${hostOf(request?.url?.toString())} · main=${request?.isForMainFrame == true}")
                             if (request?.isForMainFrame == true) {
-                                if (currentMode == ViewMode.ONLINE) fallBack(desc)
+                                if (currentMode == ViewMode.ONLINE) fallBack()
                                 else onProblem("本机页面没读出来")
                             }
                         }
@@ -336,7 +336,7 @@ fun AnatomyWebView(
                             if (code < 400) return
                             AppLog.e(null, "网页 HTTP $code · ${currentMode.label} · host=${hostOf(request?.url?.toString())}")
                             if (request?.isForMainFrame == true) {
-                                if (currentMode == ViewMode.ONLINE) fallBack("HTTP $code")
+                                if (currentMode == ViewMode.ONLINE) fallBack()
                                 else onProblem("本机页面没读出来")
                             }
                         }
@@ -347,7 +347,7 @@ fun AnatomyWebView(
                         ) {
                             AppLog.e(null, "网页证书校验未通过 · ${currentMode.label}")
                             handler?.cancel()
-                            if (currentMode == ViewMode.ONLINE) fallBack("证书校验未通过")
+                            if (currentMode == ViewMode.ONLINE) fallBack()
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
