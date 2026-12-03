@@ -12,28 +12,30 @@ from pathlib import Path
 
 
 def install(dist: Path, assets: Path) -> None:
-    shutil.copy2(dist / "index.html", assets / "index.html")
+    shutil.copy(dist / "index.html", assets / "index.html")
 
     favicon = dist / "favicon.svg"
     if favicon.exists():
-        shutil.copy2(favicon, assets / favicon.name)
+        shutil.copy(favicon, assets / favicon.name)
 
     # 上游把 CC BY 4.0 的完整署名放在站点根目录，随安装包一起分发。
-    shutil.copy2(dist / "ATTRIBUTION.md", assets / "ATTRIBUTION.md")
+    shutil.copy(dist / "ATTRIBUTION.md", assets / "ATTRIBUTION.md")
 
     scripts = assets / "assets"
     if scripts.exists():
         shutil.rmtree(scripts)
-    shutil.copytree(dist / "assets", scripts)
+    scripts.mkdir(parents=True)
+    for item in sorted((dist / "assets").iterdir()):
+        shutil.copy(item, scripts / item.name)
 
     models = assets / "models"
     if models.exists():
         shutil.rmtree(models)
     models.mkdir(parents=True)
-    shutil.copy2(dist / "models" / "atlas.json", models / "atlas.json")
+    shutil.copy(dist / "models" / "atlas.json", models / "atlas.json")
     shards = sorted((dist / "models").glob("*.bin.gz"))
     for shard in shards:
-        shutil.copy2(shard, models / shard.name)
+        shutil.copy(shard, models / shard.name)
 
     sizes = {p.name: p.stat().st_size for p in models.iterdir()}
     print(f"页面 {assets / 'index.html'}")
