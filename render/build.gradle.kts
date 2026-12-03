@@ -19,4 +19,5 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.filament.android)
     implementation(libs.filament.gltfio)
+    implementation(libs.androidx.webkit)
 }

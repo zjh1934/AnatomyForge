@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>层见 · 离线人体</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0F2742;touch-action:none}
+  canvas{display:block;touch-action:none}
+  #status{position:absolute;top:0;left:0;right:0;padding:14px 16px;color:#C9D9E8;
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    text-align:center;pointer-events:none;text-shadow:0 1px 3px #06283D}
+  #credit{position:absolute;bottom:0;left:0;right:0;padding:10px 16px;color:#8FB0C7;
+    font:12px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    text-align:center;pointer-events:none}
+  #hint{position:absolute;top:44px;left:0;right:0;padding:0 16px;color:#8FB0C7;
+    font:12px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    text-align:center;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="status">正在把人体模型装进来…</div>
+<div id="hint">单指拖动旋转 · 双指缩放平移</div>
+<div id="credit">人体基础模型 CC0 · Mesh2Motion ｜ 渲染 Three.js MIT ｜ 层见本机离线页</div>
+<script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+(function () {
+  var status = document.getElementById('status');
+  var hint = document.getElementById('hint');
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0F2742);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x35506b, 1.15));
+  var key = new THREE.DirectionalLight(0xffffff, 0.85);
+  key.position.set(2, 3, 4);
+  scene.add(key);
+  var fill = new THREE.DirectionalLight(0x9fd8e8, 0.45);
+  fill.position.set(-3, 1, -2);
+  scene.add(fill);
+
+  var camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 1000);
+  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  document.body.appendChild(renderer.domElement);
+
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.rotateSpeed = 0.7;
+  controls.zoomSpeed = 0.8;
+  controls.autoRotateSpeed = 1.2;
+
+  var model = null;
+  var home = { x: 0, y: 0, z: 3.2 };
+  var baseMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd8c3ad, roughness: 0.72, metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+
+  function fit() {
+    var box = new THREE.Box3().setFromObject(model);
+    var size = box.getSize(new THREE.Vector3());
+    var center = box.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+    var span = Math.max(size.x, size.y, size.z) || 2;
+    home.z = span * 1.75;
+    home.y = size.y * 0.04;
+    camera.position.set(home.x, home.y, home.z);
+    camera.near = span / 200;
+    camera.far = span * 20;
+    camera.updateProjectionMatrix();
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+
+  function reset() {
+    camera.position.set(home.x, home.y, home.z);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+
+  var loader = new THREE.GLTFLoader();
+  loader.load('human-base.glb', function (gltf) {
+    model = gltf.scene;
+    model.traverse(function (node) {
+      if (node.isMesh || node.isSkinnedMesh) {
+        node.material = baseMaterial;
+        node.frustumCulled = false;
+      }
+    });
+    scene.add(model);
+    fit();
+    status.textContent = '人体已装好 · 断网也能转';
+    hint.textContent = '单指拖动旋转 · 双指缩放平移 · 下面按钮切半透明';
+    window.setTimeout(function () { status.style.opacity = '0'; }, 2600);
+  }, undefined, function (err) {
+    status.textContent = '模型没读出来，点上面的重新加载再试';
+    console.error('glb', err);
+  });
+
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  function frame() {
+    requestAnimationFrame(frame);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  frame();
+
+  window.__anatomy = {
+    setXray: function (on) {
+      baseMaterial.transparent = on;
+      baseMaterial.opacity = on ? 0.32 : 1;
+      baseMaterial.depthWrite = !on;
+      baseMaterial.needsUpdate = true;
+    },
+    setSpin: function (on) { controls.autoRotate = !!on; },
+    reset: reset,
+    isReady: function () { return model !== null; }
+  };
+})();
+</script>
+</body>
+</html>
