@@ -35,16 +35,16 @@
 - 免责：按「原样」提供，不含担保
 
 ## A2 · BodyParts3D 4.0
-- 作品名称：BodyParts3D 4.0 成人男性参考解剖数据
+- 作品名称：BodyParts3D 4.0 成人男性参考解剖数据，2234 个源网格、3432 个 FMA 概念
 - 著作权人：Database Center for Life Science / Mitsuhashi et al. 2009
 - 来源：https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
 - 许可：CC BY 4.0
 - 全文：https://creativecommons.org/licenses/by/4.0/legalcode
-- 版本：4.0，由在线查看器在远端加载
-- 修改说明：在线查看器已把官方 OBJ 做减面、批合并与坐标归一
-- 既往修改继承：直接源自官方 4.0
-- 边界声明：数据随在线查看器分发，本机离线人体用 CC0 基础模型
-- 免责：按「原样」提供，不含担保；内容用于医学教育
+- 版本：4.0，`isa_BP3D_4.0_obj_99.zip` 及 IS-A / PART-OF 概念表
+- 修改说明：上游已把官方 OBJ 做减面、批合并与坐标归一，压成十五个 gzip 几何分片，随本工程 APK 分发 33 MB 压缩数据
+- 既往修改继承：上游 `public/ATTRIBUTION.md` 记录了轴系转换、meshoptimizer 简化、法线量化、系统分组与配色，原文随安装包放在 `app/src/main/assets/ATTRIBUTION.md`
+- 边界声明：数据随在线查看器与离线全量静态站一同分发；原始署名、许可链接、数据集链接与改动说明完整保留；本机离线穴位用 CC0 基础模型
+- 免责：按「原样」提供，不含担保；内容用于医学教育，不是诊断或手术工具
 
 ## A3 · Z-Anatomy
 - 著作权人：Lluis V. / Lluis Vicens Hortelano
@@ -60,17 +60,18 @@
 ## A4 · 旧版补模 BodyParts3D OBJ
 - 许可：CC BY-SA 2.1 Japan，单独成包、单独署名
 
-## A5 · 在线 3D 查看器 human-atlas
-- 作品名称：Human Atlas 在线查看器，2234 个可选网格、15 个系统层、3432 个 FMA 概念
+## A5 · 全量 3D 查看器 human-atlas
+- 作品名称：Human Atlas 静态查看器，2234 个可选网格、15 个系统层、3432 个 FMA 概念、搜索、隔离与爆炸图
 - 著作权人：ashemag 及贡献者
 - 来源：https://github.com/ashemag/human-atlas ｜ 演示站 https://human-atlas-seven.vercel.app
 - 许可：应用代码 MIT；解剖数据 CC BY 4.0
 - 全文：https://opensource.org/licenses/MIT ｜ https://creativecommons.org/licenses/by/4.0/legalcode
-- 版本：演示站当前发布版，压缩几何约 33 MB
-- 修改说明：按 Android Developers「在 Compose 中封装 WebView」用 `AndroidView` 嵌入，补进度条与失败重试
-- 既往修改继承：上游已对 BodyParts3D 4.0 做减面与批合并
-- 边界声明：查看器在远端运行，本工程只嵌一个 WebView；本机离线人体与穴位单列
+- 版本：上游主分支提交 `1c38bf3`，`npm run build` 产出的 `dist/`；索引 `atlas.json` 1335285 字节，十五个 `body-*.bin.gz` 合计约 33 MB
+- 修改说明：上游 Vite 静态站按根路径发布，产物原样铺进 `app/src/main/assets/`，页面在 `/index.html`、脚本样式在 `/assets/`、索引与分片在 `/models/`，源码一行不改；安装包只带 gzip 分片，页面用 `DecompressionStream` 解压还原；Android 侧按官方 `AndroidView` 与 `WebViewAssetLoader` 根路径映射接入，补三档切换、进度条与失败重试
+- 既往修改继承：上游已对 BodyParts3D 4.0 做减面、批合并、法线量化与系统分组，`public/ATTRIBUTION.md` 原文随包保留
+- 边界声明：在线档在远端运行；离线档的页面、脚本、索引与几何分片随 APK 分发；本机离线穴位单列
 - 免责：按「原样」提供，不含担保；内容用于医学教育
+- 写法借鉴：Vite 官方 `npm run build` 静态部署、Android Developers「在 Compose 中封装 WebView」与「加载应用内的内容」、MDN `DecompressionStream` 兼容性说明
 
 ## A6 · 经络穴位词表与十四经分组
 - 作品名称：层见经络教学词表，124 个常用穴、十四经分组、WHO 字母代码
@@ -95,13 +96,15 @@
 ## A9 · 引擎与基础库
 - `google/filament` 1.49.1：Apache-2.0
 - `androidx.webkit:webkit` 1.17.1：Apache-2.0，本机离线页用 `WebViewAssetLoader`
-- `mrdoob/three.js` 0.133.1：MIT，随离线页装入 APK，含 `GLTFLoader` 与 `OrbitControls`
+- `mrdoob/three.js` 0.133.1：MIT，随离线穴位页装入 APK，含 `GLTFLoader` 与 `OrbitControls`
+- human-atlas 构建产物里的 `react` 19.2.6、`react-dom` 19.2.6、`three` 0.159、`@base-ui/react` 1.7.0、`lucide-react` 1.31.0、`recharts` 3.8.0 等 npm 依赖：各自仓库许可，随 `/assets/` 脚本分发；构建期用的 `vite` 8.0.13、`@vitejs/plugin-react` 6.0.2、`tailwindcss` 4.2.1 留在 CI 里
 - `newearthmartin/acupoints3D` 的 `data.js` 83909 字节与 `model-utils.js` 8332 字节：随离线页装入 APK，来源与许可见 A18
 - AndroidX、Hilt、Room、OkHttp、Coil、Media3、kotlinx：Apache-2.0
 - `timber:5.0.1`、`work-runtime-ktx:2.9.1`、`security-crypto:1.1.0-alpha06`、`hilt-navigation-compose:1.2.0`、`lifecycle-runtime-compose:2.8.7`、`navigation-compose:2.8.5`、`room-compiler:2.6.1`、`kotlinx-serialization-json:1.7.3`：Apache-2.0
 
-## A10 · 云端打包与网页
-- `actions/checkout@v4`、`actions/setup-java@v4`、`android-actions/setup-android@v3`、`gradle/actions/setup-gradle@v4`、`actions/upload-artifact@v4`、`softprops/action-gh-release@v2`：各自仓库许可
+## A10 · 云端打包、资产流水线与网页
+- `actions/checkout@v4`、`actions/setup-java@v4`、`actions/setup-node@v4`、`android-actions/setup-android@v3`、`gradle/actions/setup-gradle@v4`、`actions/upload-artifact@v4`、`softprops/action-gh-release@v2`：各自仓库许可
+- `.github/workflows/atlas-assets.yml` 手动触发，装 Node 22.14.0、取上游源码、`npm ci`、`npm run build`，由 `tools/install_atlas_assets.py` 把产物铺进 `app/src/main/assets/` 并写回仓库
 - GitHub REST Contents API：官方公开文档
 - 历史页数据由 `site/build_history.py` 读取本仓库 Releases 生成
 - 云端每次构建把编译记录刷新到 `logs/build/latest.md`
@@ -172,7 +175,7 @@
 - 修改说明：三份文件原样装进 `assets/viewer/`；离线页自写适配层，用 `AcuModel.prepare` 把 T 姿摆成解剖姿并烘焙网格，用 `snap` 把坐标吸到皮肤表面，按自录词表只画 124 个常用穴，十四经连线、点选高亮、中文定位卡片与显隐开关由本工程实现；运行时统一材质、按包围盒居中并适配相机
 - 既往修改继承：网格、骨骼、穴位坐标与姿态算法保持上游原样
 - 边界声明：三份文件随 APK 分发，来源、版权与许可说明完整保留；Three.js 与 androidx.webkit 各自按 A9 许可；离线页 HTML 与业务代码在本工程自写
-- 免责：按「原样」提供，不含担保；这是一具教学用基础人体，点位按 stylized 模型归位，器官级点选由在线全量查看器提供，取穴与针刺由专业医师演示
+- 免责：按「原样」提供，不含担保；这是一具教学用基础人体，点位按 stylized 模型归位，器官级点选由 A5 的全量查看器提供，取穴与针刺由专业医师演示
 - 写法借鉴：Android Developers「加载应用内的内容」的 `WebViewAssetLoader` 根路径同源 HTTPS 映射，Three.js 官方 `GLTFLoader`、`OrbitControls`、`TubeGeometry`、`CatmullRomCurve3` 与 `Raycaster` 示例，`acupoints3D` 的 `buildMeridians` 与 `pointerup` 点选写法
 
 ---

@@ -4,12 +4,14 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.webkit.WebView
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -31,15 +33,15 @@ import androidx.compose.ui.unit.dp
 import com.anatomyforge.render.AnatomyWebView
 import com.anatomyforge.render.ViewMode
 
-/** 有网时进全量查看器，没网落到装在安装包里的人体与穴位；两个来源随时能手动换。 */
+/** 有网进在线全量，没网落到安装包里的全量解剖；三个来源随点随换。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewerScreen() {
     val context = LocalContext.current
     var modeName by rememberSaveable {
-        mutableStateOf(if (hasNetwork(context)) ViewMode.ONLINE.name else ViewMode.OFFLINE.name)
+        mutableStateOf(if (hasNetwork(context)) ViewMode.ONLINE.name else ViewMode.OFFLINE_FULL.name)
     }
-    val mode = if (modeName == ViewMode.OFFLINE.name) ViewMode.OFFLINE else ViewMode.ONLINE
+    val mode = ViewMode.entries.first { it.name == modeName }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var xray by remember { mutableStateOf(false) }
     var spin by remember { mutableStateOf(false) }
@@ -54,7 +56,10 @@ fun ViewerScreen() {
     Scaffold(topBar = { TopAppBar(title = { Text("3D 人体") }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 ViewMode.entries.forEach { option ->
@@ -75,7 +80,7 @@ fun ViewerScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
-                if (mode == ViewMode.OFFLINE) {
+                if (mode == ViewMode.OFFLINE_ACU) {
                     FilterChip(
                         selected = pointsOn,
                         onClick = {
@@ -96,7 +101,7 @@ fun ViewerScreen() {
                 onReady = { webView = it },
             )
 
-            if (mode == ViewMode.OFFLINE) {
+            if (mode == ViewMode.OFFLINE_ACU) {
                 Row(
                     Modifier.fillMaxWidth().padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

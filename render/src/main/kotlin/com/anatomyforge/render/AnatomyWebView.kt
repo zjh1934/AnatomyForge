@@ -30,26 +30,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 
-/** 3D 页的两个来源：在线全量查看器，以及装在 APK 里的本机人体与穴位。 */
+/** 3D 页的三个来源：在线全量、装在 APK 里的全量解剖、装在 APK 里的人体与穴位。 */
 enum class ViewMode(val label: String, val note: String) {
     ONLINE(
         "在线全量",
         "2234 个可点结构、十五个系统层、按 FMA 检索，来自开源 human-atlas，联网时最全。",
     ),
-    OFFLINE(
-        "离线本机",
-        "人体、十四经连线与 124 个常用穴都在安装包里，断网照样转、点亮穴位看中文定位。",
+    OFFLINE_FULL(
+        "离线全量",
+        "2234 个结构、十五个系统层、搜索与爆炸图全在安装包里，断网也能点结构、切系统、拉开来细看。",
+    ),
+    OFFLINE_ACU(
+        "离线穴位",
+        "人体、十四经连线与 124 个常用穴都在安装包里，断网也能转、点亮穴位看中文定位。",
     ),
 }
 
-/** 在线走公开演示站；本机页、词表、模型、脚本统一由 assets 根目录提供。 */
+/** 在线走公开演示站；两套本机页面与各自的词表、模型、脚本统一由 assets 根目录提供。 */
 private const val ATLAS_URL = "https://human-atlas-seven.vercel.app"
-const val OFFLINE_URL = "https://appassets.androidplatform.net/viewer/offline.html"
+const val OFFLINE_FULL_URL = "https://appassets.androidplatform.net/index.html"
+const val OFFLINE_ACU_URL = "https://appassets.androidplatform.net/viewer/offline.html"
 
 /**
  * 按 Android Developers「在 Compose 中封装 WebView」与「加载应用内的内容」两篇写法：
- * 一个根路径映射把 assets 变成同源 HTTPS 站点，页面用 fetch 读本机词表与 glb。
- * 上层拿到 WebView 引用后用 evaluateJavascript 调页面里的小操作，单向调用。
+ * 一个根路径映射把 assets 变成同源 HTTPS 站点，站点按根路径发布，页面、脚本、
+ * 索引与 gzip 几何分片各回各家。上层拿到 WebView 引用后用 evaluateJavascript
+ * 调页面里的小操作，单向调用。
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -76,7 +82,13 @@ fun AnatomyWebView(
         currentMode = mode
         progress = 0
         failed = false
-        view.loadUrl(if (mode == ViewMode.ONLINE) ATLAS_URL else OFFLINE_URL)
+        view.loadUrl(
+            when (mode) {
+                ViewMode.ONLINE -> ATLAS_URL
+                ViewMode.OFFLINE_FULL -> OFFLINE_FULL_URL
+                ViewMode.OFFLINE_ACU -> OFFLINE_ACU_URL
+            },
+        )
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -118,7 +130,7 @@ fun AnatomyWebView(
             },
         )
 
-        if (mode == ViewMode.ONLINE && progress in 1..99 && !failed) {
+        if (progress in 1..99 && !failed) {
             LinearProgressIndicator(
                 progress = { progress / 100f },
                 modifier = Modifier.align(Alignment.TopCenter),
@@ -131,7 +143,7 @@ fun AnatomyWebView(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("在线图谱这次没连上", style = MaterialTheme.typography.bodyLarge)
-                Text("切到「离线本机」照样能看人体和穴位，或者再试一次联网", style = MaterialTheme.typography.bodySmall)
+                Text("切到「离线全量」照样能点 2234 个结构，或者再试一次联网", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     failed = false
                     webView?.reload()

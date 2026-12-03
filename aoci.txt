@@ -3,7 +3,7 @@
 
 schema: aoci/volumes-v1
 project: AnatomyForge / 层见
-generation: 2
+generation: 3
 created: 2026-12-02
 status: aligned
 
@@ -24,7 +24,9 @@ include:
 
 observe-only:
   - assets/brand/**、app/src/main/res/mipmap-*/**     品牌与图标 PNG
-  - app/src/main/assets/viewer/*.js、*.glb              随 APK 分发的运行库、穴位数据与姿态工具、CC0 人体网格
+  - app/src/main/assets/assets/*、models/*.bin.gz      全量站点的脚本样式与几何分片，由流水线生成
+  - app/src/main/assets/viewer/*.js、*.glb              离线穴位页的运行库、坐标与姿态工具、CC0 人体网格
+  - app/src/main/assets/favicon.svg                    站点图标，由流水线生成
   - docs/logo.png、docs/favicon.png、docs/项目导图.html
   - docs/architecture.candidate.json、docs/releases.json、docs/.nojekyll
   - gradlew、gradlew.bat、gradle/wrapper/gradle-wrapper.jar
@@ -33,7 +35,7 @@ observe-only:
 ## Baseline
 fingerprint: python3 tools/aoci_index.py --fingerprint
 drift_states: Missing | Orphan | Stale | Unbaselined | newline-only
-update_policy: 受影响的那几行按现在的源码重写，索引与源码同一次提交
+update_policy: 每轮跟着当前源码整篇重写，索引与源码同一次提交
 
 ## 会话启动
 读 aoci.txt → aoci.meta.txt → aoci.code.txt → aoci.database.txt → 项目记忆.md，

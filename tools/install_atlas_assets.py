@@ -18,6 +18,9 @@ def install(dist: Path, assets: Path) -> None:
     if favicon.exists():
         shutil.copy2(favicon, assets / favicon.name)
 
+    # 上游把 CC BY 4.0 的完整署名放在站点根目录，随安装包一起分发。
+    shutil.copy2(dist / "ATTRIBUTION.md", assets / "ATTRIBUTION.md")
+
     scripts = assets / "assets"
     if scripts.exists():
         shutil.rmtree(scripts)
