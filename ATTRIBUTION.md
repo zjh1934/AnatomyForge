@@ -41,7 +41,7 @@
 - 许可：CC BY 4.0
 - 全文：https://creativecommons.org/licenses/by/4.0/legalcode
 - 版本：4.0，`isa_BP3D_4.0_obj_99.zip` 及 IS-A / PART-OF 概念表
-- 修改说明：上游已把官方 OBJ 做减面、批合并与坐标归一，压成十五个 gzip 几何分片，随本工程 APK 分发 33 MB 压缩数据
+- 修改说明：上游已把官方 OBJ 做减面、批合并与坐标归一，压成十五个 gzip 几何分片；本工程在构建期解成裸 `.bin`，随 APK 分发 56.8 MB 几何数据
 - 既往修改继承：上游 `public/ATTRIBUTION.md` 记录了轴系转换、meshoptimizer 简化、法线量化、系统分组与配色，原文随安装包放在 `app/src/main/assets/ATTRIBUTION.md`
 - 边界声明：数据随在线查看器与离线全量静态站一同分发；原始署名、许可链接、数据集链接与改动说明完整保留；本机离线穴位用 CC0 基础模型
 - 免责：按「原样」提供，不含担保；内容用于医学教育，不是诊断或手术工具
@@ -66,12 +66,12 @@
 - 来源：https://github.com/ashemag/human-atlas ｜ 演示站 https://human-atlas-seven.vercel.app
 - 许可：应用代码 MIT；解剖数据 CC BY 4.0
 - 全文：https://opensource.org/licenses/MIT ｜ https://creativecommons.org/licenses/by/4.0/legalcode
-- 版本：上游主分支提交 `1c38bf3`，`npm run build` 产出的 `dist/`；索引 `atlas.json` 1335285 字节，十五个 `body-*.bin.gz` 合计约 33 MB
-- 修改说明：上游 Vite 静态站按根路径发布，产物铺进 `app/src/main/assets/`，页面在 `/index.html`、脚本样式在 `/assets/`、索引与分片在 `/models/`；安装包只带 gzip 分片，页面用 `DecompressionStream` 解压还原；Android 侧按官方 `AndroidView` 与 `WebViewAssetLoader` 根路径映射接入，补三档切换、进度条与失败重试；`tools/localize_atlas.py` 在构建期把 117 处界面文案换成中文，十五个系统名、系统说明、常见结构说明、搜索与详情面板、关于面板、加载与报错提示都覆盖，结构名与 FMA 编号保留标准英文术语
+- 版本：上游主分支提交 `1c38bf3`，`npm run build` 产出的 `dist/`；索引 `atlas.json` 与十五个 `body-*.bin` 合计 56.8 MB 裸几何
+- 修改说明：上游 Vite 静态站按根路径发布，产物铺进 `app/src/main/assets/`，页面在 `/index.html`、脚本样式在 `/assets/`、索引与分片在 `/models/`；`tools/install_atlas_binaries.py` 在构建期把 gzip 分片解成裸 `.bin` 并改写索引，安装包只带裸分片，页面 fetch 到的就是静态字节；Android 侧按官方 `AndroidView` 与 `WebViewAssetLoader` 根路径映射接入，补四档切换、进度条与错误出路；`tools/localize_atlas.py` 在构建期把 117 处界面文案换成中文，十五个系统名、系统说明、常见结构说明、搜索与详情面板、关于面板、加载与报错提示都覆盖，结构名与 FMA 编号保留标准英文术语
 - 既往修改继承：上游已对 BodyParts3D 4.0 做减面、批合并、法线量化与系统分组，`public/ATTRIBUTION.md` 原文随包保留
 - 边界声明：在线档在远端运行；离线档的页面、脚本、索引与几何分片随 APK 分发；本机离线穴位单列
 - 免责：按「原样」提供，不含担保；内容用于医学教育
-- 写法借鉴：Vite 官方 `npm run build` 静态部署、构建期静态文案替换的国际化做法、Android Developers「在 Compose 中封装 WebView」与「加载应用内的内容」、MDN `DecompressionStream` 兼容性说明
+- 写法借鉴：Vite 官方 `npm run build` 静态部署、构建期静态文案替换的国际化做法、Android Developers「在 Compose 中封装 WebView」与「加载应用内的内容」、MDN `DecompressionStream` 兼容性说明（据此把解压移到构建期）
 
 ## A6 · 经络穴位词表与十四经分组
 - 作品名称：层见经络教学词表，124 个常用穴、十四经分组、WHO 字母代码
@@ -156,8 +156,9 @@
 - Android Developers `WorkerParameters.getRunAttemptCount`：上传失败日志带重试次数，配合 HTTP 码区分令牌失效与网络波动
 - Android Developers「在 Compose 中封装 WebView」：Compose `AndroidView` 里 WebView 显式给 `MATCH_PARENT` 布局尺寸，避免部分机型量出 0 高
 - Android Developers「拦截 JavaScript 控制台消息」：`WebChromeClient.onConsoleMessage` 把网页控制台消息转进运行日志
-- Android Developers `WebViewAssetLoader` / `WebResourceResponse`：本机资产按同源 HTTPS 站点分发，gzip 分片在 Android 侧用 `GZIPInputStream` 解开后交给页面
+- Android Developers `WebViewAssetLoader` / `AssetsPathHandler`：本机资产按同源 HTTPS 站点分发，几何分片在构建期已解成裸 `.bin`，运行时只做静态分发
 - Android Developers「使用 JavaScript 控制台日志进行调试」：页面装载完成后注入渲染探针，回传画布与 WebGL 状态
+- Complete Anatomy 官方中文教程与 Elsevier 演讲模式更新说明：「选中即出工具」「顶栏默认隐藏」；Visible Body 官方帮助中心：底部菜单栏双态、内容框贴视口下缘；3DICOM 切片器知识库：三平面文字标签与滑块自愈 —— 3D 页三段式布局按这些公开资料落地，报告里按 A/B/C/D 标了可核实等级
 - Three.js 官方 `webgl_clipping_stencil` 示例：背面递增、正面递减写模板，`NotEqualStencilFunc` 在切面位置渲染封盖平面，每个切面单独一组并清一次模板
 - Three.js 官方 `webgl_clipping` 示例：`THREE.Plane`、`renderer.localClippingEnabled`、`material.clippingPlanes`，只改 `constant` 即时切且无需重编着色器
 - `human-atlas` 上游 `atlas.json` 与 gzip 分片字节布局：`Float32` 顶点、`Int16` 法线、`Uint32` 索引，`DecompressionStream('gzip')` 解开；剖面页只读同一份资产，产物一行不动

@@ -346,107 +346,217 @@ def meridian(outdir):
     return save(img, outdir, "04_经络穴位.png")
 
 
-def viewer(outdir, mode, name, note, dots=False, acu=False, offline_warning=False, fallback_note=False):
+SHORT_LABELS = ["在线", "全量", "穴位", "剖面"]
+FULL_LABELS = ["在线全量", "离线全量", "离线穴位", "三轴剖面"]
+BRIEFS = {
+    "在线全量": "上游演示站 · 连不上自动回到装包里的全量",
+    "离线全量": "装包自带 · 断网可用",
+    "离线穴位": "穴位专用 · 一直能开",
+    "三轴剖面": "横矢冠三切面 · 实心断面",
+}
+VIEW_TOP = 186
+VIEW_BOTTOM = 790
+
+
+def mode_segments(d, mode):
+    """四档等宽分段，末项不会被屏幕边缘裁掉。"""
+    gap, pad = 6, 12
+    cw = (CX1 - CX0 - 2 * pad - 3 * gap) / 4
+    x = CX0 + pad
+    for short, full in zip(SHORT_LABELS, FULL_LABELS):
+        on = full == mode
+        rrect(d, (x, CONTENT_Y, x + cw, CONTENT_Y + 34), 17,
+              PRIMARY if on else SURFACE,
+              PRIMARY if on else OUTLINE, width=2 if on else 1)
+        text(d, x + cw / 2 - 14, CONTENT_Y + 9, short, 12,
+             ON_PRIMARY if on else MUTED, bold=on)
+        x += cw + gap
+
+
+def hud_pill(d, cx, y, label):
+    """画布内文字统一走半透明胶囊背板，不再裸压模型。"""
+    w = tw(d, label, font(11)) + 24
+    rrect(d, (cx - w / 2, y, cx + w / 2, y + 28), 14, "#12263D", "#2D4A63")
+    text(d, cx - w / 2 + 12, y + 7, label, 11, "#EAF4FA")
+
+
+def tool_band(d, labels, selected=-1):
+    """一条半透明窄带贴在视口下缘，不占流式高度。"""
+    y = 742
+    rrect(d, (CX0 + 2, y, CX1 - 2, y + 44), 22, "#FDFCFF", OUTLINE)
+    gap, pad = 4, 6
+    cw = (CX1 - CX0 - 4 - 2 * pad - 3 * gap) / 4
+    x = CX0 + 2 + pad
+    for i, lab in enumerate(labels):
+        on = i == selected
+        rrect(d, (x, y + 5, x + cw, y + 39), 17,
+              PRIMARY if on else SURFACE,
+              PRIMARY if on else OUTLINE, width=2 if on else 1)
+        text(d, x + cw / 2 - 14, y + 14, lab, 11, ON_PRIMARY if on else MUTED, bold=on)
+        x += cw + gap
+
+
+def problem_card(d):
+    """全页只有这一处承载状态：一句人话、两个出路。"""
+    y = 408
+    card(d, CX0 + 16, y, 326, 136, SURFACE, OUTLINE)
+    text(d, CX0 + 30, y + 16, "模型没加载出来", 15, INK, bold=True)
+    wrap(d, CX0 + 30, y + 44,
+         "这档的几何还没准备好，重一次就好；也可以先用离线穴位看着。",
+         11, 298, MUTED, 16, 2)
+    button(d, CX0 + 30, y + 90, 140, 34, "重新加载", True, 12)
+    button(d, CX0 + 182, y + 90, 140, 34, "用离线穴位", False, 12)
+
+
+def brief_pill(d, label):
+    """档位说明收进画布左上，不再占流式行。"""
+    w = tw(d, label, font(11)) + 22
+    rrect(d, (CX0 + 8, VIEW_TOP + 10, CX0 + 8 + w, VIEW_TOP + 38), 14,
+          "#FDFCFF", OUTLINE)
+    text(d, CX0 + 19, VIEW_TOP + 17, label, 11, MUTED)
+
+
+def notice_pill(d, cx, y, label):
+    """顶部胶囊带「不再提醒」，点一次就永久收起。"""
+    w = tw(d, label, font(11)) + 96
+    rrect(d, (cx - w / 2, y, cx + w / 2, y + 30), 15, "#FDFCFF", OUTLINE)
+    text(d, cx - w / 2 + 12, y + 8, label, 11, INK)
+    text(d, cx + w / 2 - 74, y + 8, "不再提醒", 11, PRIMARY)
+
+
+def fullscreen_chip(d, immersive):
+    """右上角一键收走 3D 页自己的 HUD，六 tab 仍在。"""
+    label = "退出全屏" if immersive else "全屏"
+    w = 82 if immersive else 52
+    rrect(d, (CX1 - w - 8, VIEW_TOP + 10, CX1 - 8, VIEW_TOP + 38), 14,
+          PRIMARY if immersive else SURFACE, PRIMARY)
+    text(d, CX1 - w + 2, VIEW_TOP + 17, label, 11,
+         ON_PRIMARY if immersive else PRIMARY, bold=True)
+
+
+def tips_card(d):
+    """首次进 3D 教一次高级手势，带 ✕，下方留呼吸带。"""
+    y = 654
+    card(d, CX0 + 8, y, 342, 60, SURFACE, OUTLINE)
+    text(d, CX0 + 22, y + 9, "小技巧", 12, INK, bold=True)
+    text(d, CX0 + 22, y + 30, "双击任意结构，即可将它设为旋转中心", 11, MUTED)
+    text(d, CX1 - 26, y + 20, "✕", 14, MUTED)
+
+
+def tips_screen(outdir):
+    img, d = phone("⑤ 3D · 首次进入的可关闭引导", "按源码绘制")
+    topbar(d, "3D 人体")
+    mode_segments(d, "离线全量")
+    body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM), accent=CYAN)
+    cx = (CX0 + CX1) / 2
+    fullscreen_chip(d, False)
+    notice_pill(d, cx, VIEW_TOP + 48, "上游站连上了再看，已经回到装包里的全量")
+    tips_card(d)
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_可关闭引导.png")
+
+
+def immersive_screen(outdir):
+    img, d = phone("⑤ 3D · 全屏沉浸态", "按源码绘制")
+    # 顶栏、分段行、说明、工具带与所有提示都收走，六 tab 仍在。
+    body_figure(d, (CX0, CONTENT_Y - 8, CX1, VIEW_BOTTOM), accent=CYAN)
+    fullscreen_chip(d, True)
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_全屏沉浸.png")
+
+
+def viewer(outdir, mode, name, note="", dots=False, acu=False,
+           offline_warning=False, fallback_note=False, problem=False, tips=False):
     img, d = phone(name, "按源码绘制")
     topbar(d, "3D 人体")
-    x = CX0 - 4
-    for lab in ("在线全量", "离线全量", "离线穴位", "三轴剖面"):
-        x += chip(d, x, CONTENT_Y, lab, selected=(lab == mode), size=11) + 6
-    summary = {
-        "在线全量": "上游演示站 · 连不上自动回落离线全量",
-        "离线全量": "装包自带 · 飞行模式可用 · 中文界面",
-        "离线穴位": "124 穴 · 十四经连线 · 可转可点",
-        "三轴剖面": "横矢冠三根切面 · 实心断面 · 点结构定位",
-    }[mode]
-    text(d, CX0, CONTENT_Y + 44, summary, 11, MUTED)
-    # 源码里说明文字 weight(1f) 与右侧「穴位」开关并排，文字按剩余宽度换行。
-    wrap(d, CX0, CONTENT_Y + 62, note, 11, 250 if acu else 320, MUTED, 16, 2)
-    y = CONTENT_Y + 100
-    if acu:
-        chip(d, CX1 - 76, CONTENT_Y + 62, "穴位", selected=True)
-    body_figure(d, (CX0, y, CX1, 760), accent=CYAN if not acu else ORANGE, dots=dots)
+    mode_segments(d, mode)
+
+    body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM),
+                accent=CYAN if not acu else ORANGE, dots=dots)
+    cx = (CX0 + CX1) / 2
+    has_notice = offline_warning or fallback_note
+    if not has_notice:
+        brief_pill(d, BRIEFS[mode])
+    fullscreen_chip(d, False)
+    hud_pill(d, cx, VIEW_TOP + 48,
+             "人体与 124 个穴位已就绪" if acu else "2234 个结构已就绪")
+    if not has_notice:
+        hud_pill(d, cx, VIEW_TOP + 84,
+                 "单指转 · 双指缩放 · 点亮穴位看名字" if acu else "单指转 · 双指缩放 · 点结构看名字")
+
+    if mode == "离线全量" and not problem:
+        rrect(d, (CX0 + 10, VIEW_TOP + 92, CX0 + 120, VIEW_TOP + 122), 8, "#13263B", "#2D4A63")
+        text(d, CX0 + 20, VIEW_TOP + 100, "人体图谱 3D", 11, "#EAF4F8")
+        for i, sysname in enumerate(("骨骼", "肌肉", "心脏", "动脉", "神经系统")):
+            d.ellipse((CX0 + 14, VIEW_TOP + 136 + i * 22, CX0 + 22, VIEW_TOP + 144 + i * 22),
+                      fill=("#E2D9BA", "#A85B50", "#B96760", "#C05245", "#D8B565")[i])
+            text(d, CX0 + 28, VIEW_TOP + 132 + i * 22, sysname, 11, "#DCEBF2")
+        rrect(d, (CX1 - 112, VIEW_TOP + 92, CX1 - 10, VIEW_TOP + 122), 8, "#13263B", "#2D4A63")
+        text(d, CX1 - 104, VIEW_TOP + 100, "查找结构", 11, "#EAF4F8")
+        rrect(d, (CX0 + 10, 690, CX1 - 10, 724), 16, "#13263B", "#2D4A63")
+        text(d, CX0 + 22, 698, "展开人体", 11, "#EAF4F8")
+        d.line((CX0 + 100, 712, CX1 - 60, 712), fill="#3E6280", width=3)
+        d.ellipse((CX0 + 100, 706, CX0 + 112, 718), fill=CYAN)
+
+    if acu and not problem:
+        card(d, CX0 + 10, 652, 210, 60, "#13263B", "#2D4A63")
+        text(d, CX0 + 22, 660, "足三里 · ST36", 13, "#EAF4F8")
+        text(d, CX0 + 22, 684, "足阳明胃经 · 教学定位", 11, "#9FB6C6")
+        tool_band(d, ["穴位", "半透明", "旋转", "复位"], selected=0)
+
     if offline_warning:
-        card(d, CX0 + 8, y + 8, 342, 62, TERTIARY_CONTAINER, ORANGE)
-        wrap(d, CX0 + 20, y + 16,
-             "现在没网，在线全量打不开；点上面的「离线全量」，装包里那套照样能点",
-             11, 318, INK, 16, 2)
+        notice_pill(d, cx, VIEW_TOP + 122, "当前没网，在线这档先收着；点「全量」照样能看")
     if fallback_note:
-        card(d, CX0 + 8, y + 8, 342, 62, TERTIARY_CONTAINER, ORANGE)
-        wrap(d, CX0 + 20, y + 16,
-             "上游演示站这次没连上，已切到装包里的离线全量，2234 个结构照样能点",
-             11, 318, INK, 16, 2)
-    # 站点里的中文控件
-    rrect(d, (CX0 + 8, y + 10, CX0 + 116, y + 42), 8, "#13263B", "#2D4A63")
-    text(d, CX0 + 18, y + 18, "人体图谱 3D", 12, "#EAF4F8")
-    for i, sysname in enumerate(("骨骼", "肌肉", "心脏", "动脉", "神经系统")):
-        d.ellipse((CX0 + 12, y + 58 + i * 22, CX0 + 20, y + 66 + i * 22),
-                  fill=("#E2D9BA", "#A85B50", "#B96760", "#C05245", "#D8B565")[i])
-        text(d, CX0 + 26, y + 54 + i * 22, sysname, 11, "#DCEBF2")
-    rrect(d, (CX1 - 112, y + 10, CX1 - 8, y + 40), 8, "#13263B", "#2D4A63")
-    text(d, CX1 - 104, y + 18, "查找结构", 11, "#EAF4F8")
-    if not acu:
-        rrect(d, (CX0 + 8, 720, CX1 - 8, 752), 16, "#13263B", "#2D4A63")
-        text(d, CX0 + 20, 728, "展开人体", 11, "#EAF4F8")
-        d.line((CX0 + 100, 740, CX1 - 60, 740), fill="#3E6280", width=3)
-        d.ellipse((CX0 + 100, 735, CX0 + 112, 747), fill=CYAN)
-        text(d, CX1 - 52, 728, "0%", 11, "#EAF4F8")
-    else:
-        for i, lab in enumerate(("半透明", "自动旋转", "复位")):
-            button(d, CX0 + i * 120, 768, 112, 36, lab, False, 12)
-    if acu:
-        card(d, CX0 + 8, 700, 210, 62, "#13263B", "#2D4A63")
-        text(d, CX0 + 20, 708, "足三里 · ST36", 13, "#EAF4F8")
-        text(d, CX0 + 20, 730, "足阳明胃经 · 教学定位", 11, "#9FB6C6")
+        notice_pill(d, cx, VIEW_TOP + 122, "上游站连上了再看，已经回到装包里的全量")
+    if tips:
+        tips_card(d)
+    if problem:
+        problem_card(d)
+
     navbar(d, 2)
-    suffix = "_断网" if offline_warning else ("_自动回落" if fallback_note else "")
+    suffix = "_断网" if offline_warning else ("_自动回落" if fallback_note else
+             ("_错误态" if problem else ("_首次引导" if tips else "")))
     return save(img, outdir, f"05_3D_{mode}{suffix}.png")
 
 
 def section_screen(outdir):
-    img, d = phone("⑤ 3D · 三轴剖面 ViewerScreen", "按源码绘制")
+    img, d = phone("⑤ 3D · 三轴剖面切面展开", "按源码绘制")
     topbar(d, "3D 人体")
-    x = CX0 - 4
-    for lab in ("在线全量", "离线全量", "离线穴位", "三轴剖面"):
-        x += chip(d, x, CONTENT_Y, lab, selected=(lab == "三轴剖面"), size=11) + 6
-    text(d, CX0, CONTENT_Y + 44, "横矢冠三根切面 · 实心断面 · 点结构定位", 11, MUTED)
-    wrap(d, CX0, CONTENT_Y + 62,
-         "横、矢、冠三根切面 · 2234 个结构一起切，切口补成实心断面，点断面上的结构三维里同步框出来。",
-         11, 330, MUTED, 16, 2)
+    mode_segments(d, "三轴剖面")
 
-    y = CONTENT_Y + 100
-    body_figure(d, (CX0, y, CX1, 628), accent=CYAN)
-    # 横断面：一条水平切线，切口补成暖橙实心面
-    cut_y = y + 176
+    body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM), accent=CYAN)
+    cx = (CX0 + CX1) / 2
+    brief_pill(d, BRIEFS["三轴剖面"])
+    fullscreen_chip(d, False)
+    cut_y = VIEW_TOP + 180
     d.line((CX0 + 16, cut_y, CX1 - 16, cut_y), fill=ORANGE, width=3)
-    d.ellipse((W / 2 - 54, cut_y - 16, W / 2 + 54, cut_y + 16), fill=ORANGE, outline="#FFD9AE", width=2)
-    d.ellipse((W / 2 - 18, cut_y - 8, W / 2 + 18, cut_y + 8), fill="#B75D1F")
-    text(d, CX0 + 12, y + 12, "层见 · 三轴剖面", 12, "#EAF4F8")
-    text(d, CX0 + 12, y + 34, "2234 个结构", 10, "#9FB6C6")
-    card(d, CX0 + 12, 574, 210, 48, "#13263B", "#2D4A63")
-    text(d, CX0 + 22, 580, "颅骨 · Skull", 12, "#EAF4F8")
-    text(d, CX0 + 22, 600, "骨骼系统 · 点结构定位", 10, "#9FB6C6")
+    d.ellipse((cx - 54, cut_y - 16, cx + 54, cut_y + 16),
+              fill=ORANGE, outline="#FFD9AE", width=2)
+    d.ellipse((cx - 18, cut_y - 8, cx + 18, cut_y + 8), fill="#B75D1F")
+    hud_pill(d, cx, VIEW_TOP + 48, "2234 个结构已就绪")
+    hud_pill(d, cx, VIEW_TOP + 84, "点「切面」拖三根切面 · 点结构看名字")
+    card(d, CX0 + 10, 600, 210, 48, "#13263B", "#2D4A63")
+    text(d, CX0 + 22, 608, "颅骨 · Skull", 12, "#EAF4F8")
+    text(d, CX0 + 22, 628, "骨骼系统 · 点结构定位", 10, "#9FB6C6")
 
-    y = 640
-    text(d, CX0, y, "拖切面看里头 · 推回 0 就收起", 11, MUTED)
-    y += 20
+    # 切面面板：点开才浮出来，收起时画布完整。
+    py = 542
+    card(d, CX0 + 8, py, 342, 186, SURFACE, OUTLINE)
+    text(d, CX0 + 20, py + 10, "横、矢、冠三根切面 · 推回 0 收起", 11, MUTED)
+    yy = py + 34
     for label, pct in (("横断面", 46), ("矢状面", 0), ("冠状面", 30)):
-        text(d, CX0, y + 2, label, 11, INK)
-        bx, ex = CX0 + 62, CX1 - 46
-        d.line((bx, y + 9, ex, y + 9), fill=OUTLINE, width=4)
+        text(d, CX0 + 20, yy, label, 11, INK)
+        bx, ex = CX0 + 76, CX1 - 54
+        d.line((bx, yy + 8, ex, yy + 8), fill=OUTLINE, width=4)
         px = bx + (ex - bx) * pct / 100
         if pct:
-            d.line((bx, y + 9, px, y + 9), fill=PRIMARY, width=4)
-        d.ellipse((px - 7, y + 2, px + 7, y + 16), fill=PRIMARY)
-        text(d, CX1, y + 2, f"{pct}%", 10, MUTED, anchor="ra")
-        y += 24
-    y += 2
-    x = CX0
-    for lab in ("正面", "俯视", "侧面"):
-        x += chip(d, x, y, lab, selected=(lab == "正面"), size=11) + 8
-    y += 40
-    button(d, CX0, y, 104, 34, "三面复位", True, 12)
-    chip(d, CX0 + 112, y, "透视", selected=False, size=11)
-    text(d, CX1, y + 8, "切口补成实心断面", 10, MUTED, anchor="ra")
+            d.line((bx, yy + 8, px, yy + 8), fill=PRIMARY, width=4)
+        d.ellipse((px - 7, yy + 1, px + 7, yy + 15), fill=PRIMARY)
+        text(d, CX1 - 48, yy, f"{pct}%", 10, MUTED)
+        yy += 30
+    button(d, CX0 + 20, yy + 2, 310, 30, "三面复位", False, 12)
+
+    tool_band(d, ["切面", "视角", "透视", "复位"], selected=0)
     navbar(d, 2)
     return save(img, outdir, "05_3D_三轴剖面.png")
 
@@ -535,7 +645,7 @@ def settings(outdir):
     card(d, CX0, y, 358, 128, CARD, OUTLINE)
     text(d, CX0 + 12, y + 8, "关于层见", 14, INK)
     for i, line in enumerate((
-        "0.9.3 · com.anatomyforge.app",
+        "0.9.4 · com.anatomyforge.app",
         "96 个结构、124 个常用穴、十二系统、三档 3D",
         "离线全量 2234 个结构，界面已翻成中文",
         "0.9.0 起同一证书，新版直接覆盖装",
@@ -646,11 +756,11 @@ def system_list(outdir):
 def contact_sheet(paths, outdir):
     cols = 4
     cellw, cellh = 215, 465
-    rows = (min(len(paths), 20) + cols - 1) // cols
+    rows = (len(paths) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * cellw, rows * cellh + 40), "#FFFFFF")
     d = ImageDraw.Draw(sheet)
     text(d, 16, 10, "层见 · 按源码绘制的带壳界面一览（给研究员看图用）", 18, NAVY)
-    for i, p in enumerate(paths[:20]):
+    for i, p in enumerate(paths):
         im = Image.open(p).convert("RGB").resize((cellw, cellh))
         sheet.paste(im, ((i % cols) * cellw, 40 + (i // cols) * cellh))
     out = Path(outdir) / "00_界面总览.png"
@@ -677,9 +787,17 @@ def main():
                offline_warning=True),
         viewer(outdir, "离线全量", "⑤ 3D · 离线全量 ViewerScreen",
                "装包自带 · 2234 个结构、十五个系统层、搜索与爆炸图全在安装包里，飞行模式也能点。"),
+        viewer(outdir, "离线全量", "⑤ 3D · 模型没装好的出路",
+               "错误只有一张卡：一句人话、重新加载与用离线穴位两个明确出路。",
+               problem=True),
         viewer(outdir, "离线穴位", "⑤ 3D · 离线穴位 ViewerScreen",
                "穴位专用 · 人体、十四经连线与 124 个常用穴都在安装包里，断网也能转、点亮穴位看中文定位。",
                dots=True, acu=True),
+        viewer(outdir, "离线全量", "⑤ 3D · 首次进入的可关闭引导",
+               "顶部提示带「不再提醒」，底部技巧卡教双击设旋转中心，✕ 点掉就记住。",
+               tips=True),
+        tips_screen(outdir),
+        immersive_screen(outdir),
         section_screen(outdir),
         quiz(outdir), quiz_answered(outdir), notes(outdir), settings(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),

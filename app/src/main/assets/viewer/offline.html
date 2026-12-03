@@ -8,16 +8,15 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0F2742;touch-action:none}
   canvas{display:block;touch-action:none}
-  #status{position:absolute;top:0;left:0;right:0;padding:14px 16px;color:#C9D9E8;
-    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none;text-shadow:0 1px 3px #06283D;transition:opacity .4s}
-  #hint{position:absolute;top:44px;left:0;right:0;padding:0 16px;color:#8FB0C7;
+  #status{position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:86%;
+    padding:8px 14px;color:#EAF4FA;background:rgba(8,20,36,.78);border-radius:14px;
     font:12px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none}
-  #credit{position:absolute;bottom:0;left:0;right:0;padding:8px 16px;color:#8FB0C7;
+    text-align:center;pointer-events:none;transition:opacity .4s}
+  #hint{position:absolute;top:60px;left:50%;transform:translateX(-50%);max-width:86%;
+    padding:7px 12px;color:#C9D9E8;background:rgba(8,20,36,.72);border-radius:12px;
     font:11px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none}
-  #card{position:absolute;left:12px;right:12px;bottom:14px;background:rgba(9,32,54,.94);
+    text-align:center;pointer-events:none;transition:opacity .5s}
+  #card{position:absolute;left:12px;right:12px;bottom:76px;background:rgba(9,32,54,.94);
     border:1px solid #3A6A85;border-radius:16px;padding:14px 16px;color:#EAF4FA;display:none;
     font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     box-shadow:0 8px 28px rgba(0,0,0,.35)}
@@ -30,10 +29,9 @@
 </style>
 </head>
 <body>
-<div id="status">正在把人体和穴位装进来…</div>
-<div id="hint">单指拖动旋转 · 双指缩放平移 · 点亮一个穴位看名字</div>
+<div id="status">正在搭建人体…</div>
+<div id="hint">单指转 · 双指缩放 · 点亮穴位看名字</div>
 <div id="card"><span id="close">×</span><div id="card-body"></div></div>
-<div id="credit">人体 CC0 · Mesh2Motion ｜ 穴位与姿态工具 · acupoints3D MIT ｜ 渲染 Three.js MIT ｜ 层见本机离线页</div>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
 <script src="OrbitControls.js"></script>
@@ -61,8 +59,8 @@
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   } catch (e) {
-    status.textContent = '这台手机的 WebView 没能开 3D 渲染';
-    hint.textContent = '去「我的」导出日志发我，或者重启一次 App 再进来';
+    status.textContent = '这台手机没能开 3D 渲染，点重新加载再试';
+    hint.style.opacity = '0';
     if (window.__diag) window.__diag.report('webgl-error', String(e));
     return;
   }
@@ -249,6 +247,21 @@
     down = null;
     if (dx * dx + dy * dy < 100 && pointsOn && ready) pick(e.clientX, e.clientY);
   });
+  // 双击把旋转中心挪到点中的位置，和剖面页同一套手势。
+  renderer.domElement.addEventListener('dblclick', function (e) {
+    if (!ready) return;
+    ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
+    ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    var hits = raycaster.intersectObjects(hitMeshes, false);
+    if (!hits.length) return;
+    controls.target.copy(hits[0].point);
+    controls.update();
+    status.textContent = '已把旋转中心移到点中的位置';
+    status.style.opacity = '1';
+    window.setTimeout(function () { status.style.opacity = '0'; }, 2200);
+    if (window.__diag) window.__diag.report('pivot', '双击设旋转中心');
+  });
   document.getElementById('close').addEventListener('click', function () {
     hideCard(); clearHighlight();
   });
@@ -284,14 +297,15 @@
     buildAcupoints(prep.snap);
     fit();
     ready = true;
-    status.textContent = '人体和 ' + list.length + ' 个常用穴已装好 · 断网也能点';
-    hint.textContent = '单指转 · 双指缩放 · 点亮穴位看名字与定位';
+    status.textContent = '人体与 ' + list.length + ' 个穴位已就绪';
     if (window.__diag) window.__diag.report('ready', '人体与 ' + list.length + ' 个常用穴');
-    window.setTimeout(function () { status.style.opacity = '0'; }, 2800);
+    window.setTimeout(function () { status.style.opacity = '0'; }, 2200);
+    window.setTimeout(function () { hint.style.opacity = '0'; }, 4200);
   }).catch(function (err) {
-    status.textContent = '模型或词表没读出来，点上面的重新加载再试';
+    status.textContent = '模型没装好，点重新加载再试';
+    hint.style.opacity = '0';
     if (window.__diag) window.__diag.report('asset-error', String(err));
-    console.error('viewer', err);
+    console.error('模型分片没读出来', err);
   });
 
   window.__anatomy = {

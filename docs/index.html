@@ -71,7 +71,18 @@
   <section>
     <h2>模型显示不出来，这轮修好了</h2>
     <div class="note">
-      真机上在线和本地模型都白屏。先在浏览器里把三套本机页逐页跑通，确认页面和几何资产没问题；再查出三处根因：上游在线演示站返回 <code>403</code>；安装包里只有 <code>.bin.gz</code> 没有裸 <code>.bin</code>，而页面在 WebView 不支持 <code>DecompressionStream</code> 时会回退去请求 <code>.bin</code>，于是 404、几何装不进来；Compose 里的 WebView 没显式给足布局尺寸，部分机型量出 0 高。现在 Android 侧把 <code>.bin</code> 与 <code>.bin.gz</code> 都映射到同一份 gzip 解开后返回，页面始终拿到解压字节；3D 页默认落到装包里的离线全量，在线站连不上就自动切回来并给一条橙色说明。控制台消息、页面装载、HTTP 错误与渲染探针全都写进运行日志，以后翻日志就能定位。
+      真机上在线和本地模型都白屏。先在浏览器里把三套本机页逐页跑通，确认页面和几何资产没问题；再查出三处根因：上游在线演示站返回 <code>403</code>；安装包里只有 <code>.bin.gz</code> 没有裸 <code>.bin</code>，而页面在 WebView 不支持 <code>DecompressionStream</code> 时会回退去请求 <code>.bin</code>，于是几何装不进来；Compose 里的 WebView 没显式给足布局尺寸，部分机型量出 0 高。
+      <br><br>
+      现在把中间那层运行时解压整个拆掉：构建期用 <code>tools/install_atlas_binaries.py</code> 把 15 个 <code>.gz</code> 解成裸 <code>.bin</code>，索引只指向 <code>.bin</code>，页面 fetch 到的就是 assets 里的静态字节，由官方 <code>AssetsPathHandler</code> 原生分发，跟 WebView 版本与压缩能力全无关。3D 页默认落到装包里的离线全量，在线站连不上自动切回来。控制台消息、页面装载、HTTP 错误与渲染探针全都写进运行日志。自检脚本把 <code>DecompressionStream</code> 置空模拟旧 WebView，三套页面零 404、画布都有内容。
+    </div>
+  </section>
+
+  <section>
+    <h2>3D 页重排：把画布还给用户</h2>
+    <div class="note">
+      拿三张自家真机截图与十张 3DBody 真机原图请研究员看图看代码，又查了 Complete Anatomy、Visible Body、3DICOM 的官方教程，把 3D 页重排成「顶部一行分段导航 + 恒定尺寸的沉浸视口 + 视口下缘一条半透明工具带」。档位说明收进画布，提示与说明同屏只留一条，报错时视口矩形也不动；商用真机量出的画布净高 73.1%，按 ≥72% 验收。四档改等宽分段、选中态实色反色；失败只出一张卡，给重新加载与用离线穴位两个出路。画布内文字统一走半透明胶囊背板，手势提示四秒淡出。三根滑杆收进「切面」面板，视角收进「视角」面板。顶部胶囊带「不再提醒」，首进技巧卡教双击设旋转中心且带 ✕，点过就记住；网页里双击真的把旋转中心挪到射线首命中点。右上角一键全屏收走本页 HUD，六 tab 与画布之间做半透明软过渡。
+
+第三份报告拿真机原图把上轮两条推断判了错：3DBody 右侧是一列无文字圆钮而非占两成屏宽的竖排列表，3D 视口页也没有底部 tab。它的左侧竖条搬进六 tab 体系会三面围合，所以只取可关闭引导与选中态表达，双侧竖排留在人家那边。截图中红色圆点是系统触摸可视化，橙色 AI 球是 App 控件，都分开辨认过。
     </div>
   </section>
 
@@ -85,9 +96,9 @@
   <section>
     <h2>断网怎么点开 2234 个结构</h2>
     <div class="note">
-      上游 human-atlas 是 Vite 静态站，按站点根路径发布：页面在 <code>/index.html</code>，脚本样式在 <code>/assets/</code>，索引与十五个 gzip 几何分片在 <code>/models/</code>。仓库里那条云端流水线跑 <code>npm ci</code> 与 <code>npm run build</code>，把产物铺进 <code>app/src/main/assets/</code> 根目录。
+      上游 human-atlas 是 Vite 静态站，按站点根路径发布：页面在 <code>/index.html</code>，脚本样式在 <code>/assets/</code>，索引与十五个几何分片在 <code>/models/</code>。仓库里那条云端流水线跑 <code>npm ci</code> 与 <code>npm run build</code>，把产物铺进 <code>app/src/main/assets/</code> 根目录，再把分片解成裸文件。
       <br><br>
-      Android 侧按 Android Developers「加载应用内的内容」的写法，用 <code>WebViewAssetLoader</code> 把整个 assets 映射成同源 HTTPS 站点，页面、脚本、索引、分片各回各家。页面用 <code>DecompressionStream</code> 把 33 MB 的 <code>.bin.gz</code> 解压还原，安装包只带压缩过的那一份。上游的 <code>ATTRIBUTION.md</code> 随包分发，BodyParts3D 4.0 的 CC BY 4.0 署名与来源链接都在里面。
+      Android 侧按 Android Developers「加载应用内的内容」的写法，用 <code>WebViewAssetLoader</code> 把整个 assets 映射成同源 HTTPS 站点，页面、脚本、索引、分片各回各家。页面 fetch 到的就是静态字节，安装包带 56.8 MB 裸分片，aapt 再压一层，运行时不做解压。上游的 <code>ATTRIBUTION.md</code> 随包分发，BodyParts3D 4.0 的 CC BY 4.0 署名与来源链接都在里面。
       <br><br>
       实测过：本地静态服务器加无头浏览器跑一遍，十五个分片全部命中，人体渲染出来，<code>2,229 个结构可见</code>，十五个系统开关、搜索框与爆炸滑杆都在，控制台没有加载错误。
     </div>
@@ -117,7 +128,7 @@
   <section>
     <h2>接下来接的</h2>
     <div class="note">
-      做三轴剖面与模板封盖；接着影像对照、动画动作库、专科内容与 AI 定位。每轮推进完重写仓库里的「项目记忆.md」。
+      做影像阅片与切片对照，接着剖面深化（断面上收藏写笔记）、动画动作库、专科内容与 AI 定位。每轮推进完重写仓库里的「项目记忆.md」。
     </div>
   </section>
 
@@ -139,14 +150,14 @@
   <section>
     <h2>APK 怎么来的</h2>
     <div class="note">
-      沙盒只改源码，安装包交给 GitHub Actions：推一个 <code>v</code> 开头的标签，云端装 JDK 与 Android SDK、编出 APK、核对签名、发到 Release，并把版本写进<a href="history.html">历史版本页</a>。列表接口晚收录新版本时，脚本按当前标签单取补上。包名 <code>com.anatomyforge.app</code>，当前 0.9.3。全量几何资产另有一条手动流水线，上游更新时跑一次就把新分片与中文文案写回仓库。
+      沙盒只改源码，安装包交给 GitHub Actions：推一个 <code>v</code> 开头的标签，云端装 JDK 与 Android SDK、编出 APK、核对签名、发到 Release，并把版本写进<a href="history.html">历史版本页</a>。列表接口晚收录新版本时，脚本按当前标签单取补上。包名 <code>com.anatomyforge.app</code>，当前 0.9.4。全量几何资产另有一条手动流水线，上游更新时跑一次就把新分片与中文文案写回仓库。
     </div>
   </section>
 
   <section>
     <h2>代码怎么写的</h2>
     <div class="note">
-      每动一块先联网读成熟实现，再在自己的工程里接适配层：六页导航用 Android Developers 的 NavigationBar 与类型安全路由，六项都带文字标签按官方 NavigationBarItem 默认写法，页面轨迹按官方 NavController 的集中监听记日志，品牌主题按官方 lightColorScheme 配语义色，崩溃按「先留原处理器再交还」的写法兜底，上传失败按 WorkManager 重试次数与 HTTP 码分级，版本从 PackageInfo 读，三轴剖面按 Three.js 官方 webgl_clipping_stencil 与 webgl_clipping 接模板封盖，几何复用 human-atlas 的分片布局并用 Chromium 实测，今天页借 Now in Android 的 ForYou 与打卡天数算法，学习报告借 TimeImprint 与 Compose-HeatMap 的格子思路再用 Canvas 自己画，换机备份借 Room-DB-Export-Import 与 RideLogApp，练习三分法借 compose-quiz 与 AnkiDroid，经络穴位按 WHO 标准十四经代码与 FHIR 中医代码系统自录，分组列表用官方 <code>stickyHeader</code>，四档 3D 按官方 AndroidView 接 human-atlas 与本机静态站，剖面档按 Three.js 官方模板缓冲示例补实心断面，全量几何刷新借 setup-node 与 Vite 官方构建命令，界面汉化用构建期静态文案替换，固定签名借社区「提交同一张 debug keystore」的做法并用 apksigner 验指纹，离线人体与穴位借 Mesh2Motion 的 CC0 网格和 acupoints3D 的坐标、姿态烘焙、贴面与点选写法，本机数据用 Room 与 Hilt 并写一条 1→2 迁移，日志借 androidfilelogger，上传用 GitHub Contents API，周期任务用 WorkManager，云端打包用 setup-java、setup-gradle 与 action-gh-release。解剖结构与穴位共用一张表和一个仓库，收藏、笔记、学习流水零改动一起覆盖。业务界面统一走 SceneContract。
+      每动一块先联网读成熟实现，再在自己的工程里接适配层：六页导航用 Android Developers 的 NavigationBar 与类型安全路由，六项都带文字标签按官方 NavigationBarItem 默认写法，页面轨迹按官方 NavController 的集中监听记日志，品牌主题按官方 lightColorScheme 配语义色，崩溃按「先留原处理器再交还」的写法兜底，上传失败按 WorkManager 重试次数与 HTTP 码分级，版本从 PackageInfo 读，三轴剖面按 Three.js 官方 webgl_clipping_stencil 与 webgl_clipping 接模板封盖，几何复用 human-atlas 的分片布局并用 Chromium 实测，今天页借 Now in Android 的 ForYou 与打卡天数算法，学习报告借 TimeImprint 与 Compose-HeatMap 的格子思路再用 Canvas 自己画，换机备份借 Room-DB-Export-Import 与 RideLogApp，练习三分法借 compose-quiz 与 AnkiDroid，经络穴位按 WHO 标准十四经代码与 FHIR 中医代码系统自录，分组列表用官方 <code>stickyHeader</code>，四档 3D 按官方 AndroidView 接 human-atlas 与本机静态站，3D 页三段式布局参考 Complete Anatomy、Visible Body 与 3DICOM 的官方教程，剖面档按 Three.js 官方模板缓冲示例补实心断面，几何分片在构建期解成裸文件由官方 AssetsPathHandler 分发，全量几何刷新借 setup-node 与 Vite 官方构建命令，界面汉化用构建期静态文案替换，固定签名借社区「提交同一张 debug keystore」的做法并用 apksigner 验指纹，离线人体与穴位借 Mesh2Motion 的 CC0 网格和 acupoints3D 的坐标、姿态烘焙、贴面与点选写法，本机数据用 Room 与 Hilt 并写一条 1→2 迁移，日志借 androidfilelogger，上传用 GitHub Contents API，周期任务用 WorkManager，云端打包用 setup-java、setup-gradle 与 action-gh-release。解剖结构与穴位共用一张表和一个仓库，收藏、笔记、学习流水零改动一起覆盖。业务界面统一走 SceneContract。
     </div>
   </section>
 

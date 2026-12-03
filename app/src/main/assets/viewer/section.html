@@ -8,19 +8,15 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0C1B2A;touch-action:none}
   canvas{display:block;touch-action:none}
-  #status{position:absolute;top:0;left:0;right:0;padding:14px 16px;color:#C9D9E8;
-    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none;text-shadow:0 1px 3px #06283D;transition:opacity .4s}
-  #hint{position:absolute;top:44px;left:0;right:0;padding:0 16px;color:#8FB0C7;
+  #status{position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:86%;
+    padding:8px 14px;color:#EAF4FA;background:rgba(8,20,36,.78);border-radius:14px;
     font:12px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none}
-  #slices{position:absolute;top:70px;left:12px;color:#7FD8CC;
-    font:12px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    pointer-events:none;text-shadow:0 1px 3px #06283D}
-  #credit{position:absolute;bottom:0;left:0;right:0;padding:8px 16px;color:#8FB0C7;
+    text-align:center;pointer-events:none;transition:opacity .4s}
+  #hint{position:absolute;top:60px;left:50%;transform:translateX(-50%);max-width:86%;
+    padding:7px 12px;color:#C9D9E8;background:rgba(8,20,36,.72);border-radius:12px;
     font:11px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    text-align:center;pointer-events:none}
-  #card{position:absolute;left:12px;right:12px;bottom:14px;background:rgba(9,32,54,.94);
+    text-align:center;pointer-events:none;transition:opacity .5s}
+  #card{position:absolute;left:12px;right:12px;bottom:76px;background:rgba(9,32,54,.94);
     border:1px solid #3A6A85;border-radius:16px;padding:14px 16px;color:#EAF4FA;display:none;
     font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     box-shadow:0 8px 28px rgba(0,0,0,.35)}
@@ -33,11 +29,9 @@
 </style>
 </head>
 <body>
-<div id="status">正在把 2234 个结构装进来…</div>
-<div id="hint">拖动下面的三根切面，切口会补成实心断面</div>
-<div id="slices"></div>
+<div id="status">正在搭建人体…</div>
+<div id="hint">点「切面」拖三根切面 · 点结构看名字</div>
 <div id="card"><span id="close">×</span><div id="card-body"></div></div>
-<div id="credit">几何 BodyParts3D 4.0 © DBCLS · CC BY 4.0 ｜ 剖面写法借鉴 Three.js 官方示例 · MIT ｜ 层见本机离线页</div>
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script src="section.js"></script>

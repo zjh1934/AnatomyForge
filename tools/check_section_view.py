@@ -52,7 +52,7 @@ def main():
         page.evaluate("window.__section.setSlice('y', 0.46)")
         page.evaluate("window.__section.setSlice('z', 0.3)")
         page.wait_for_timeout(1200)
-        print("切面标签:", page.locator("#slices").inner_text().replace("\n", " / "))
+        print("切面状态:", page.evaluate("window.__section.isReady()"))
         cut_png = outdir / "13_三轴剖面_切开实测.png"
         page.screenshot(path=str(cut_png))
 
@@ -65,6 +65,15 @@ def main():
         page.evaluate("window.__section.setXray(true)")
         page.wait_for_timeout(900)
         page.screenshot(path=str(outdir / "13_三轴剖面_透视实测.png"))
+
+        # 双击把旋转中心挪到点中的结构：前后取一次 controls.target 比对。
+        page.evaluate("window.__section.setXray(false)")
+        before = page.evaluate("window.__section.getTarget()")
+        page.mouse.dblclick(215, 380)
+        page.wait_for_timeout(400)
+        after = page.evaluate("window.__section.getTarget()")
+        moved = any(abs(a - b) > 1e-4 for a, b in zip(before, after))
+        print("双击设旋转中心:", before, "→", after, "生效=", moved)
 
         from PIL import Image
         def orange_pixels(path):

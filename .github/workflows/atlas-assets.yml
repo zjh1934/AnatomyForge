@@ -30,8 +30,11 @@ jobs:
           npm ci
           npm run build
 
-      - name: 把 gzip 几何分片铺进本机 assets
+      - name: 把几何分片铺进本机 assets
         run: python3 tools/install_atlas_assets.py "$RUNNER_TEMP/human-atlas/dist" app/src/main/assets
+
+      - name: 把分片解成裸文件并让索引指向它
+        run: python3 tools/install_atlas_binaries.py
 
       - name: 把资产写回仓库
         run: |

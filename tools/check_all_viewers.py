@@ -1,8 +1,8 @@
 """把三套本机页在同一台 Chromium 里跑一遍，看模型是不是真渲染出来。
 
-这轮真机反馈「线上和本地模型都显示不出来」，先在桌面浏览器里把页面本身
-与 WebView 侧的因素分开：页面能渲染 → 问题在 WebView 配置或在线站可达性；
-页面也白 → 问题在资产或脚本。
+几何分片在构建期已解成裸 .bin，页面 fetch 到的就是静态字节。这里统一把
+DecompressionStream 置空，模拟一台不带自动解压能力的 WebView，确认三页
+照样装得起来；顺带核对 canvas、WebGL、非背景像素与控制台错误。
 
 运行：python3 tools/check_all_viewers.py /data/workspace/层见界面评审
 """
@@ -44,6 +44,10 @@ def main():
         for name, path, timeout in PAGES:
             errors = []
             page = browser.new_page(viewport={"width": 430, "height": 760})
+            # 模拟一台没有 DecompressionStream 的 WebView：页面只读裸 .bin 也能装好。
+            page.add_init_script(
+                "Object.defineProperty(window, 'DecompressionStream', { value: undefined, configurable: true });"
+            )
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
             try:

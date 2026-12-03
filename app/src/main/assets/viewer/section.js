@@ -7,8 +7,8 @@
  *   单独一组，封盖平面用其余切面裁剪，渲染后清一次模板。
  * - three.js 官方 webgl_clipping：THREE.Plane + renderer.localClippingEnabled +
  *   material.clippingPlanes，只改 constant 即时生效，不重编着色器。
- * - human-atlas 的分片：atlas.json 给出每个结构的 chunk 与字节偏移，gzip 分片
- *   经 DecompressionStream 解开后按 Float32 / Int16 / Uint32 视图读取。
+ * - human-atlas 的分片：atlas.json 给出每个结构的 chunk 与字节偏移，构建期已把
+ *   gzip 解成裸 .bin，页面按 Float32 / Int16 / Uint32 视图读取。
  *
  * 本工程自写的部分：按系统合并成一整块几何并配解剖色、把 conceptId 对齐到
  * 中文词表、三根切面的范围与百分比、点断面后用橙色包围盒在三维里同步定位、
@@ -19,7 +19,6 @@
 
   var status = document.getElementById('status');
   var hint = document.getElementById('hint');
-  var slicesLabel = document.getElementById('slices');
   var card = document.getElementById('card');
   var cardBody = document.getElementById('card-body');
 
@@ -65,8 +64,8 @@
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, alpha: false });
   } catch (e) {
-    status.textContent = '这台手机的 WebView 没能开 3D 渲染';
-    hint.textContent = '去「我的」导出日志发我，或者重启一次 App 再进来';
+    status.textContent = '这台手机没能开 3D 渲染，点重新加载再试';
+    hint.style.opacity = '0';
     if (window.__diag) window.__diag.report('webgl-error', String(e));
     return;
   }
@@ -96,7 +95,6 @@
   var home = { x: 0, y: 0.9, z: 3.2 };
   var ready = false;
   var dirty = true;
-  var sliceValue = { y: 0, x: 0, z: 0 };
   var boxHelper = null;
 
   function rgb(system) { return SYSTEM_RGB[system] || [0.72, 0.76, 0.78]; }
@@ -205,19 +203,11 @@
     );
   }
 
-  function updateLabels() {
-    slicesLabel.innerHTML = DEFS.map(function (d) {
-      var v = Math.round(sliceValue[d.key] * 100);
-      return d.label + (v > 0 ? ' ' + v + '%' : ' 收起');
-    }).join('<br>');
-  }
-
   function setSlice(key, value) {
     var index = -1;
     DEFS.forEach(function (d, i) { if (d.key === key) index = i; });
     if (index < 0) return;
     var v = Math.max(0, Math.min(1, Number(value) || 0));
-    sliceValue[key] = v;
     var active = v > 0.001;
     var d = DEFS[index];
     clipPlanes[index].constant = active ? d.hi - v * (d.hi - d.lo) : 100;
@@ -226,7 +216,6 @@
       caps[index].visible = active;
       if (active) poseCap(index);
     }
-    updateLabels();
     dirty = true;
   }
 
@@ -309,6 +298,22 @@
     var dx = e.clientX - down.x, dy = e.clientY - down.y;
     down = null;
     if (dx * dx + dy * dy < 100) pick(e.clientX, e.clientY);
+  });
+  // 双击把旋转中心挪到点中的结构：商用软件把它写在技巧卡上当卖点讲。
+  renderer.domElement.addEventListener('dblclick', function (e) {
+    if (!ready || !body) return;
+    ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
+    ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    var hits = raycaster.intersectObject(body, false);
+    if (!hits.length) return;
+    controls.target.copy(hits[0].point);
+    controls.update();
+    dirty = true;
+    status.textContent = '已把旋转中心移到点中的结构';
+    status.style.opacity = '1';
+    window.setTimeout(function () { status.style.opacity = '0'; }, 2200);
+    if (window.__diag) window.__diag.report('pivot', '双击设旋转中心');
   });
   document.getElementById('close').addEventListener('click', function () {
     hideCard(); clearBox(); dirty = true;
@@ -430,21 +435,21 @@
         });
 
         fit(geometry.boundingBox);
-        updateLabels();
         ready = true;
-        status.textContent = '2234 个结构已装好 · 拖切面看连续断面';
-        hint.textContent = '单指转 · 双指缩放 · 点断面上的结构看名字';
+        status.textContent = '2234 个结构已就绪';
         if (window.__diag) window.__diag.report('ready', '2234 个结构 · ' + atlas.chunks.length + ' 个分片');
-        window.setTimeout(function () { status.style.opacity = '0'; }, 2800);
+        window.setTimeout(function () { status.style.opacity = '0'; }, 2200);
+        window.setTimeout(function () { hint.style.opacity = '0'; }, 4200);
         dirty = true;
       });
     });
   }
 
   load().catch(function (err) {
-    status.textContent = '模型没读出来，切回离线全量再进来试一次';
+    status.textContent = '模型没装好，点重新加载再试';
+    hint.style.opacity = '0';
     if (window.__diag) window.__diag.report('asset-error', String(err));
-    console.error('section', err);
+    console.error('模型分片没读出来', err);
   });
 
   // 单向桥：App 用 evaluateJavascript 调这里，页面不反过来拿 Android 对象。
@@ -461,6 +466,7 @@
       dirty = true;
     },
     reset: reset,
-    isReady: function () { return ready; }
+    isReady: function () { return ready; },
+    getTarget: function () { return controls.target.toArray(); }
   };
 })();
