@@ -347,13 +347,14 @@ def meridian(outdir):
     return save(img, outdir, "04_经络穴位.png")
 
 
-SHORT_LABELS = ["在线", "全量", "穴位", "剖面"]
-FULL_LABELS = ["在线全量", "离线全量", "离线穴位", "三轴剖面"]
+SHORT_LABELS = ["在线", "全量", "穴位", "剖面", "影像"]
+FULL_LABELS = ["在线全量", "离线全量", "离线穴位", "三轴剖面", "影像对照"]
 BRIEFS = {
     "在线全量": "上游演示站 · 连不上自动回到装包里的全量",
     "离线全量": "装包自带 · 断网可用",
     "离线穴位": "穴位专用 · 一直能开",
     "三轴剖面": "横矢冠三切面 · 实心断面",
+    "影像对照": "96 层真 CT · 滑到哪层，剖面切到哪层",
 }
 VIEW_TOP = 186
 VIEW_BOTTOM = 790
@@ -361,8 +362,8 @@ VIEW_BOTTOM = 790
 
 def mode_segments(d, mode):
     """四档等宽分段，末项不会被屏幕边缘裁掉。"""
-    gap, pad = 6, 12
-    cw = (CX1 - CX0 - 2 * pad - 3 * gap) / 4
+    gap, pad = 5, 10
+    cw = (CX1 - CX0 - 2 * pad - 4 * gap) / 5
     x = CX0 + pad
     for short, full in zip(SHORT_LABELS, FULL_LABELS):
         on = full == mode
@@ -425,11 +426,12 @@ def notice_pill(d, cx, y, label):
     text(d, cx + w / 2 - 74, y + 8, "不再提醒", 11, PRIMARY)
 
 
-def rail_buttons(d, selected=-1):
-    """右侧四枚圆钮：复位 / 自转 / 全屏 / 底色，六 tab 体系下只留这个数。"""
+def rail_buttons(d, selected=-1, labels=None):
+    """右侧四枚圆钮，影像档换成 复位 / 十字 / 全屏 / 来源。"""
+    labs = labels or ("复位", "自转", "全屏", "底色")
     x, y = CX1 - 50, 296
     rrect(d, (x - 6, y - 8, x + 46, y + 4 * 48 + 6), 22, "#FDFCFF", OUTLINE)
-    for i, lab in enumerate(("复位", "自转", "全屏", "底色")):
+    for i, lab in enumerate(labs):
         top = y + i * 48
         on = i == selected
         rrect(d, (x, top, x + 40, top + 40), 20,
@@ -653,6 +655,125 @@ def skeleton_screen(outdir):
     tool_band(d, ["骨骼", "+肌肉", "+血管", "全部"])
     navbar(d, 2)
     return save(img, outdir, "05_3D_默认骨骼锚.png")
+
+
+IMAGING_LABELS = ("复位", "十字", "全屏", "来源")
+
+
+def ct_slice(d, box, abdominal=True):
+    """按影像页源码画的横断面示意：体表、脏器、椎体与肋骨弧线。"""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    d.rectangle(box, fill="#080C10")
+    d.ellipse((cx - 132, cy - 116, cx + 132, cy + 116), fill="#4C5258",
+              outline="#9AA2A8", width=2)
+    d.ellipse((cx - 120, cy - 104, cx + 120, cy + 104), outline="#6C7378", width=7)
+    if abdominal:
+        d.ellipse((cx - 108, cy - 86, cx + 18, cy + 52), fill="#767C80",
+                  outline="#A8AFB2", width=2)
+        d.ellipse((cx + 30, cy - 60, cx + 104, cy + 32), fill="#5E656A",
+                  outline="#8E959A", width=2)
+        d.ellipse((cx - 26, cy + 34, cx + 26, cy + 86), fill="#B9BFC2",
+                  outline="#E2E6E8", width=2)
+        d.ellipse((cx - 13, cy + 48, cx + 13, cy + 72), fill="#5A6166")
+    else:
+        for s in (-1, 1):
+            d.ellipse((cx + s * 40 - 46, cy - 76, cx + s * 40 + 46, cy + 50),
+                      fill="#252B30", outline="#6C7378", width=2)
+        d.ellipse((cx - 24, cy - 34, cx + 24, cy + 44), fill="#8A9094",
+                  outline="#C6CBCE", width=2)
+        d.ellipse((cx - 24, cy + 48, cx + 24, cy + 88), fill="#B9BFC2",
+                  outline="#E2E6E8", width=2)
+    for r in (92, 104, 116):
+        d.arc((cx - r, cy - r, cx + r, cy + r), 200, 340, fill="#C2C8CC", width=2)
+
+
+def imaging_base(d, index=40, region="腹", height="1.07"):
+    """影像档通用骨架：五档分段、状态条、CT、署名、序列条、工具带。"""
+    topbar(d, "3D 人体")
+    mode_segments(d, "影像对照")
+    rrect(d, (CX0, VIEW_TOP, CX1, VIEW_TOP + 30), 0, "#16222C", "#2A3B49")
+    text(d, CX0 + 14, VIEW_TOP + 8,
+         f"CT · 轴位 · 第 {index + 1} / 96 层", 11, "#EAF4FA", bold=True)
+    text(d, CX1 - 108, VIEW_TOP + 9, f"{region} · 高度 {height} m", 10, "#8FB0C7")
+    ct_slice(d, (CX0, VIEW_TOP + 30, CX1, 688), abdominal=(region == "腹"))
+    cx, cy = (CX0 + CX1) / 2, (VIEW_TOP + 30 + 688) / 2
+    d.line((cx, VIEW_TOP + 30, cx, 688), fill="#2C706B", width=1)
+    d.line((CX0, cy, CX1, cy), fill="#2C706B", width=1)
+    d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), outline=CYAN, width=1)
+    rrect(d, (CX0 + 10, 650, CX0 + 250, 676), 10, "#12263D", "#2D4A63")
+    text(d, CX0 + 18, 658, "Courtesy of the U.S. National Library of Medicine", 8,
+         "#C9D9E8")
+    rrect(d, (CX1 - 140, 640, CX1 - 10, 678), 10, "#12263D", "#2D4A63")
+    text(d, CX1 - 132, 646, "教学示意，不作诊断依据", 9, "#C9D9E8")
+    text(d, CX1 - 132, 661, "For educational use only", 8, "#8FB0C7")
+
+    rrect(d, (CX0, 690, CX1, 738), 0, "#16222C", "#2A3B49")
+    text(d, CX0 + 14, 706, f"{index:03d}", 10, "#8FB0C7")
+    d.line((CX0 + 48, 713, CX1 - 60, 713), fill="#3A5060", width=4)
+    px = CX0 + 48 + (CX1 - 108) * index / 95
+    d.line((CX0 + 48, 713, px, 713), fill=CYAN, width=4)
+    d.ellipse((px - 8, 705, px + 8, 721), fill=CYAN, outline="#EAF4FA", width=2)
+    text(d, CX1 - 50, 706, "095", 10, "#8FB0C7")
+    text(d, CX1 - 92, 706, region, 10, "#7FD8CC")
+
+    rail_buttons(d, labels=IMAGING_LABELS)
+    ai_ball(d)
+    tool_band(d, ["窗位", "反色", "对照 3D", "复位"])
+
+
+def imaging_screen(outdir):
+    img, d = phone("⑤ 3D · 影像阅片与首进说明", "按源码绘制")
+    imaging_base(d)
+    card(d, CX0 + 8, 244, 342, 72, SURFACE, OUTLINE)
+    text(d, CX0 + 22, 252, "影像说明", 12, INK, bold=True)
+    wrap(d, CX0 + 22, 272,
+         "本页取自公开教学数据集，用于解剖层面对照，不构成诊疗意见；影像已去标识化。",
+         11, 300, MUTED, 16, 2)
+    text(d, CX1 - 28, 256, "✕", 14, MUTED)
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_影像阅片.png")
+
+
+def imaging_window_screen(outdir):
+    img, d = phone("⑤ 3D · 窗位预设展开", "按源码绘制")
+    imaging_base(d, index=12, region="胸", height="1.61")
+    py = 548
+    card(d, CX0 + 8, py, 342, 96, SURFACE, OUTLINE)
+    text(d, CX0 + 22, py + 9, "窗宽窗位", 12, INK, bold=True)
+    text(d, CX0 + 22, py + 28, "按组织选一档，作用在当前这张教学切片", 10, MUTED)
+    for i, lab in enumerate(("标准", "软组织", "肺", "骨")):
+        bx = CX0 + 20 + i * 80
+        on = lab == "骨"
+        rrect(d, (bx, py + 50, bx + 72, py + 80), 15,
+              PRIMARY if on else SURFACE, PRIMARY if on else OUTLINE, width=2 if on else 1)
+        text(d, bx + 24, py + 59, lab, 11, ON_PRIMARY if on else MUTED, bold=on)
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_影像窗位.png")
+
+
+def imaging_source_screen(outdir):
+    img, d = phone("⑤ 3D · 影像来源与许可", "按源码绘制")
+    imaging_base(d)
+    card(d, CX0 + 20, 336, 320, 268, SURFACE, OUTLINE)
+    text(d, CX0 + 34, 346, "影像来源与许可", 14, INK, bold=True)
+    text(d, CX1 - 44, 346, "✕", 14, MUTED)
+    rows = (
+        ("数据", "Visible Human Project 男性轴位 CT"),
+        ("提供", "U.S. National Library of Medicine"),
+        ("许可", "NLM Terms and Conditions"),
+        ("署名", "Courtesy of the U.S. National Library of Medicine"),
+        ("改编", "每约 19.5mm 抽一层；12bit → 8bit"),
+        ("用途", "解剖教学与自学，不作诊断依据"),
+    )
+    y = 376
+    for k, v in rows:
+        text(d, CX0 + 34, y, k, 10, MUTED)
+        wrap(d, CX0 + 72, y, v, 10, 240, INK, 15, 2)
+        y += 36 if k in ("署名", "改编") else 30
+    text(d, CX0 + 34, y + 4, "data.lhncbc.nlm.nih.gov / Visible-Human", 9, PRIMARY)
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_影像来源.png")
 
 
 def quiz(outdir):
@@ -895,6 +1016,9 @@ def main():
         skeleton_screen(outdir),
         canvas_screen(outdir),
         section_screen(outdir),
+        imaging_screen(outdir),
+        imaging_window_screen(outdir),
+        imaging_source_screen(outdir),
         quiz(outdir), quiz_answered(outdir), notes(outdir), settings(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),
     ]

@@ -1,0 +1,787 @@
+{
+ "seriesId": "vhp-male-frozenct-axial",
+ "modality": "CT",
+ "plane": "axial",
+ "source": "Visible Human Project, U.S. National Library of Medicine",
+ "sourceUrl": "https://data.lhncbc.nlm.nih.gov/public/Visible-Human/Male-Images/PNG_format/radiological/frozenCT/",
+ "credit": "Courtesy of the U.S. National Library of Medicine",
+ "license": "NLM Terms and Conditions (https://www.nlm.nih.gov/databases/download/terms_and_conditions.html)",
+ "adaptation": "每约 19.5mm 抽一层；12bit 灰度按 0..3000 全局窗与 gamma .75 映射成 8bit PNG",
+ "rows": 512,
+ "cols": 512,
+ "sliceCount": 96,
+ "sliceNumberMin": 1006,
+ "sliceNumberMax": 2882,
+ "worldTop": 1.84,
+ "worldBottom": 0.02,
+ "slices": [
+  {
+   "index": 0,
+   "sourceNumber": 1006,
+   "file": "ct/slice_000.png",
+   "t": 0.0,
+   "worldY": 1.84,
+   "region": "头颈"
+  },
+  {
+   "index": 1,
+   "sourceNumber": 1026,
+   "file": "ct/slice_001.png",
+   "t": 0.01052632,
+   "worldY": 1.82084211,
+   "region": "头颈"
+  },
+  {
+   "index": 2,
+   "sourceNumber": 1045,
+   "file": "ct/slice_002.png",
+   "t": 0.02105263,
+   "worldY": 1.80168421,
+   "region": "头颈"
+  },
+  {
+   "index": 3,
+   "sourceNumber": 1065,
+   "file": "ct/slice_003.png",
+   "t": 0.03157895,
+   "worldY": 1.78252632,
+   "region": "头颈"
+  },
+  {
+   "index": 4,
+   "sourceNumber": 1085,
+   "file": "ct/slice_004.png",
+   "t": 0.04210526,
+   "worldY": 1.76336842,
+   "region": "头颈"
+  },
+  {
+   "index": 5,
+   "sourceNumber": 1105,
+   "file": "ct/slice_005.png",
+   "t": 0.05263158,
+   "worldY": 1.74421053,
+   "region": "头颈"
+  },
+  {
+   "index": 6,
+   "sourceNumber": 1124,
+   "file": "ct/slice_006.png",
+   "t": 0.06315789,
+   "worldY": 1.72505263,
+   "region": "头颈"
+  },
+  {
+   "index": 7,
+   "sourceNumber": 1144,
+   "file": "ct/slice_007.png",
+   "t": 0.07368421,
+   "worldY": 1.70589474,
+   "region": "头颈"
+  },
+  {
+   "index": 8,
+   "sourceNumber": 1164,
+   "file": "ct/slice_008.png",
+   "t": 0.08421053,
+   "worldY": 1.68673684,
+   "region": "头颈"
+  },
+  {
+   "index": 9,
+   "sourceNumber": 1184,
+   "file": "ct/slice_009.png",
+   "t": 0.09473684,
+   "worldY": 1.66757895,
+   "region": "头颈"
+  },
+  {
+   "index": 10,
+   "sourceNumber": 1203,
+   "file": "ct/slice_010.png",
+   "t": 0.10526316,
+   "worldY": 1.64842105,
+   "region": "头颈"
+  },
+  {
+   "index": 11,
+   "sourceNumber": 1223,
+   "file": "ct/slice_011.png",
+   "t": 0.11578947,
+   "worldY": 1.62926316,
+   "region": "头颈"
+  },
+  {
+   "index": 12,
+   "sourceNumber": 1243,
+   "file": "ct/slice_012.png",
+   "t": 0.12631579,
+   "worldY": 1.61010526,
+   "region": "头颈"
+  },
+  {
+   "index": 13,
+   "sourceNumber": 1263,
+   "file": "ct/slice_013.png",
+   "t": 0.13684211,
+   "worldY": 1.59094737,
+   "region": "头颈"
+  },
+  {
+   "index": 14,
+   "sourceNumber": 1282,
+   "file": "ct/slice_014.png",
+   "t": 0.14736842,
+   "worldY": 1.57178947,
+   "region": "头颈"
+  },
+  {
+   "index": 15,
+   "sourceNumber": 1302,
+   "file": "ct/slice_015.png",
+   "t": 0.15789474,
+   "worldY": 1.55263158,
+   "region": "头颈"
+  },
+  {
+   "index": 16,
+   "sourceNumber": 1322,
+   "file": "ct/slice_016.png",
+   "t": 0.16842105,
+   "worldY": 1.53347368,
+   "region": "头颈"
+  },
+  {
+   "index": 17,
+   "sourceNumber": 1342,
+   "file": "ct/slice_017.png",
+   "t": 0.17894737,
+   "worldY": 1.51431579,
+   "region": "头颈"
+  },
+  {
+   "index": 18,
+   "sourceNumber": 1361,
+   "file": "ct/slice_018.png",
+   "t": 0.18947368,
+   "worldY": 1.49515789,
+   "region": "胸"
+  },
+  {
+   "index": 19,
+   "sourceNumber": 1381,
+   "file": "ct/slice_019.png",
+   "t": 0.2,
+   "worldY": 1.476,
+   "region": "胸"
+  },
+  {
+   "index": 20,
+   "sourceNumber": 1401,
+   "file": "ct/slice_020.png",
+   "t": 0.21052632,
+   "worldY": 1.45684211,
+   "region": "胸"
+  },
+  {
+   "index": 21,
+   "sourceNumber": 1421,
+   "file": "ct/slice_021.png",
+   "t": 0.22105263,
+   "worldY": 1.43768421,
+   "region": "胸"
+  },
+  {
+   "index": 22,
+   "sourceNumber": 1440,
+   "file": "ct/slice_022.png",
+   "t": 0.23157895,
+   "worldY": 1.41852632,
+   "region": "胸"
+  },
+  {
+   "index": 23,
+   "sourceNumber": 1460,
+   "file": "ct/slice_023.png",
+   "t": 0.24210526,
+   "worldY": 1.39936842,
+   "region": "胸"
+  },
+  {
+   "index": 24,
+   "sourceNumber": 1480,
+   "file": "ct/slice_024.png",
+   "t": 0.25263158,
+   "worldY": 1.38021053,
+   "region": "胸"
+  },
+  {
+   "index": 25,
+   "sourceNumber": 1500,
+   "file": "ct/slice_025.png",
+   "t": 0.26315789,
+   "worldY": 1.36105263,
+   "region": "胸"
+  },
+  {
+   "index": 26,
+   "sourceNumber": 1519,
+   "file": "ct/slice_026.png",
+   "t": 0.27368421,
+   "worldY": 1.34189474,
+   "region": "胸"
+  },
+  {
+   "index": 27,
+   "sourceNumber": 1539,
+   "file": "ct/slice_027.png",
+   "t": 0.28421053,
+   "worldY": 1.32273684,
+   "region": "胸"
+  },
+  {
+   "index": 28,
+   "sourceNumber": 1559,
+   "file": "ct/slice_028.png",
+   "t": 0.29473684,
+   "worldY": 1.30357895,
+   "region": "胸"
+  },
+  {
+   "index": 29,
+   "sourceNumber": 1579,
+   "file": "ct/slice_029.png",
+   "t": 0.30526316,
+   "worldY": 1.28442105,
+   "region": "胸"
+  },
+  {
+   "index": 30,
+   "sourceNumber": 1598,
+   "file": "ct/slice_030.png",
+   "t": 0.31578947,
+   "worldY": 1.26526316,
+   "region": "胸"
+  },
+  {
+   "index": 31,
+   "sourceNumber": 1618,
+   "file": "ct/slice_031.png",
+   "t": 0.32631579,
+   "worldY": 1.24610526,
+   "region": "胸"
+  },
+  {
+   "index": 32,
+   "sourceNumber": 1638,
+   "file": "ct/slice_032.png",
+   "t": 0.33684211,
+   "worldY": 1.22694737,
+   "region": "胸"
+  },
+  {
+   "index": 33,
+   "sourceNumber": 1658,
+   "file": "ct/slice_033.png",
+   "t": 0.34736842,
+   "worldY": 1.20778947,
+   "region": "胸"
+  },
+  {
+   "index": 34,
+   "sourceNumber": 1677,
+   "file": "ct/slice_034.png",
+   "t": 0.35789474,
+   "worldY": 1.18863158,
+   "region": "胸"
+  },
+  {
+   "index": 35,
+   "sourceNumber": 1697,
+   "file": "ct/slice_035.png",
+   "t": 0.36842105,
+   "worldY": 1.16947368,
+   "region": "胸"
+  },
+  {
+   "index": 36,
+   "sourceNumber": 1717,
+   "file": "ct/slice_036.png",
+   "t": 0.37894737,
+   "worldY": 1.15031579,
+   "region": "胸"
+  },
+  {
+   "index": 37,
+   "sourceNumber": 1737,
+   "file": "ct/slice_037.png",
+   "t": 0.38947368,
+   "worldY": 1.13115789,
+   "region": "胸"
+  },
+  {
+   "index": 38,
+   "sourceNumber": 1756,
+   "file": "ct/slice_038.png",
+   "t": 0.4,
+   "worldY": 1.112,
+   "region": "腹"
+  },
+  {
+   "index": 39,
+   "sourceNumber": 1776,
+   "file": "ct/slice_039.png",
+   "t": 0.41052632,
+   "worldY": 1.09284211,
+   "region": "腹"
+  },
+  {
+   "index": 40,
+   "sourceNumber": 1796,
+   "file": "ct/slice_040.png",
+   "t": 0.42105263,
+   "worldY": 1.07368421,
+   "region": "腹"
+  },
+  {
+   "index": 41,
+   "sourceNumber": 1816,
+   "file": "ct/slice_041.png",
+   "t": 0.43157895,
+   "worldY": 1.05452632,
+   "region": "腹"
+  },
+  {
+   "index": 42,
+   "sourceNumber": 1835,
+   "file": "ct/slice_042.png",
+   "t": 0.44210526,
+   "worldY": 1.03536842,
+   "region": "腹"
+  },
+  {
+   "index": 43,
+   "sourceNumber": 1855,
+   "file": "ct/slice_043.png",
+   "t": 0.45263158,
+   "worldY": 1.01621053,
+   "region": "腹"
+  },
+  {
+   "index": 44,
+   "sourceNumber": 1875,
+   "file": "ct/slice_044.png",
+   "t": 0.46315789,
+   "worldY": 0.99705263,
+   "region": "腹"
+  },
+  {
+   "index": 45,
+   "sourceNumber": 1895,
+   "file": "ct/slice_045.png",
+   "t": 0.47368421,
+   "worldY": 0.97789474,
+   "region": "腹"
+  },
+  {
+   "index": 46,
+   "sourceNumber": 1914,
+   "file": "ct/slice_046.png",
+   "t": 0.48421053,
+   "worldY": 0.95873684,
+   "region": "腹"
+  },
+  {
+   "index": 47,
+   "sourceNumber": 1934,
+   "file": "ct/slice_047.png",
+   "t": 0.49473684,
+   "worldY": 0.93957895,
+   "region": "腹"
+  },
+  {
+   "index": 48,
+   "sourceNumber": 1954,
+   "file": "ct/slice_048.png",
+   "t": 0.50526316,
+   "worldY": 0.92042105,
+   "region": "腹"
+  },
+  {
+   "index": 49,
+   "sourceNumber": 1974,
+   "file": "ct/slice_049.png",
+   "t": 0.51578947,
+   "worldY": 0.90126316,
+   "region": "腹"
+  },
+  {
+   "index": 50,
+   "sourceNumber": 1993,
+   "file": "ct/slice_050.png",
+   "t": 0.52631579,
+   "worldY": 0.88210526,
+   "region": "腹"
+  },
+  {
+   "index": 51,
+   "sourceNumber": 2013,
+   "file": "ct/slice_051.png",
+   "t": 0.53684211,
+   "worldY": 0.86294737,
+   "region": "腹"
+  },
+  {
+   "index": 52,
+   "sourceNumber": 2033,
+   "file": "ct/slice_052.png",
+   "t": 0.54736842,
+   "worldY": 0.84378947,
+   "region": "腹"
+  },
+  {
+   "index": 53,
+   "sourceNumber": 2053,
+   "file": "ct/slice_053.png",
+   "t": 0.55789474,
+   "worldY": 0.82463158,
+   "region": "腹"
+  },
+  {
+   "index": 54,
+   "sourceNumber": 2072,
+   "file": "ct/slice_054.png",
+   "t": 0.56842105,
+   "worldY": 0.80547368,
+   "region": "盆"
+  },
+  {
+   "index": 55,
+   "sourceNumber": 2092,
+   "file": "ct/slice_055.png",
+   "t": 0.57894737,
+   "worldY": 0.78631579,
+   "region": "盆"
+  },
+  {
+   "index": 56,
+   "sourceNumber": 2112,
+   "file": "ct/slice_056.png",
+   "t": 0.58947368,
+   "worldY": 0.76715789,
+   "region": "盆"
+  },
+  {
+   "index": 57,
+   "sourceNumber": 2132,
+   "file": "ct/slice_057.png",
+   "t": 0.6,
+   "worldY": 0.748,
+   "region": "盆"
+  },
+  {
+   "index": 58,
+   "sourceNumber": 2151,
+   "file": "ct/slice_058.png",
+   "t": 0.61052632,
+   "worldY": 0.72884211,
+   "region": "盆"
+  },
+  {
+   "index": 59,
+   "sourceNumber": 2171,
+   "file": "ct/slice_059.png",
+   "t": 0.62105263,
+   "worldY": 0.70968421,
+   "region": "盆"
+  },
+  {
+   "index": 60,
+   "sourceNumber": 2191,
+   "file": "ct/slice_060.png",
+   "t": 0.63157895,
+   "worldY": 0.69052632,
+   "region": "盆"
+  },
+  {
+   "index": 61,
+   "sourceNumber": 2211,
+   "file": "ct/slice_061.png",
+   "t": 0.64210526,
+   "worldY": 0.67136842,
+   "region": "盆"
+  },
+  {
+   "index": 62,
+   "sourceNumber": 2230,
+   "file": "ct/slice_062.png",
+   "t": 0.65263158,
+   "worldY": 0.65221053,
+   "region": "盆"
+  },
+  {
+   "index": 63,
+   "sourceNumber": 2250,
+   "file": "ct/slice_063.png",
+   "t": 0.66315789,
+   "worldY": 0.63305263,
+   "region": "盆"
+  },
+  {
+   "index": 64,
+   "sourceNumber": 2270,
+   "file": "ct/slice_064.png",
+   "t": 0.67368421,
+   "worldY": 0.61389474,
+   "region": "盆"
+  },
+  {
+   "index": 65,
+   "sourceNumber": 2290,
+   "file": "ct/slice_065.png",
+   "t": 0.68421053,
+   "worldY": 0.59473684,
+   "region": "盆"
+  },
+  {
+   "index": 66,
+   "sourceNumber": 2309,
+   "file": "ct/slice_066.png",
+   "t": 0.69473684,
+   "worldY": 0.57557895,
+   "region": "下肢"
+  },
+  {
+   "index": 67,
+   "sourceNumber": 2329,
+   "file": "ct/slice_067.png",
+   "t": 0.70526316,
+   "worldY": 0.55642105,
+   "region": "下肢"
+  },
+  {
+   "index": 68,
+   "sourceNumber": 2349,
+   "file": "ct/slice_068.png",
+   "t": 0.71578947,
+   "worldY": 0.53726316,
+   "region": "下肢"
+  },
+  {
+   "index": 69,
+   "sourceNumber": 2369,
+   "file": "ct/slice_069.png",
+   "t": 0.72631579,
+   "worldY": 0.51810526,
+   "region": "下肢"
+  },
+  {
+   "index": 70,
+   "sourceNumber": 2388,
+   "file": "ct/slice_070.png",
+   "t": 0.73684211,
+   "worldY": 0.49894737,
+   "region": "下肢"
+  },
+  {
+   "index": 71,
+   "sourceNumber": 2408,
+   "file": "ct/slice_071.png",
+   "t": 0.74736842,
+   "worldY": 0.47978947,
+   "region": "下肢"
+  },
+  {
+   "index": 72,
+   "sourceNumber": 2428,
+   "file": "ct/slice_072.png",
+   "t": 0.75789474,
+   "worldY": 0.46063158,
+   "region": "下肢"
+  },
+  {
+   "index": 73,
+   "sourceNumber": 2448,
+   "file": "ct/slice_073.png",
+   "t": 0.76842105,
+   "worldY": 0.44147368,
+   "region": "下肢"
+  },
+  {
+   "index": 74,
+   "sourceNumber": 2467,
+   "file": "ct/slice_074.png",
+   "t": 0.77894737,
+   "worldY": 0.42231579,
+   "region": "下肢"
+  },
+  {
+   "index": 75,
+   "sourceNumber": 2487,
+   "file": "ct/slice_075.png",
+   "t": 0.78947368,
+   "worldY": 0.40315789,
+   "region": "下肢"
+  },
+  {
+   "index": 76,
+   "sourceNumber": 2507,
+   "file": "ct/slice_076.png",
+   "t": 0.8,
+   "worldY": 0.384,
+   "region": "下肢"
+  },
+  {
+   "index": 77,
+   "sourceNumber": 2527,
+   "file": "ct/slice_077.png",
+   "t": 0.81052632,
+   "worldY": 0.36484211,
+   "region": "下肢"
+  },
+  {
+   "index": 78,
+   "sourceNumber": 2546,
+   "file": "ct/slice_078.png",
+   "t": 0.82105263,
+   "worldY": 0.34568421,
+   "region": "下肢"
+  },
+  {
+   "index": 79,
+   "sourceNumber": 2566,
+   "file": "ct/slice_079.png",
+   "t": 0.83157895,
+   "worldY": 0.32652632,
+   "region": "下肢"
+  },
+  {
+   "index": 80,
+   "sourceNumber": 2586,
+   "file": "ct/slice_080.png",
+   "t": 0.84210526,
+   "worldY": 0.30736842,
+   "region": "下肢"
+  },
+  {
+   "index": 81,
+   "sourceNumber": 2606,
+   "file": "ct/slice_081.png",
+   "t": 0.85263158,
+   "worldY": 0.28821053,
+   "region": "下肢"
+  },
+  {
+   "index": 82,
+   "sourceNumber": 2625,
+   "file": "ct/slice_082.png",
+   "t": 0.86315789,
+   "worldY": 0.26905263,
+   "region": "下肢"
+  },
+  {
+   "index": 83,
+   "sourceNumber": 2645,
+   "file": "ct/slice_083.png",
+   "t": 0.87368421,
+   "worldY": 0.24989474,
+   "region": "下肢"
+  },
+  {
+   "index": 84,
+   "sourceNumber": 2665,
+   "file": "ct/slice_084.png",
+   "t": 0.88421053,
+   "worldY": 0.23073684,
+   "region": "下肢"
+  },
+  {
+   "index": 85,
+   "sourceNumber": 2685,
+   "file": "ct/slice_085.png",
+   "t": 0.89473684,
+   "worldY": 0.21157895,
+   "region": "下肢"
+  },
+  {
+   "index": 86,
+   "sourceNumber": 2704,
+   "file": "ct/slice_086.png",
+   "t": 0.90526316,
+   "worldY": 0.19242105,
+   "region": "下肢"
+  },
+  {
+   "index": 87,
+   "sourceNumber": 2724,
+   "file": "ct/slice_087.png",
+   "t": 0.91578947,
+   "worldY": 0.17326316,
+   "region": "下肢"
+  },
+  {
+   "index": 88,
+   "sourceNumber": 2744,
+   "file": "ct/slice_088.png",
+   "t": 0.92631579,
+   "worldY": 0.15410526,
+   "region": "下肢"
+  },
+  {
+   "index": 89,
+   "sourceNumber": 2764,
+   "file": "ct/slice_089.png",
+   "t": 0.93684211,
+   "worldY": 0.13494737,
+   "region": "下肢"
+  },
+  {
+   "index": 90,
+   "sourceNumber": 2783,
+   "file": "ct/slice_090.png",
+   "t": 0.94736842,
+   "worldY": 0.11578947,
+   "region": "下肢"
+  },
+  {
+   "index": 91,
+   "sourceNumber": 2803,
+   "file": "ct/slice_091.png",
+   "t": 0.95789474,
+   "worldY": 0.09663158,
+   "region": "下肢"
+  },
+  {
+   "index": 92,
+   "sourceNumber": 2823,
+   "file": "ct/slice_092.png",
+   "t": 0.96842105,
+   "worldY": 0.07747368,
+   "region": "下肢"
+  },
+  {
+   "index": 93,
+   "sourceNumber": 2843,
+   "file": "ct/slice_093.png",
+   "t": 0.97894737,
+   "worldY": 0.05831579,
+   "region": "下肢"
+  },
+  {
+   "index": 94,
+   "sourceNumber": 2862,
+   "file": "ct/slice_094.png",
+   "t": 0.98947368,
+   "worldY": 0.03915789,
+   "region": "下肢"
+  },
+  {
+   "index": 95,
+   "sourceNumber": 2882,
+   "file": "ct/slice_095.png",
+   "t": 1.0,
+   "worldY": 0.02,
+   "region": "下肢"
+  }
+ ]
+}

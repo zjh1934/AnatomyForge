@@ -1,0 +1,11 @@
+层见影像页随包携带的成熟阅片库，全部 MIT，锁版本静态打包。
+
+cornerstone-core            2.6.1   https://cdn.jsdelivr.net/npm/cornerstone-core@2.6.1/dist/cornerstone.js
+cornerstone-math            latest  https://cdn.jsdelivr.net/npm/cornerstone-math/dist/cornerstoneMath.js
+hammerjs                   2.0.8   https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js
+cornerstone-tools          6.0.9    https://cdn.jsdelivr.net/npm/cornerstone-tools@6.0.9/dist/cornerstoneTools.js
+cornerstone-web-image-loader 2.1.1  https://cdn.jsdelivr.net/npm/cornerstone-web-image-loader@2.1.1/dist/cornerstoneWebImageLoader.js
+
+上游仓库 https://github.com/cornerstonejs/cornerstone 与 cornerstoneTools 已把维护重心转向 Cornerstone3D。
+层见这一档用 Canvas2D 渲染静态 8bit PNG 序列，锁版本进 APK 不随上游升级；
+待二期需要 MPR 或导入真实 DICOM 时，按工具契约换成 Cornerstone3D Stack 视口即可。

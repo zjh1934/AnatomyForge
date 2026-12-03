@@ -10,7 +10,7 @@
 
 剖面页是 `app/src/main/assets/viewer/section.html` 与 `section.js`，三个 `THREE.Plane` 常挂材质、收起时把 `constant` 推远，模板组与封盖平面按官方示例成对增减。改完跑 `python3 tools/check_section_view.py /data/workspace/层见界面评审`：起本地静态服务，用 Chromium 等十五个分片装完，拖切面、切俯视、开透视、双击设旋转中心，核对控制台与断面像素，留下实测图。
 
-几何分片在 `assets/models/` 里只存裸 `.bin`。上游流水线铺完产物后，`tools/install_atlas_binaries.py` 把 15 个 `.gz` 解开、改写 `atlas.json` 让 `chunks` 只指向 `.bin`、再把 `.gz` 移走。页面 fetch 到的就是静态字节，由官方 `AssetsPathHandler` 分发，运行时不做解压；这样 WebView 缺不缺 `DecompressionStream` 都一样。改这块跑 `python3 tools/check_all_viewers.py /data/workspace/层见界面评审`，脚本会把 `DecompressionStream` 置空模拟旧 WebView，三套页面都要零 404、canvas 有内容。WebView 的控制台、HTTP 错误与渲染探针都进运行日志，真机排障先翻日志。
+几何分片在 `assets/models/` 里只存裸 `.bin`。上游流水线铺完产物后，`tools/install_atlas_binaries.py` 把 15 个 `.gz` 解开、改写 `atlas.json` 让 `chunks` 只指向 `.bin`、再把 `.gz` 移走。页面 fetch 到的就是静态字节，由官方 `AssetsPathHandler` 分发，运行时不做解压；这样 WebView 缺不缺 `DecompressionStream` 都一样。改这块跑 `python3 tools/check_all_viewers.py /data/workspace/层见界面评审`，脚本会把 `DecompressionStream` 置空模拟旧 WebView，三套本机页都要零 404、canvas 有内容。影像档另跑 `python3 tools/check_imaging.py /data/workspace/层见界面评审`，逐层核对 96 层世界高度与剖面公式。影像序列由 `tools/pack_imaging/fetch_vhp_ct.py` 从 NLM 公开教学 CT 抽层，产物与 SHA256 清单随包自带，来源与署名写在 `ATTRIBUTION_IMAGING.md`。WebView 的控制台、HTTP 错误与渲染探针都进运行日志，真机排障先翻日志。
 
 3D 页是 `feature/atlas/ViewerScreen.kt` 与 `render/AnatomyWebView.kt` 两层。界面按三段式摆：顶部等宽分段、中间 `weight(1f)` 的恒定视口、视口下缘一条半透明工具带；档位说明、提示、错误、技巧卡、切面与视角面板都是 `Box` 里的浮层，不占流式高度。网页错误经 `onProblem` 回调收口到界面层那张卡，同一时刻全页只有一处承载状态；提示与档位说明互斥，顶部只留一条胶囊。`ViewerPrefs` 把「不再提醒」与技巧卡 ✕ 记进本机偏好，老用户不再被打扰。右上角「全屏」收走 3D 页自己的 HUD，六 tab 由 `MainActivity.kt` 管，保持半透明软过渡。
 

@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -86,6 +87,18 @@ fun ViewerScreen() {
     var bgKey by rememberSaveable { mutableStateOf("ink") }
     var frameRate by rememberSaveable { mutableStateOf("auto") }
     var aiHint by remember { mutableStateOf("") }
+    var imagingIndex by rememberSaveable { mutableIntStateOf(0) }
+    var imagingRegion by rememberSaveable { mutableStateOf("头颈") }
+    var imagingWorldY by rememberSaveable { mutableFloatStateOf(1.84f) }
+    var imagingT by rememberSaveable { mutableFloatStateOf(0f) }
+    var pendingSectionT by rememberSaveable { mutableFloatStateOf(-1f) }
+    var pendingImagingIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var windowOpen by rememberSaveable { mutableStateOf(false) }
+    var windowKey by rememberSaveable { mutableStateOf("standard") }
+    var crosshairOn by rememberSaveable { mutableStateOf(false) }
+    var invertOn by rememberSaveable { mutableStateOf(false) }
+    var sourceOpen by rememberSaveable { mutableStateOf(false) }
+    var imagingNotice by remember { mutableStateOf(!prefs.imagingNoticeDismissed) }
     val canvasTunable = mode == ViewMode.SECTION || mode == ViewMode.OFFLINE_ACU
 
     LaunchedEffect(mode) {
@@ -101,6 +114,8 @@ fun ViewerScreen() {
         slicesOpen = false
         viewOpen = false
         canvasOpen = false
+        windowOpen = false
+        sourceOpen = false
         problem = ""
         briefVisible = true
     }
@@ -111,6 +126,25 @@ fun ViewerScreen() {
         if (mode == ViewMode.SECTION || mode == ViewMode.OFFLINE_ACU) {
             applyCanvasPrefs(webView, bgKey, frameRate)
         }
+    }
+
+    // 影像选好层，点「对照 3D」：等剖面桥挂出来，把同一个 t 交给横断切面。
+    LaunchedEffect(mode, webView, pendingSectionT) {
+        val t = pendingSectionT
+        if (mode != ViewMode.SECTION || t < 0f || webView == null) return@LaunchedEffect
+        waitForBridge(webView, "__section", "setSlice('y', $t)")
+        sliceY = t
+        activeAxis = "y"
+        pendingSectionT = -1f
+        notice = "已对照第 ${imagingIndex + 1} 层，横断面切到同一高度"
+    }
+
+    // 剖面拖好横断切面，点「看这层影像」：t 乘层数反查最近一张 CT。
+    LaunchedEffect(mode, webView, pendingImagingIndex) {
+        val i = pendingImagingIndex
+        if (mode != ViewMode.IMAGING || i < 0 || webView == null) return@LaunchedEffect
+        waitForBridge(webView, "__imaging", "goto($i)")
+        pendingImagingIndex = -1
     }
 
     LaunchedEffect(notice) {
@@ -156,6 +190,15 @@ fun ViewerScreen() {
                         notice = "上游站连上了再看，已经回到装包里的全量"
                     },
                     onProblem = { problem = it },
+                    onSliceChanged = { payload ->
+                        runCatching {
+                            val j = org.json.JSONObject(payload)
+                            imagingIndex = j.getInt("index")
+                            imagingRegion = j.getString("region")
+                            imagingWorldY = j.getDouble("worldY").toFloat()
+                            imagingT = j.getDouble("t").toFloat()
+                        }
+                    },
                 )
 
                 // 顶部胶囊同屏只留一条：提示优先，空闲时才显示档位说明。
@@ -220,6 +263,12 @@ fun ViewerScreen() {
                             sliceY = 0f; sliceX = 0f; sliceZ = 0f
                             callSection(webView, "reset()")
                         },
+                        onToImaging = {
+                            val i = (sliceY * 95f + 0.5f).toInt().coerceIn(0, 95)
+                            pendingImagingIndex = i
+                            modeName = ViewMode.IMAGING.name
+                            notice = ""
+                        },
                     )
                 }
                 if (!immersive && mode == ViewMode.SECTION && viewOpen && problem.isBlank()) {
@@ -244,8 +293,52 @@ fun ViewerScreen() {
                     )
                 }
 
-                // 工具带按档位换词，全量档给「骨骼 / +肌肉 / +血管 / 全部」的递增加法。
-                if (!immersive && mode != ViewMode.ONLINE) {
+                if (!immersive && mode == ViewMode.IMAGING && windowOpen && problem.isBlank()) {
+                    WindowPanel(windowKey) { key ->
+                        windowKey = key
+                        webView?.evaluateJavascript(
+                            "window.__imaging && window.__imaging.setPreset('$key')", null,
+                        )
+                    }
+                }
+                if (!immersive && mode == ViewMode.IMAGING && sourceOpen) {
+                    SourceCard(onClose = { sourceOpen = false })
+                }
+                if (!immersive && mode == ViewMode.IMAGING && imagingNotice &&
+                    problem.isBlank() && !windowOpen && !sourceOpen
+                ) {
+                    ImagingNoticeCard(onClose = {
+                        imagingNotice = false
+                        prefs.imagingNoticeDismissed = true
+                    })
+                }
+
+                // 影像档自己一条工具带：窗位预设、反色、对照 3D、复位。
+                if (!immersive && mode == ViewMode.IMAGING) {
+                    ImagingToolBand(
+                        windowOpen = windowOpen,
+                        onWindow = { windowOpen = !windowOpen; sourceOpen = false },
+                        onInvert = {
+                            val next = !invertOn
+                            invertOn = next
+                            webView?.evaluateJavascript(
+                                "window.__imaging && window.__imaging.setInvert($next)", null,
+                            )
+                        },
+                        onToSection = {
+                            pendingSectionT = imagingT
+                            modeName = ViewMode.SECTION.name
+                            notice = ""
+                        },
+                        onReset = {
+                            windowKey = "standard"
+                            webView?.evaluateJavascript(
+                                "window.__imaging && window.__imaging.reset()", null,
+                            )
+                        },
+                    )
+                } else if (!immersive && mode != ViewMode.ONLINE) {
+                    // 工具带按档位换词，全量档给「骨骼 / +肌肉 / +血管 / 全部」的递增加法。
                     ToolBand(
                         mode = mode,
                         pointsOn = pointsOn,
@@ -319,11 +412,15 @@ fun ViewerScreen() {
                 // 右侧只留四枚圆钮：真机是六枚无字钮，六 tab 体系下减到这个数才不挤。
                 if (!immersive) {
                     RailButtons(
-                        spin = spin,
+                        imaging = mode == ViewMode.IMAGING,
+                        spin = if (mode == ViewMode.IMAGING) crosshairOn else spin,
                         immersive = immersive,
-                        canvasOpen = canvasOpen,
+                        canvasOpen = if (mode == ViewMode.IMAGING) sourceOpen else canvasOpen,
                         onReset = {
                             when (mode) {
+                                ViewMode.IMAGING -> webView?.evaluateJavascript(
+                                    "window.__imaging && window.__imaging.reset()", null,
+                                )
                                 ViewMode.OFFLINE_FULL -> webView?.evaluateJavascript(
                                     "window.__atlasControl && window.__atlasControl.reset()", null,
                                 )
@@ -335,7 +432,13 @@ fun ViewerScreen() {
                             }
                         },
                         onSpin = {
-                            if (canvasTunable) {
+                            if (mode == ViewMode.IMAGING) {
+                                val next = !crosshairOn
+                                crosshairOn = next
+                                webView?.evaluateJavascript(
+                                    "window.__imaging && window.__imaging.setCrosshair($next)", null,
+                                )
+                            } else if (canvasTunable) {
                                 val next = !spin
                                 spin = next
                                 callBridge(webView, mode, "setSpin($next)")
@@ -343,10 +446,23 @@ fun ViewerScreen() {
                                 aiHint = "在线与全量档用手指转，点结构看名字"
                             }
                         },
-                        onImmersive = { immersive = !immersive; canvasOpen = false },
-                        onCanvas = { canvasOpen = !canvasOpen; slicesOpen = false; viewOpen = false },
+                        onImmersive = {
+                            immersive = !immersive
+                            canvasOpen = false
+                            sourceOpen = false
+                        },
+                        onCanvas = {
+                            if (mode == ViewMode.IMAGING) {
+                                sourceOpen = !sourceOpen
+                                windowOpen = false
+                            } else {
+                                canvasOpen = !canvasOpen
+                                slicesOpen = false
+                                viewOpen = false
+                            }
+                        },
                     )
-                    if (!canvasOpen) {
+                    if (!canvasOpen && !sourceOpen) {
                         AiBall(onClick = { aiHint = "AI 识图定位开发中，先把壳挂上" })
                     }
                 }
@@ -390,9 +506,14 @@ private class ViewerPrefs(context: Context) {
         get() = sp.getBoolean(KEY_NOTICES, false)
         set(value) = sp.edit().putBoolean(KEY_NOTICES, value).apply()
 
+    var imagingNoticeDismissed: Boolean
+        get() = sp.getBoolean(KEY_IMAGING_NOTICE, false)
+        set(value) = sp.edit().putBoolean(KEY_IMAGING_NOTICE, value).apply()
+
     private companion object {
         const val KEY_TIPS = "tips_dismissed"
         const val KEY_NOTICES = "notices_dismissed"
+        const val KEY_IMAGING_NOTICE = "imaging_notice_dismissed"
     }
 }
 
@@ -424,6 +545,42 @@ private fun ModeSegments(current: ViewMode, onPick: (ViewMode) -> Unit) {
     }
 }
 
+/** 一条半透明窄带贴在视口下缘，所有档位共用这一层外壳。 */
+@Composable
+private fun BoxScope.ToolShell(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .fillMaxWidth()
+            .background(
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                RoundedCornerShape(22.dp),
+            )
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** 影像档四枚按钮：窗位、反色、对照 3D、复位。 */
+@Composable
+private fun BoxScope.ImagingToolBand(
+    windowOpen: Boolean,
+    onWindow: () -> Unit,
+    onInvert: () -> Unit,
+    onToSection: () -> Unit,
+    onReset: () -> Unit,
+) {
+    ToolShell {
+        ToolChip("窗位", windowOpen, onWindow)
+        ToolChip("反色", false, onInvert)
+        ToolChip("对照 3D", false, onToSection)
+        ToolChip("复位", false, onReset)
+    }
+}
+
 /** 一条半透明窄带贴在视口下缘，模型和它之间留出呼吸带。 */
 @Composable
 private fun BoxScope.ToolBand(
@@ -447,19 +604,7 @@ private fun BoxScope.ToolBand(
     onSectionXray: () -> Unit,
     onSectionReset: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .padding(horizontal = 10.dp, vertical = 10.dp)
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                RoundedCornerShape(22.dp),
-            )
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ToolShell {
         when (mode) {
             ViewMode.OFFLINE_FULL -> {
                 ToolChip("骨骼", false, onSkeleton)
@@ -502,6 +647,7 @@ private fun RowScope.ToolChip(label: String, selected: Boolean, onClick: () -> U
 /** 右侧四枚圆钮，选中态实白填充反色字，不占流式高度。 */
 @Composable
 private fun BoxScope.RailButtons(
+    imaging: Boolean,
     spin: Boolean,
     immersive: Boolean,
     canvasOpen: Boolean,
@@ -510,6 +656,8 @@ private fun BoxScope.RailButtons(
     onImmersive: () -> Unit,
     onCanvas: () -> Unit,
 ) {
+    val labels = if (imaging) listOf("复位", "十字", "全屏", "来源")
+    else listOf("复位", "自转", "全屏", "底色")
     Column(
         Modifier
             .align(Alignment.CenterEnd)
@@ -522,10 +670,10 @@ private fun BoxScope.RailButtons(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        RailButton("复位", false, onReset)
-        RailButton("自转", spin, onSpin)
-        RailButton("全屏", immersive, onImmersive)
-        RailButton("底色", canvasOpen, onCanvas)
+        RailButton(labels[0], false, onReset)
+        RailButton(labels[1], spin, onSpin)
+        RailButton(labels[2], immersive, onImmersive)
+        RailButton(labels[3], canvasOpen, onCanvas)
     }
 }
 
@@ -663,6 +811,7 @@ private fun BoxScope.SlicePanel(
     onAxis: (String) -> Unit,
     onValue: (Float) -> Unit,
     onReset: () -> Unit,
+    onToImaging: () -> Unit,
 ) {
     val value = when (axis) { "y" -> y; "x" -> x; else -> z }
     Column(
@@ -697,8 +846,16 @@ private fun BoxScope.SlicePanel(
                 modifier = Modifier.width(36.dp),
             )
         }
-        OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
-            Text("三面复位")
+        Row(
+            Modifier.fillMaxWidth().padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            OutlinedButton(onClick = onReset, modifier = Modifier.weight(1f)) {
+                Text("三面复位")
+            }
+            Button(onClick = onToImaging, modifier = Modifier.weight(1f)) {
+                Text("看这层影像")
+            }
         }
     }
 }
@@ -856,6 +1013,152 @@ private fun BoxScope.HintBubble(text: String) {
                 RoundedCornerShape(14.dp),
             )
             .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+/** 窗位预设：四档作用在当前这张 8 位教学切片上，点开才浮出来。 */
+@Composable
+private fun BoxScope.WindowPanel(current: String, onPick: (String) -> Unit) {
+    Card(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 96.dp)
+            .fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        ),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text("窗宽窗位", style = MaterialTheme.typography.labelMedium)
+            Text(
+                "按组织选一档，作用在当前这张教学切片",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 3.dp),
+            )
+            OptionRow(
+                listOf(
+                    "标准" to "standard", "软组织" to "soft",
+                    "肺" to "lung", "骨" to "bone",
+                ),
+                current, onPick,
+            )
+        }
+    }
+}
+
+/** 来源与许可：把数据名、许可、署名和教学用途写清楚，断网也能看。 */
+@Composable
+private fun BoxScope.SourceCard(onClose: () -> Unit) {
+    Card(
+        Modifier
+            .align(Alignment.Center)
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "影像来源与许可",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    "✕",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                )
+            }
+            SourceLine("数据", "Visible Human Project 男性轴位 CT，1mm 层距")
+            SourceLine("提供", "U.S. National Library of Medicine")
+            SourceLine("许可", "NLM Terms and Conditions（2019 年 7 月起）")
+            SourceLine("署名", "Courtesy of the U.S. National Library of Medicine")
+            SourceLine("改编", "每约 19.5mm 抽一层；12bit 灰度按全局窗映射成 8bit PNG")
+            SourceLine("用途", "解剖教学与自学，不作诊断依据")
+            Text(
+                "data.lhncbc.nlm.nih.gov/public/Visible-Human/Male-Images",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SourceLine(key: String, value: String) {
+    Row(Modifier.padding(top = 7.dp)) {
+        Text(
+            key,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(38.dp),
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** 首次进影像档说清教学用途，✕ 点过就记住，版本升级也不会反复弹。 */
+@Composable
+private fun BoxScope.ImagingNoticeCard(onClose: () -> Unit) {
+    Card(
+        Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = 58.dp, horizontal = 16.dp)
+            .fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        ),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("影像说明", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "本页取自公开教学数据集，用于解剖层面对照，不构成诊疗意见；影像已去标识化，与真实就诊记录无关。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+            Text(
+                "✕",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+            )
+        }
+    }
+}
+
+/** 等目标页面的桥挂出来再执行调用，切档时页面脚本还在装载也稳。 */
+private fun waitForBridge(webView: WebView?, obj: String, call: String) {
+    webView?.evaluateJavascript(
+        """
+        (function () {
+          var n = 0;
+          (function tick() {
+            var o = window.$obj;
+            if (o) { o.$call; return; }
+            if (++n < 30) setTimeout(tick, 250);
+          })();
+        })();
+        """.trimIndent(),
+        null,
     )
 }
 

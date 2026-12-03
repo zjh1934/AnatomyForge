@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import com.anatomyforge.logging.AppLog
 
-/** 3D 页的四档：在线全量、装在 APK 里的全量解剖、人体与穴位、三轴剖面。 */
+/** 3D 页的五档：在线全量、装在 APK 里的全量解剖、人体与穴位、三轴剖面、真实 CT 阅片。 */
 enum class ViewMode(
     val label: String,
     val shortLabel: String,
@@ -51,6 +52,10 @@ enum class ViewMode(
         "三轴剖面", "剖面",
         "横矢冠三切面 · 实心断面",
     ),
+    IMAGING(
+        "影像对照", "影像",
+        "96 层真 CT · 滑到哪层，剖面切到哪层",
+    ),
 }
 
 private const val ATLAS_URL = "https://human-atlas-seven.vercel.app"
@@ -58,9 +63,13 @@ private const val ASSET_HOST = "appassets.androidplatform.net"
 const val OFFLINE_FULL_URL = "https://$ASSET_HOST/index.html"
 const val OFFLINE_ACU_URL = "https://$ASSET_HOST/viewer/offline.html"
 const val SECTION_URL = "https://$ASSET_HOST/viewer/section.html"
+const val IMAGING_URL = "https://$ASSET_HOST/viewer/imaging.html"
 
-/** 页面把渲染状态回传给 Android，写进按天分片的运行日志。 */
-private class WebDiagnostics(private val modeLabel: () -> String) {
+/** 页面把渲染状态回传给 Android，写进按天分片的运行日志。CT 层位另送给界面层联动。 */
+private class WebDiagnostics(
+    private val modeLabel: () -> String,
+    private val onSliceChanged: (String) -> Unit,
+) {
     @JavascriptInterface
     fun report(kind: String, message: String) {
         val line = "网页 · ${modeLabel()} · $kind · ${message.take(240)}"
@@ -69,6 +78,7 @@ private class WebDiagnostics(private val modeLabel: () -> String) {
             "warn" -> AppLog.w(line)
             else -> AppLog.i(line)
         }
+        if (kind == "slice-change") onSliceChanged(message)
     }
 }
 
@@ -172,6 +182,7 @@ fun AnatomyWebView(
     onReady: (WebView) -> Unit,
     onFallbackToOffline: () -> Unit = {},
     onProblem: (String) -> Unit = {},
+    onSliceChanged: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -179,6 +190,7 @@ fun AnatomyWebView(
     var webView by remember { mutableStateOf<WebView?>(null) }
     var currentMode by remember { mutableStateOf(mode) }
     var fallbackFired by remember { mutableStateOf(false) }
+    val sliceCallback = rememberUpdatedState(onSliceChanged)
 
     val assetLoader = remember {
         WebViewAssetLoader.Builder()
@@ -186,7 +198,9 @@ fun AnatomyWebView(
             .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(appContext))
             .build()
     }
-    val diagnostics = remember { WebDiagnostics { currentMode.label } }
+    val diagnostics = remember {
+        WebDiagnostics({ currentMode.label }) { sliceCallback.value(it) }
+    }
 
     LaunchedEffect(mode, webView) {
         val view = webView ?: return@LaunchedEffect
@@ -199,6 +213,7 @@ fun AnatomyWebView(
             ViewMode.OFFLINE_FULL -> OFFLINE_FULL_URL
             ViewMode.OFFLINE_ACU -> OFFLINE_ACU_URL
             ViewMode.SECTION -> SECTION_URL
+            ViewMode.IMAGING -> IMAGING_URL
         }
         AppLog.i("打开 3D 页面 · ${mode.label} · $url")
         view.loadUrl(url)
