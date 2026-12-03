@@ -28,8 +28,23 @@ android {
         create("overseas") { dimension = "distribution" }
     }
 
+    // 本地、云端、Release 用同一张证书，推 v 标签出的每个包都能直接覆盖装。
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("../signing/debug.keystore")
+            storeType = "PKCS12"
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("fixed")
+        }
         getByName("release") {
+            signingConfig = signingConfigs.getByName("fixed")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }

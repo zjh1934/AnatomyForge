@@ -21,6 +21,9 @@ jobs:
       - name: 取上游全量查看器源码
         run: git clone --depth 1 https://github.com/ashemag/human-atlas.git "$RUNNER_TEMP/human-atlas"
 
+      - name: 把界面文案翻成中文
+        run: python3 "$GITHUB_WORKSPACE/tools/localize_atlas.py" "$RUNNER_TEMP/human-atlas"
+
       - name: 装依赖并构建静态站
         working-directory: ${{ runner.temp }}/human-atlas
         run: |
