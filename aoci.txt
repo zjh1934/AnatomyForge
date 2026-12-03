@@ -3,7 +3,7 @@
 
 schema: aoci/volumes-v1
 project: AnatomyForge / 层见
-generation: 3
+generation: 4
 created: 2026-12-02
 status: aligned
 
@@ -27,6 +27,7 @@ observe-only:
   - app/src/main/assets/assets/*、models/*.bin.gz      全量站点的脚本样式与几何分片，由流水线生成
   - app/src/main/assets/viewer/*.js、*.glb              离线穴位页的运行库、坐标与姿态工具、CC0 人体网格
   - app/src/main/assets/favicon.svg                    站点图标，由流水线生成
+  - signing/debug.keystore、signing/certificate.sha256  自产开发签名证书与指纹
   - docs/logo.png、docs/favicon.png、docs/项目导图.html
   - docs/architecture.candidate.json、docs/releases.json、docs/.nojekyll
   - gradlew、gradlew.bat、gradle/wrapper/gradle-wrapper.jar

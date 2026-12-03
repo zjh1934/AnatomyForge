@@ -67,11 +67,11 @@
 - 许可：应用代码 MIT；解剖数据 CC BY 4.0
 - 全文：https://opensource.org/licenses/MIT ｜ https://creativecommons.org/licenses/by/4.0/legalcode
 - 版本：上游主分支提交 `1c38bf3`，`npm run build` 产出的 `dist/`；索引 `atlas.json` 1335285 字节，十五个 `body-*.bin.gz` 合计约 33 MB
-- 修改说明：上游 Vite 静态站按根路径发布，产物原样铺进 `app/src/main/assets/`，页面在 `/index.html`、脚本样式在 `/assets/`、索引与分片在 `/models/`，源码一行不改；安装包只带 gzip 分片，页面用 `DecompressionStream` 解压还原；Android 侧按官方 `AndroidView` 与 `WebViewAssetLoader` 根路径映射接入，补三档切换、进度条与失败重试
+- 修改说明：上游 Vite 静态站按根路径发布，产物铺进 `app/src/main/assets/`，页面在 `/index.html`、脚本样式在 `/assets/`、索引与分片在 `/models/`；安装包只带 gzip 分片，页面用 `DecompressionStream` 解压还原；Android 侧按官方 `AndroidView` 与 `WebViewAssetLoader` 根路径映射接入，补三档切换、进度条与失败重试；`tools/localize_atlas.py` 在构建期把 117 处界面文案换成中文，十五个系统名、系统说明、常见结构说明、搜索与详情面板、关于面板、加载与报错提示都覆盖，结构名与 FMA 编号保留标准英文术语
 - 既往修改继承：上游已对 BodyParts3D 4.0 做减面、批合并、法线量化与系统分组，`public/ATTRIBUTION.md` 原文随包保留
 - 边界声明：在线档在远端运行；离线档的页面、脚本、索引与几何分片随 APK 分发；本机离线穴位单列
 - 免责：按「原样」提供，不含担保；内容用于医学教育
-- 写法借鉴：Vite 官方 `npm run build` 静态部署、Android Developers「在 Compose 中封装 WebView」与「加载应用内的内容」、MDN `DecompressionStream` 兼容性说明
+- 写法借鉴：Vite 官方 `npm run build` 静态部署、构建期静态文案替换的国际化做法、Android Developers「在 Compose 中封装 WebView」与「加载应用内的内容」、MDN `DecompressionStream` 兼容性说明
 
 ## A6 · 经络穴位词表与十四经分组
 - 作品名称：层见经络教学词表，124 个常用穴、十四经分组、WHO 字母代码
@@ -104,7 +104,8 @@
 
 ## A10 · 云端打包、资产流水线与网页
 - `actions/checkout@v4`、`actions/setup-java@v4`、`actions/setup-node@v4`、`android-actions/setup-android@v3`、`gradle/actions/setup-gradle@v4`、`actions/upload-artifact@v4`、`softprops/action-gh-release@v2`：各自仓库许可
-- `.github/workflows/atlas-assets.yml` 手动触发，装 Node 22.14.0、取上游源码、`npm ci`、`npm run build`，由 `tools/install_atlas_assets.py` 把产物铺进 `app/src/main/assets/` 并写回仓库
+- `.github/workflows/atlas-assets.yml` 手动触发，装 Node 22.14.0、取上游源码、`tools/localize_atlas.py` 翻界面、`npm ci`、`npm run build`，由 `tools/install_atlas_assets.py` 把产物铺进 `app/src/main/assets/` 并写回仓库
+- `signing/debug.keystore` 是本工程自产的开发签名证书，CN=AnatomyForge Debug，有效期至 2056 年，别名 androiddebugkey，口令 android；`signing/certificate.sha256` 存它的 SHA-256 指纹，Gradle `signingConfigs` 指向它，CI 用 `apksigner verify --print-certs` 比对后再发 Release，每个版本都能直接覆盖安装
 - GitHub REST Contents API：官方公开文档
 - 历史页数据由 `site/build_history.py` 读取本仓库 Releases 生成
 - 云端每次构建把编译记录刷新到 `logs/build/latest.md`

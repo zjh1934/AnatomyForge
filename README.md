@@ -8,15 +8,19 @@
 |---|---|
 | 软件名 | **层见**（英文 AnatomyForge） |
 | 包名 | `com.anatomyforge.app` |
-| 当前版本 | 0.8.0 |
+| 当前版本 | 0.9.0 |
 | LOGO | 三层错位人体 + 剖切线，深蓝配青橙白，SVG 源在 `assets/brand/logo.svg` |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
 | 仓库 | https://github.com/zjh1934/AnatomyForge |
 
-## 下载
+## 下载与升级
 
-推一个 `v` 开头的标签，GitHub Actions 就装 JDK 与 Android SDK、编出 APK、发到 [Releases](https://github.com/zjh1934/AnatomyForge/releases)，并把版本同步进[历史版本页](https://zjh1934.github.io/AnatomyForge/history.html)。沙盒只改源码，安装包在云端出。从 0.2.0 升级会完整保留收藏、笔记与错题，一路升到 0.8.0 数据都在。0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB，覆盖装即可。
+推一个 `v` 开头的标签，GitHub Actions 就装 JDK 与 Android SDK、编出 APK、核对签名指纹、发到 [Releases](https://github.com/zjh1934/AnatomyForge/releases)，并把版本同步进[历史版本页](https://zjh1934.github.io/AnatomyForge/history.html)。沙盒只改源码，安装包在云端出。
+
+0.9.0 起每个包都用 `signing/debug.keystore` 这一张证书签名，云端出包时 `apksigner verify --print-certs` 会跟 `signing/certificate.sha256` 对一次，指纹一致才发版。以后下载新版直接点覆盖安装，收藏、笔记、错题都留着。手上装的是 0.8.0 的话，这一版先卸一次旧版：老包是临时 runner 生成的证书，私钥随机器走了。升级前在「我的」里导出一次备份，装好再恢复，数据照样完整。
+
+0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB，0.9.0 体积基本一样。
 
 ## 现在能用的
 
@@ -25,7 +29,7 @@
 - **今天**：四张统计卡、每天换一个的结构卡、随堂十题与错题重练入口、十二个系统的「按系统练」、最近看过的条目、学习报告入口。数字全部来自本机学习流水。
 - **图谱**：十二系统 96 个结构，点开看中英名称、FMA 编号、部位、功能与临床联系；网格底下还有一张「经络穴位」入口。
 - **经络穴位**：124 个常用穴按 WHO 标准十四经分组，经脉名滚到顶上会停住；输穴名、国际代码、经脉名或部位即时筛选；点开看归经与定位，也能收藏写笔记。
-- **3D**：顶上三档随点随换。**在线全量**接 human-atlas 演示站；**离线全量**把 2234 个可点结构、十五个系统层、3432 个可搜术语、搜索、隔离、爆炸滑杆与视角按钮全装进安装包，断网照样点结构、切系统、把人体拆开看；**离线穴位**把 CC0 人体、十四经连线与 124 个常用穴装在包里，点穴出中文名、代码、归经与定位，左右同名穴一起亮，一键收起穴位。手机没网自动落到离线全量那一档。
+- **3D**：顶上三档随点随换。**在线全量**接 human-atlas 演示站；**离线全量**把 2234 个可点结构、十五个系统层、3432 个可搜术语、搜索、隔离、爆炸滑杆与视角按钮全装进安装包，界面已是中文，断网照样点结构、切系统、把人体拆开看；**离线穴位**把 CC0 人体、十四经连线与 124 个常用穴装在包里，点穴出中文名、代码、归经与定位，左右同名穴一起亮，一键收起穴位。手机没网自动落到离线全量那一档。
 - **练习**：随堂十题、按系统练、错题重练三种模式。判分看解析，答错进错题本，答对自动移出，重练按题号还原原题。
 - **收藏**：详情页点星星收藏，笔记和收藏一起存本机。
 - **我的**：换机备份的导出与恢复、令牌、日志上传、导出完整日志、版本与署名。
@@ -38,13 +42,15 @@
 
 ## 断网也能点 2234 个结构，怎么做到的
 
-先联网把 ashemag/human-atlas 整套源码读透：Vite 8 + React 19 的静态站，站点按根路径发布，页面在 `/index.html`，脚本样式在 `/assets/`，索引与十五个 gzip 几何分片在 `/models/`。按 Vite 官方文档用 `npm run build` 出 `dist/`，再用仓库里那条云端流水线把产物铺进 `app/src/main/assets/` 根目录，上游源码一行都不改。
+先联网把 ashemag/human-atlas 整套源码读透：Vite 静态站，按站点根路径发布，页面在 `/index.html`，脚本样式在 `/assets/`，索引与十五个 gzip 几何分片在 `/models/`。按 Vite 官方文档用 `npm run build` 出 `dist/`，再用仓库里那条云端流水线把产物铺进 `app/src/main/assets/` 根目录。
 
-Android 侧按 Android Developers「加载应用内的内容」的写法，用 `WebViewAssetLoader` 把整个 assets 映射成同源 HTTPS 站点：`/index.html` 回到页面，`/assets/xxx.js` 回到脚本，`/models/atlas.json` 与 `/models/body-*.bin.gz` 回到几何分片，路径天然对齐。页面里 `DecompressionStream('gzip')` 把分片解压还原，Android System WebView 从 Chrome 80 起就支持，minSdk 27 的机器能直接跑。安装包只带 33 MB 的 `.gz`，不带 57 MB 的未压缩副本。
+Android 侧按 Android Developers「加载应用内的内容」的写法，用 `WebViewAssetLoader` 把整个 assets 映射成同源 HTTPS 站点：`/index.html` 回到页面，`/assets/xxx.js` 回到脚本，`/models/atlas.json` 与 `/models/body-*.bin.gz` 回到几何分片，路径天然对齐。页面里 `DecompressionStream('gzip')` 把分片解压还原，Android System WebView 从 Chrome 80 起就支持。安装包只带 33 MB 的 `.gz`。
 
-流水线在 `.github/workflows/atlas-assets.yml`，手动触发一次就走完 setup-node 22、取上游源码、`npm ci`、`npm run build`、`tools/install_atlas_assets.py` 铺资产、把产物写回仓库。上游的 `public/ATTRIBUTION.md` 随包分发，BodyParts3D 4.0 的 CC BY 4.0 署名、来源链接与改动说明都在里面。
+流水线在 `.github/workflows/atlas-assets.yml`，手动触发一次就走完 setup-node 22、取上游源码、`tools/localize_atlas.py` 翻界面、`npm ci`、`npm run build`、`tools/install_atlas_assets.py` 铺资产、把产物写回仓库。上游的 `public/ATTRIBUTION.md` 随包分发，BodyParts3D 4.0 的 CC BY 4.0 署名、来源链接与改动说明都在里面。
 
-实测过：本地静态服务器加无头浏览器跑了一遍，十五个 gzip 分片全部命中，页面渲染出完整人体、`2,229 pieces visible`、十五个系统开关、搜索框与爆炸滑杆，控制台没有加载错误。
+## 中文界面怎么接的
+
+按 Vite 构建期静态替换的成熟做法，自己手写一份逐条对账的文案字典：`tools/localize_atlas.py` 把上游 `app/page.tsx`、`app/anatomy.ts`、`app/scene.tsx`、`app/model-download.ts` 与 `web/index.html` 里的 117 处界面文案换成中文，十五个系统名、系统说明、九个常见结构说明、搜索面板、详情面板、关于面板、加载与报错提示都覆盖，上游哪句改了脚本会当场报出来。结构名与 FMA 编号保留解剖学标准英文术语，检索与在线全量同一套叫法。产物是原生中文页面，React 怎么重渲染都不会把中文冲掉。实测过：本地静态服务器加无头浏览器跑一遍，十五个 gzip 分片全部命中，页面渲染出完整人体、`2,229 个结构可见`、十五个中文系统开关、`展开人体` 滑杆、中文搜索框与「来源与署名」，控制台没有加载错误。
 
 ## 离线那一块还有穴位
 
@@ -70,7 +76,8 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 | 换机备份 | Room-DB-Export-Import 的 CreateDocument / OpenDocument 写法，RideLogApp 的 JSON 合并恢复 |
 | 经络穴位词表 | WHO《Standard Acupuncture Nomenclature》第二版的十四经代码、FHIR 中医穴位代码系统、Compose 官方 `stickyHeader` |
 | 三档 3D | ashemag/human-atlas 静态站，官方「在 Compose 中封装 WebView」用 `AndroidView` 接入，官方「加载应用内的内容」的 `WebViewAssetLoader` 根路径映射 |
-| 全量几何刷新 | actions/checkout、actions/setup-node 与 Vite 官方 `npm run build`，`tools/install_atlas_assets.py` 把产物铺进 assets |
+| 全量几何刷新与汉化 | actions/setup-node 与 Vite 官方 `npm run build`，构建期静态文案替换的成熟做法，`tools/install_atlas_assets.py` 把产物铺进 assets |
+| 固定签名 | Android 签名文档与社区「提交固定 debug keystore」的做法，Gradle `signingConfigs` 指向同一张证书，CI 用 `apksigner verify --print-certs` 比对指纹 |
 | 离线人体与穴位 | Three.js 官方 `GLTFLoader` / `OrbitControls` / `TubeGeometry` / `Raycaster`，Mesh2Motion 的 CC0 人体网格，`acupoints3D` 的 361 穴坐标、姿态烘焙与贴面算法 |
 | 三种练习 | compose-quiz 的章节 / 收藏 / 每日练习三分法，AnkiDroid 的筛选牌组思路 |
 | 本机数据 | Room 官方 `@Entity` / `@Dao` / `@Insert` / `@Upsert` / `Flow` 与 `Migration(1,2)`，Hilt `@Provides` / `@Binds` |
@@ -85,7 +92,7 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 
 ## 下一步
 
-把离线全量查看器的界面翻成中文，接着做三轴剖面、影像对照、动画动作库、专科内容与 AI 定位。每推一步重写项目记忆。
+做三轴剖面与模板封盖，接着影像对照、动画动作库、专科内容与 AI 定位。每推一步重写项目记忆。
 
 ---
 

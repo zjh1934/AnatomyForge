@@ -2,34 +2,34 @@
 # 一行一个对象；标签见 aoci.meta.txt；S 写正向的一句「这样改最稳」。
 
 === / ===
-README.md[GG9M]: F:讲清软件名、包名、六页签、三档3D、全量几何流水线、离线穴位、换机备份与接手路径 | R:code:项目记忆.md,code:docs/index.html | A:仓库主页与外链 | S:功能说到哪一版就写到哪一版，README 与官网同一套说法最稳
+README.md[GG9M]: F:讲清软件名、包名、六页签、三档3D、中文界面、固定签名覆盖安装、全量几何流水线、离线穴位与接手路径 | R:code:项目记忆.md,code:docs/index.html | A:仓库主页与外链 | S:功能说到哪一版就写到哪一版，README 与官网同一套说法最稳
 项目记忆.md[GG9L]: F:一千字内讲完整个项目，失忆读一页就能接上 | R:code:aoci.code.txt,code:docs/开发路线图.md | A:现状、进度、下一步、接手方式 | S:每轮交付前整篇重写，跟着项目现在的样子走
 AGENTS.md[GG9S]: F:给出新会话的接手入口 | R:code:项目记忆.md,code:CONTRIBUTING.md | A:三步接手说明 | S:保持一页能读完的长度，细节都沉到项目记忆里
-CONTRIBUTING.md[GG7S]: F:写清动一块代码的做法 | R:code:ATTRIBUTION.md,code:tools/aoci_index.py | A:借鉴流程、署名登记、收尾动作 | S:每轮收尾重写项目记忆，索引与源码同一次提交最稳
-ATTRIBUTION.md[GL9L]: F:登记第三方代码、模型与穴位标准的十字段署名，A1–A18，A2 与 A5 写清随 APK 分发的 BodyParts3D 几何 | R:code:tools/check_assets_license.py,code:gradle/libs.versions.toml | A:条目与校验命令 | S:每加一份资产或一个依赖就补一条，来源与版本一起写最稳
-aoci.txt[GG9S]: F:声明索引组成、受管范围与会话启动顺序 | R:code:aoci.meta.txt,code:aoci.code.txt,code:aoci.database.txt | A:Volumes v3 与 Managed Scope | S:站点产物、图标与第三方运行库放观察区，索引只管文本源码最稳
+CONTRIBUTING.md[GG7S]: F:写清动一块代码的做法，含两条流水线、中文文案字典与固定签名的走法 | R:code:ATTRIBUTION.md,code:tools/aoci_index.py | A:借鉴流程、署名登记、收尾动作 | S:每轮收尾重写项目记忆，索引与源码同一次提交最稳
+ATTRIBUTION.md[GL9L]: F:登记第三方代码、模型与穴位标准的十字段署名，A1–A18，A5 写中文适配层，A10 写自产签名证书 | R:code:tools/check_assets_license.py,code:gradle/libs.versions.toml | A:条目与校验命令 | S:每加一份资产或一个依赖就补一条，来源与版本一起写最稳
+aoci.txt[GG9S]: F:声明索引组成、受管范围与会话启动顺序 | R:code:aoci.meta.txt,code:aoci.code.txt,code:aoci.database.txt | A:Volumes v4 与 Managed Scope | S:站点产物、签名证书与第三方运行库放观察区，索引只管文本源码最稳
 aoci.meta.txt[GG9M]: F:定义紧凑标签字典与 FRAS 写法 | R:code:aoci.code.txt,code:AGENTS.md | A:四位标签、漂移状态、九工具落点 | S:标签取值跟着字典走，S 写成正向一句话最稳
 aoci.code.txt[GG9L]: F:承载逐对象的认知地图 | R:code:aoci.meta.txt,code:tools/aoci_index.py | A:目录段加一行的 F/R/A/S | S:跟着当前源码整篇重写，索引与源码同提交，换会话直接接上
 aoci.database.txt[GG7M]: F:承载 Room 表级认知 | R:code:data/src/main/kotlin/com/anatomyforge/data/RoomContracts.kt | A:database://primary/main/<表> 身份 | S:表结构变更时表清单与数据库索引一起刷新最稳
 build.gradle.kts[TG5S]: F:声明根工程插件版本 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:插件别名 | S:插件坐标集中在版本目录，云端与本地用同一套最稳
 settings.gradle.kts[TG7S]: F:列出全部 Gradle 模块 | R:code:build.gradle.kts,code:app/build.gradle.kts | A:include 清单，含 :feature:home | S:新增模块时这里和 aoci.code.txt 一起补最稳
 gradle.properties[TG3S]: F:放构建参数与 35981 KB 离线资产体积说明 | R:code:site/build_history.py | A:JVM 堆、ABI、内置两套离线页与几何分片大小、packaging=cloud | S:只留 arm64-v8a，云端与真机行为一致最稳
-.gitignore[TG1S]: F:排除本机状态与大文件 | R:code:aoci.txt | A:忽略规则 | S:凭据留在仓库外的 .secrets，安装包交给云端产出最稳
+.gitignore[TG1S]: F:排除本机状态与大文件，放行 signing/debug.keystore | R:code:aoci.txt | A:忽略规则与签名例外 | S:凭据留在仓库外的 .secrets，固定签名随仓库走，安装包交给云端产出最稳
 
 === gradle/ ===
 libs.versions.toml[TG7M]: F:集中管理依赖坐标与版本，含 androidx.webkit 1.17.1 | R:code:ATTRIBUTION.md,code:render/build.gradle.kts | A:全部 library 与 plugin 别名 | S:版本改动同步署名登记，整仓依赖解析一致最稳
 
 === docs/ ===
-功能矩阵.md[GA9L]: F:按当前能用的与接着做的两栏写功能与落点模块，三档 3D 与资产流水线各占一行 | R:code:README.md,code:缝合清单.md | A:功能、模块、数据来源 | S:表格跟着已经装上的版本写，读者一眼看清进度最稳
+功能矩阵.md[GA9L]: F:按当前能用的与接着做的两栏写功能与落点模块，中文适配层与固定签名各占一行 | R:code:README.md,code:缝合清单.md | A:功能、模块、数据来源 | S:表格跟着已经装上的版本写，读者一眼看清进度最稳
 缝合清单.md[GI9L]: F:登记每块功能的上游仓库与接入方式 | R:code:ATTRIBUTION.md,code:integration/README.md | A:模块→仓库→许可→接入方式 | S:来源用 gh repo view 回填后再接最稳
 调研纪要.md[GG7M]: F:汇总来源、结论与核实出来的纠偏 | R:code:合规与许可.md | A:来源清单与纠偏记录 | S:dwv 为 GPL-3.0、human-atlas 为 MIT 这两处按核实结果写最稳
 项目导图.md[GG7M]: F:用 Mermaid 画分层、主链路、治理环与资产管线 | R:code:docs/项目导图.html,code:接口契约.md | A:五张图与验收记录 | S:HTML 版由规格生成，改图先改规格最稳
 合规与许可.md[GL9L]: F:写清各许可的义务与上架前动作 | R:code:ATTRIBUTION.md,code:tools/check_assets_license.py | A:义务速查与商用清单 | S:模型以 CC BY 4.0 为主并保留署名，法务路径最短
 接口契约.md[CG9L]: F:定义 SceneContract、事件与消息桥 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt | A:SceneBackend、SceneEvent、NavCommand | S:界面只看契约、状态放在 ViewModel，换渲染实现原地不动最稳
-开发路线图.md[GG7M]: F:写清已经装上的、接着做的五项顺序、每轮怎么走与验收看什么 | R:code:缝合清单.md,code:风险登记册.md | A:现状、次序表、验收口径 | S:每轮跟着当前版本整篇重写，读者接上现在的进度最稳
+开发路线图.md[GG7M]: F:写清已经装上的、接着做的四项顺序、每轮怎么走与验收看什么 | R:code:缝合清单.md,code:风险登记册.md | A:现状、次序表、验收口径 | S:每轮跟着当前版本整篇重写，读者接上现在的进度最稳
 风险登记册.md[GG7M]: F:登记风险与应对 | R:code:合规与许可.md | A:等级与处置 | S:左右轴单测与许可校验排在前面最稳
 工程管理.md[GG9L]: F:落地 AOCI 九工具治理环与任务面板 | R:code:aoci.txt,code:tools/aoci_index.py | A:工具映射与增量维护流程 | S:索引跟着当前源码整篇重写，认知和代码一起走最稳
-index.html[GC7M]: F:项目官网主页，展示六页签、三档3D、断网渲染与穴位贴面、换机备份、日志与下载入口 | R:code:docs/history.html,code:README.md | A:主页与外链 | S:页面文字跟着当前版本写，版本数据从 releases.json 读最稳
+index.html[GC7M]: F:项目官网主页，展示六页签、三档3D、中文界面、固定签名覆盖安装、换机备份、日志与下载入口 | R:code:docs/history.html,code:README.md | A:主页与外链 | S:页面文字跟着当前版本写，版本数据从 releases.json 读最稳
 history.html[GC7M]: F:历史版本页，列出历次 APK 下载 | R:code:docs/releases.json,code:site/build_history.py | A:版本卡片与下载按钮 | S:数据由 CI 生成，页面只负责渲染最稳
 
 === docs/decisions/ ===
@@ -39,7 +39,8 @@ ADR-0001-底座与许可路线.md[GL7M]: F:记录底座与模型许可的选择 
 aoci_index.py[TG9M]: F:算指纹、查漂移、列出待写条目 | R:code:aoci.txt,code:aoci.code.txt | A:--fingerprint / --drift / --scaffold | S:日志与生成物留观察区，原子写加基线校验最稳
 check_assets_license.py[TL9M]: F:校验资产清单的许可白名单 | R:code:ATTRIBUTION.md,code:assets/schemas/manifest.schema.json | A:白名单与授权待核规则 | S:CC BY-SA 资产单独成包并明文存放，校验最稳
 gen_manifest.py[TS7M]: F:把 FMA 映射与模型目录合成资产清单 | R:code:assets/schemas/fma_map.csv,code:ATTRIBUTION.md | A:fma_id / license / sha256 等字段 | S:构建期一次生成、运行时读本地最稳
-install_atlas_assets.py[TS9M]: F:把上游 dist 的页面、图标、脚本样式、索引与 gzip 分片铺进 assets 根目录，并带上 CC BY 署名文件 | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/index.html | A:install(dist, assets) | S:站点按根路径发布，产物原样铺进 assets，页面源码一行不动最稳
+install_atlas_assets.py[TS9M]: F:把上游 dist 的页面、图标、脚本样式、索引与 gzip 分片铺进 assets 根目录，并带上 CC BY 署名文件 | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/index.html | A:install(dist, assets) | S:站点按根路径发布，产物只搬内容铺进 assets，页面源码一行不动最稳
+localize_atlas.py[TS9M]: F:构建期把上游五个文件里的 117 处界面文案换成中文，逐条对账，系统名、说明、面板与报错都覆盖 | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/index.html | A:PAGE / ANATOMY / SCENE / DOWNLOAD / HTML 字典与 localize(root) | S:精确片段替换产出原生中文页面，上游改了哪句当场报出来最稳
 scaffold.py[TG7M]: F:生成功能模块与各层契约文件的骨架 | R:code:settings.gradle.kts,code:docs/功能矩阵.md | A:--apply 写出骨架 | S:骨架生成后跑一次漂移检测补齐条目最稳
 
 === assets/schemas/ ===
@@ -95,13 +96,13 @@ LogUploadWorker.kt[LA9S]: F:有网时把最近两天日志推到仓库 | R:code:
 LogScheduler.kt[LA9S]: F:按 15 分钟节奏持续上传 | R:code:LogUploadWorker.kt | A:enable / disable | S:系统最小周期配联网约束，省电又稳定最稳
 
 === app/ ===
-build.gradle.kts[AG7S]: F:装配应用、双 flavor 与功能模块 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:applicationId / versionName 0.8.0 / assembleDomesticDebug | S:云端按这个任务名出包，接口不变只换渠道最稳
+build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.0 版本与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包，签名指向仓库里同一张证书，覆盖安装一直顺最稳
 
 === app/src/main/ ===
 AndroidManifest.xml[AG7S]: F:声明联网与网络状态权限、图标与唯一 Activity | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:ic_launcher / MainActivity | S:图标走 mipmap，加密偏好排除出备份最稳
 
 === app/src/main/assets/ ===
-index.html[RI9M]: F:随 APK 分发的全量解剖站入口，按站点根路径引用脚本样式与 favicon | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/models/atlas.json | A:/assets/index-*.js、/assets/index-*.css、/favicon.svg | S:产物原样铺进 assets 根目录，WebViewAssetLoader 根映射把每条路径送回对应文件最稳
+index.html[RI9M]: F:随 APK 分发的中文全量解剖站入口，页面语言 zh-CN、标题层见，按站点根路径引用脚本样式与 favicon | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/models/atlas.json | A:/assets/index-*.js、/assets/index-*.css、/favicon.svg | S:产物原样铺进 assets 根目录，WebViewAssetLoader 根映射把每条路径送回对应文件最稳
 ATTRIBUTION.md[GL9M]: F:上游 public 目录里的 BodyParts3D 完整署名，随 APK 一起分发 | R:code:ATTRIBUTION.md,code:tools/install_atlas_assets.py | A:权利人、许可、数据集链接、改动说明、教育用途声明 | S:许可文件原文随包保留，用户与法务都能在包里查到最稳
 
 === app/src/main/assets/models/ ===
@@ -128,8 +129,8 @@ MainActivity.kt[AA9M]: F:六个页签、类型安全路由、经络页、报告�
 FirstRunScreen.kt[AA7M]: F:首启引导填令牌或跳过 | R:code:MainActivity.kt | A:onSave / onSkip | S:rememberSaveable 接住旋转屏幕，令牌留在加密存储最稳
 
 === .github/workflows/ ===
-android-release.yml[GC9M]: F:云端编 APK、发 Release、同步历史页并归档编译记录 | R:code:site/build_history.py,code:docs/history.html | A:tag 触发 / assembleDomesticDebug / action-gh-release | S:历史页数据走 Contents API 写回，并发推送也稳最稳
-atlas-assets.yml[GC9M]: F:手动触发的全量几何资产流水线，装 Node 22、取上游源码、构建静态站、铺进 assets 并写回仓库 | R:code:tools/install_atlas_assets.py,code:app/src/main/assets/index.html | A:workflow_dispatch / setup-node / npm ci / npm run build / git push | S:产物由一条独立流水线生成，上游更新时跑一次就刷新，发版链路保持简单最稳
+android-release.yml[GC9M]: F:云端编 APK、比对签名指纹、发 Release、同步历史页并归档编译记录 | R:code:site/build_history.py,code:docs/history.html,code:signing/certificate.sha256 | A:tag 触发 / assembleDomesticDebug / apksigner verify / action-gh-release | S:指纹跟仓库约定一致才发版，每个包都能直接覆盖装最稳
+atlas-assets.yml[GC9M]: F:手动触发的全量几何资产流水线，装 Node 22、取上游源码、构建期翻中文、构建静态站、铺进 assets 并写回仓库 | R:code:tools/localize_atlas.py,code:tools/install_atlas_assets.py,code:app/src/main/assets/index.html | A:workflow_dispatch / setup-node / npm ci / npm run build / git push | S:产物由一条独立流水线生成，上游更新时跑一次就刷新，发版链路保持简单最稳
 
 === site/ ===
 build_history.py[TC7M]: F:读 Releases 生成历史页数据，列表晚收录时按当前标签单取补上 | R:code:.github/workflows/android-release.yml,code:docs/history.html | A:docs/releases.json | S:推标签时等当前版本进列表再写回，下载页总是能看见新包最稳
@@ -159,5 +160,5 @@ QuizScreen.kt[FA9M]: F:三种练习模式、系统挑选、判分与错题列表
 QuizViewModel.kt[FA9M]: F:出题、判分、错题还原与再来一组 | R:code:QuizScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:QuizUiState / load / choose / next | S:错题按题号还原原题，重练时题目与原来一致最稳
 NotesScreen.kt[FA7M]: F:收藏与笔记列表，结构与穴位一起收 | R:code:NotesViewModel.kt | A:BookmarkRow / 空态提示 | S:列表直接读 Room Flow，收藏一改界面就跟着变最稳
 NotesViewModel.kt[FA5S]: F:收藏页取标题、英文名与取消收藏 | R:code:NotesScreen.kt | A:bookmarks / title / remove | S:标题按主键现查词表，词表更新后列表跟着变最稳
-SettingsScreen.kt[FA9M]: F:令牌、日志上传、导出、换机备份、0.8.0 版本与三档来源的第三方署名 | R:code:SettingsViewModel.kt,code:logging/src/main/kotlin/com/anatomyforge/logging/TokenStore.kt | A:CreateDocument / OpenDocument / 关于卡片 | S:备份 Uri 一律走 contentResolver 流，结果给一句人话最稳
+SettingsScreen.kt[FA9M]: F:令牌、日志上传、导出、换机备份、0.9.0 版本、中文界面与同一张证书的升级说明 | R:code:SettingsViewModel.kt,code:logging/src/main/kotlin/com/anatomyforge/logging/TokenStore.kt | A:CreateDocument / OpenDocument / 关于卡片 | S:备份 Uri 一律走 contentResolver 流，结果给一句人话最稳
 SettingsViewModel.kt[FA7S]: F:设置页承接备份导出文本与导入合并 | R:code:SettingsScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:exportText / importText | S:格式读不出来时回一个负数值，界面直接说人话最稳
