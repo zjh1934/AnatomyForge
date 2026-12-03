@@ -44,16 +44,16 @@ import com.anatomyforge.feature.home.ReportScreen
 import com.anatomyforge.feature.notes.NotesScreen
 import com.anatomyforge.feature.quiz.QuizScreen
 import com.anatomyforge.feature.search.SearchScreen
+import com.anatomyforge.feature.settings.DiagnosticScreen
 import com.anatomyforge.feature.settings.SettingsScreen
 import com.anatomyforge.logging.AppLog
-import com.anatomyforge.logging.LogScheduler
-import com.anatomyforge.logging.MarkdownExporter
-import com.anatomyforge.logging.TokenStore
+import com.anatomyforge.logging.LogExporter
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.serialization.Serializable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 @Serializable object HomeRoute
 @Serializable object ReportRoute
@@ -66,6 +66,7 @@ import java.util.Locale
 @Serializable data class QuizRoute(val mode: String, val system: String)
 @Serializable object NotesRoute
 @Serializable object SettingsRoute
+@Serializable object DiagnosticRoute
 
 /** 装好就能用：今天、图谱、3D、练习、收藏、我的，六个页签都是真页面；经络穴位从图谱进。 */
 @AndroidEntryPoint
@@ -73,48 +74,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val store = TokenStore(applicationContext)
 
         setContent {
-            var showSetup by rememberSaveable { mutableStateOf(!store.isDecided()) }
-            val exporter = MarkdownExporter(applicationContext)
+            val exporter = LogExporter(applicationContext)
             val exportLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.CreateDocument("text/markdown"),
+                ActivityResultContracts.CreateDocument("text/plain"),
             ) { uri ->
-                uri?.let {
-                    contentResolver.openOutputStream(it)?.use { out ->
-                        out.write(exporter.fullMarkdown().toByteArray(Charsets.UTF_8))
-                    }
-                    AppLog.i("完整日志已导出")
+                uri ?: return@rememberLauncherForActivityResult
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(exporter.fullLog().toByteArray(Charsets.UTF_8))
                 }
+                AppLog.event("LOG_EXPORT_OK", "OK", "n/a", "我的", "")
             }
             val exportLog = {
-                val day = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-                exportLauncher.launch("层见-日志-$day.md")
+                val fmt = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("Asia/Shanghai")
+                }
+                exportLauncher.launch("层见-诊断日志-${fmt.format(Date())}.log")
             }
 
             AnatomyForgeTheme {
-                if (showSetup) {
-                    FirstRunScreen(
-                        currentToken = store.read().orEmpty(),
-                        onSave = { token ->
-                            if (token.isNullOrBlank()) {
-                                store.clear()
-                                LogScheduler.disable(applicationContext)
-                            } else {
-                                store.save(token)
-                                LogScheduler.enable(applicationContext)
-                            }
-                            showSetup = false
-                        },
-                        onSkip = {
-                            store.markDecided()
-                            showSetup = false
-                        },
-                    )
-                } else {
-                    AppScaffold(onExportLog = exportLog)
-                }
+                AppScaffold(onExportLog = exportLog)
             }
         }
     }
@@ -250,7 +230,15 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                     },
                 )
             }
-            composable<SettingsRoute> { SettingsScreen(onExportLog = onExportLog) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onExportLog = onExportLog,
+                    onOpenDiagnostic = { navController.navigate(DiagnosticRoute) },
+                )
+            }
+            composable<DiagnosticRoute> {
+                DiagnosticScreen(onBack = { navController.popBackStack() })
+            }
         }
     }
 }

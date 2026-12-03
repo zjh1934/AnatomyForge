@@ -56,6 +56,42 @@ def source_checks() -> None:
 
     check("固定签名指纹在仓库里", CERT.exists(), str(CERT.relative_to(ROOT)))
 
+    # 诊断日志仓规矩：只有用户主动上传，没有定时器、没有后台上报、路径写死。
+    log_dir = ROOT / "logging/src/main/kotlin/com/anatomyforge/logging"
+    legacy = [
+        "logging/src/main/kotlin/com/anatomyforge/logging/GithubLogUploader.kt",
+        "logging/src/main/kotlin/com/anatomyforge/logging/LogScheduler.kt",
+        "logging/src/main/kotlin/com/anatomyforge/logging/LogUploadWorker.kt",
+        "logging/src/main/kotlin/com/anatomyforge/logging/TokenStore.kt",
+        "logging/src/main/kotlin/com/anatomyforge/logging/MarkdownExporter.kt",
+        "app/src/main/kotlin/com/anatomyforge/app/FirstRunScreen.kt",
+    ]
+    present = [x for x in legacy if (ROOT / x).exists()]
+    check("自动周期上报旧件已清空", not present, "、".join(present) or "0 个残留")
+
+    for name in ("VaultConfig.kt", "VaultPrefs.kt", "Sanitizer.kt", "VaultUploader.kt",
+                 "LogExporter.kt", "FileLogTree.kt", "AppLog.kt"):
+        check("日志新件 " + name, (log_dir / name).exists(), name)
+
+    ui = ROOT / "feature/settings/src/main/kotlin/com/anatomyforge/feature/settings/DiagnosticScreen.kt"
+    check(
+        "三级页主动上传入口",
+        ui.exists() and "我已知晓，上传" in ui.read_text(encoding="utf-8"),
+        "DiagnosticScreen.kt",
+    )
+    uploader = (log_dir / "VaultUploader.kt").read_text(encoding="utf-8")
+    check("会话由用户主动触发", 'put("trigger", "user_manual")' in uploader, "trigger=user_manual")
+    config = (log_dir / "VaultConfig.kt").read_text(encoding="utf-8")
+    check("路径首段编译期写死", 'const val APP_ID = "anatomyforge"' in config, "APP_ID")
+    whole = "\n".join(
+        f.read_text(encoding="utf-8", errors="ignore") for f in log_dir.glob("*.kt")
+    )
+    check(
+        "不再有定时自动上报",
+        "uploadIntervalMinutes" not in whole and "EncryptedSharedPreferences" not in whole,
+        "0 处旧写法",
+    )
+
 
 def apk_checks(apk: Path) -> None:
     check("安装包存在", apk.is_file(), str(apk))

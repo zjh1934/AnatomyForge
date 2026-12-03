@@ -44,13 +44,13 @@ gen_manifest.py[TS7M]: F:把 FMA 映射与模型目录合成资产清单 | R:cod
 install_atlas_assets.py[TS9M]: F:把上游 dist 的页面、图标、脚本样式、索引与几何分片铺进 assets 根目录，并带上 CC BY 署名文件 | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/index.html | A:install(dist, assets) | S:站点按根路径发布，产物只搬内容铺进 assets，页面源码一行不动最稳
 install_atlas_binaries.py[TS9M]: F:在构建期把 15 个 gzip 几何分片解成裸 .bin，改写 atlas.json 让 chunks 只指向 .bin 并移走 .gz | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/models/atlas.json | A:install_atlas_binaries() / 字节数校验 / 索引改写 | S:解压放在构建期，页面只读静态字节最稳
 localize_atlas.py[TS9M]: F:构建期把上游五个文件里的 117 处界面文案换成中文，逐条对账，系统名、说明、面板与报错都覆盖 | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/index.html | A:PAGE / ANATOMY / SCENE / DOWNLOAD / HTML 字典与 localize(root) | S:精确片段替换产出原生中文页面，上游改了哪句当场报出来最稳
-draw_review_screens.py[TS9M]: F:按 Compose 源码把三十个界面状态画成带手机外壳的示意图，配色跟品牌主题一致，含五档分段、三轴剖面、影像阅片与窗位来源三态、说名字定位、剖面书签、收藏页剖面书签行、在线站自动回落、断网提示与答题反馈，输出单页与总览拼图 | R:code:README.md,code:CONTRIBUTING.md,code:feature/ | A:phone / topbar / navbar / 各界面绘制函数 / contact_sheet | S:图上的文案与控件逐条对着源码写，改了界面就重画一次最稳
+draw_review_screens.py[TS9M]: F:按 Compose 源码把三十一个界面状态画成带手机外壳的示意图，含五档分段、三轴剖面、影像阅片、说名字定位、剖面书签、上传诊断日志三级页、在线站自动回落与答题反馈 | R:code:README.md,code:CONTRIBUTING.md,code:feature/ | A:phone / topbar / navbar / 各界面绘制函数 / contact_sheet | S:图上的文案与控件逐条对着源码写，改了界面就重画一次最稳
 check_all_viewers.py[TS9M]: F:在同一台 Chromium 里逐页实测离线全量、离线穴位与三轴剖面，统一置空 DecompressionStream 模拟旧 WebView，核对 canvas、WebGL、非背景像素与控制台错误 | R:code:tools/install_atlas_binaries.py,code:app/src/main/assets/viewer/section.html | A:serve / PAGES / 逐页自检 | S:页面本身与 WebView 侧分开验，先确认资产没问题最稳
 check_section_view.py[TS9M]: F:起本地静态服务用 Chromium 实测剖面页，等十五个分片装完，拖切面、切俯视、开透视、双击设旋转中心，再验十二个中文与英文名字的定位命中、点「存这一层」后书签层位往返、零外网请求，核对控制台与暖橙断面像素；三轴切轴数值保留 | R:code:app/src/main/assets/viewer/section.js,code:CONTRIBUTING.md | A:serve / 切面百分比 / 断面像素 / 双击前后旋转中心 / 实测图 | S:几何和模板封盖都在浏览器里跑过再交付最稳
 check_canvas_controls.py[TS9M]: F:起本地静态服务用 Chromium 实测剖面与穴位两档的三段底色、30-60-自动帧率与自转桥，并从 Kotlin 常量提取同一段注入 JS 验离线全量的默认骨骼锚与递增加法 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/viewer/section.js | A:serve / getState / data-bg / 14→1→2→15 / 纸底截图 | S:注入脚本只留一份源码，自检直接从常量里取最稳
 scaffold.py[TG7M]: F:生成功能模块与各层契约文件的骨架 | R:code:settings.gradle.kts,code:docs/功能矩阵.md | A:--apply 写出骨架 | S:骨架生成后跑一次漂移检测补齐条目最稳
 check_imaging.py[TI8M]: F:起本地静态服务用 Chromium 验影像页装载、96 层切层、窗位预设、反色十字线、逐层世界高度与剖面公式一致、断网零外部请求，留两张实测图 | R:code:app/src/main/assets/viewer/imaging.js,code:app/src/main/assets/imaging/manifest.json | A:python3 tools/check_imaging.py <输出目录> | S:层位比对拿 section.js 的 hi/lo 当唯一真值，改剖面公式自检立刻显出来最稳
-check_release_gate.py[TK7M]: F:把许可、资产、署名、包体与签名合成一次发布校验：查 assets 无 .gz、atlas.json 只指 15 个裸 .bin 且逐片字节相符、影像页常驻 NLM 署名与教学声明、签名指纹在仓库里；传 APK 时再查包体 ≤82MB、包内无 .bin.gz、96 张 CT 随包自带、zip 完整 | R:code:.github/workflows/android-release.yml,code:app/src/main/assets/models/atlas.json,code:signing/certificate.sha256 | A:source_checks / apk_checks / MAX_APK_BYTES | S:CI 编出包先跑一次，闸口全绿才发 Release 最稳
+check_release_gate.py[TK7M]: F:把许可、资产、署名、包体、签名与诊断日志规矩合成一次发布校验：旧自动上报件清零、七个日志新件齐、trigger=user_manual、路径首段写死、无定时与弃用加密偏好 | R:code:.github/workflows/android-release.yml,code:logging/src/main/kotlin/com/anatomyforge/logging/VaultUploader.kt | A:source_checks / apk_checks / MAX_APK_BYTES | S:CI 编出包先跑一次，闸口全绿才发 Release 最稳
 
 === assets/schemas/ ===
 fma_map.csv[SA9L]: F:把上游语义名对齐到 FMA 主键 | R:code:tools/gen_manifest.py,code:接口契约.md | A:source_id / fma_id / zh_cn / en / system | S:全工程共用一个主键，成对骨左右轴单测跟着这张表最稳
@@ -89,23 +89,22 @@ build.gradle.kts[RA7S]: F:装配渲染层，Compose WebView、Filament、android
 FilamentBackendContract.kt[RA9S]: F:声明主场景后端边界 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt | A:裁剪 / 材质 / 截图 / Draco 注册 | S:渲染循环随 Activity 生命周期启停，回来重接上下文最稳
 WebBackendContract.kt[RI7S]: F:声明 WebView 兜底后端边界 | R:code:JsBridge.kt | A:离线页加载与事件回传 | S:同一时刻只显示一个渲染后端，国产 ROM 表现最稳
 JsBridge.kt[RI9S]: F:定义白名单消息桥 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneEvent.kt | A:postMessage 与类型白名单 | S:DICOM 切片、经络取穴、AI 指令共用一条协议最稳
-AnatomyWebView.kt[RI9M]: F:五档共用一个 WebView，显式给足布局尺寸；几何分片在构建期已解成裸 .bin；本机资产响应带 Cache-Control no-cache，覆盖升级后旧缓存不会留着上一版索引；全量分片取流受阻自动切到穴位档；渲染进程退出记一行事件并换一个新的 WebView 实例；ATLAS_CONTROL_JS 做默认骨骼锚与递增加法；slice-change 与断面书签、定位事件经 WebDiagnostics 回传 Compose；控制台、HTTP 错误、渲染探针与五档切换都写带版本网络页面结果码的结构化日志 | R:code:app/src/main/assets/viewer/imaging.html,code:feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt | A:ViewMode / OFFLINE_FULL_URL / OFFLINE_ACU_URL / IMAGING_URL / onSectionEvent / key(renderGeneration) / shouldInterceptRequest / onRenderProcessGone | S:根映射让页面、脚本、索引与影像切片走同一站点，在线站域名各自独立最稳
+AnatomyWebView.kt[RI9M]: F:五档共用一个 WebView，本机资产响应带 no-cache、全量取流受阻切穴位档、渲染进程退出重建实例；事件只记枚举数值档位与域名，hostOf 剥掉完整 URL，用户输入不进日志 | R:code:app/src/main/assets/viewer/imaging.html,code:feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt | A:ViewMode / onSectionEvent / key(renderGeneration) / shouldInterceptRequest / onRenderProcessGone / hostOf | S:根映射让页面脚本索引与影像切片走同一站点最稳
 
 === logging/ ===
-build.gradle.kts[LA7S]: F:装配日志模块 | R:code:gradle/libs.versions.toml,code:ATTRIBUTION.md | A:timber / okhttp / work / security-crypto | S:依赖来源与许可一起登记最稳
+build.gradle.kts[LA7S]: F:装配日志模块，按 diagnostic-vault 的规矩只留本机落盘、OkHttp 与协程，不引定时上报与加密偏好库 | R:code:gradle/libs.versions.toml,code:ATTRIBUTION.md | A:timber / okhttp / kotlinx-coroutines | S:依赖来源与许可一起登记最稳
 
 === logging/src/main/kotlin/com/anatomyforge/logging/ ===
-LogConfig.kt[LG7S]: F:集中日志与上传的全部参数，端上日志进 logs/app/ 与云端 logs/build/ 分开 | R:code:FileLogTree.kt,code:GithubLogUploader.kt | A:分片上限、远端目录、15 分钟节奏 | S:改一处即可，本地与云端用同一份配置最稳
-FileLogTree.kt[LA9M]: F:把每行日志写进按天分片的 Markdown，头部写来源 APP | R:code:MarkdownExporter.kt | A:Timber.Tree 落盘与滚动清理 | S:借鉴 androidfilelogger 的分片与总量上限，日志体积可控最稳
-AppLog.kt[LA9S]: F:全 App 统一日志入口，另存最后页面名与安装包版本；event 一行写清事件名、结果码、网络、页面、版本与细节，导出 md 后能还原当时场景 | R:code:app/src/main/kotlin/com/anatomyforge/app/AnatomyForgeApp.kt,code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:v / d / i / w / e / event / lastPage / versionTag | S:Application 里装一次，logcat 与本地文件同步最稳
-TokenStore.kt[LA9M]: F:把令牌存进系统加密偏好 | R:code:app/src/main/res/xml/backup_rules.xml | A:read / save / clear / isDecided | S:加密偏好排除出备份，设备迁移后引导一次最稳
-GithubLogUploader.kt[LA9M]: F:把一份 Markdown 日志写进仓库，失败抛带 HTTP 码的 UploadFailure，错误正文先抹掉令牌与请求头 | R:code:MarkdownExporter.kt,code:LogUploadWorker.kt | A:upload / UploadFailure / sanitize | S:先取回 sha 再 PUT，重复上传同一天文件最稳
-MarkdownExporter.kt[LA7M]: F:把本地分片合成完整 md，头部写来源 APP 与设备信息 | R:code:FileLogTree.kt,code:LogUploadWorker.kt | A:days / dayMarkdown / fullMarkdown / deviceTag | S:导出与上传共用一份合成逻辑，两处内容一致最稳
-LogUploadWorker.kt[LA9S]: F:有网时把最近两天日志推到仓库，失败记 HTTP 码、重试次数、网络类型，401 与 403 判令牌失效，成功记字节数 | R:code:GithubLogUploader.kt,code:MarkdownExporter.kt | A:doWork / netType | S:网络波动留到下一轮重试，日志不丢最稳
-LogScheduler.kt[LA9S]: F:按 15 分钟节奏持续上传 | R:code:LogUploadWorker.kt | A:enable / disable | S:系统最小周期配联网约束，省电又稳定最稳
+FileLogTree.kt[LA9M]: F:本机按天落纯文本 .log，UTF-8 无 BOM、LF、只留 24 小时窗口，行首不带 logcat 包名前缀 | R:code:AppLog.kt,code:LogExporter.kt | A:Timber.Tree / activeFile / trim | S:滚动分片沿用 androidfilelogger 的思路，本地体积可控最稳
+AppLog.kt[LA9S]: F:全 App 统一入口，另存最后页面名、versionName 与 versionCode；event 只写枚举、数值、档位、域名与版本，用户录入内容一律不进日志 | R:code:app/src/main/kotlin/com/anatomyforge/app/AnatomyForgeApp.kt,code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt | A:install / event / v d i w e / lastPage / versionTag | S:Application 里装一次，logcat 与本机文件同步最稳
+VaultConfig.kt[VL9S]: F:诊断日志仓的编译期常量：app_id、包名、仓库地址、分支、体积配额、脱敏版本与设备盐全写死，路径首段不接受用户输入拼装 | R:code:VaultUploader.kt,code:VaultPrefs.kt | A:APP_ID / REPO_OWNER / APP_QUOTA_BYTES / DEVICE_SALT | S:改仓或改配额不用翻业务代码最稳
+VaultPrefs.kt[VL9S]: F:令牌用 AndroidKeystore 的 AES-256/GCM 加密后落私有偏好，IV 与密文同存；另记说明页、上传频率、配额缓存、未传完会话与同分钟序号 | R:code:VaultUploader.kt,code:app/src/main/res/xml/backup_rules.xml | A:saveToken / token / canUpload / pendingSession | S:不启用锁屏认证，换机解密失败就走重配最稳
+Sanitizer.kt[VL9S]: F:RULES 第 10 章五步流水线：裁剪、正则替换、业务红线、复验、算 sha256；命中黑名单即中止上传，不给静默绕过 | R:code:VaultUploader.kt | A:run / clip / sha12 / Outcome | S:替换不替空串，分片压缩一律在脱敏之后最稳
+VaultUploader.kt[VL9M]: F:只在用户亲手点上传时工作：读本机日志、脱敏、建会话目录、Contents API 逐文件 PUT，最后传 _session.json，成功后覆盖 manifest 与 quota 自己那一行、README 最近上传行 | R:code:VaultConfig.kt,code:Sanitizer.kt,code:LogExporter.kt | A:verify / upload / putFile / updateQuotaAndManifest / mapFailure | S:409 重取 sha 重试一次，失败按附录 B 固定中文模板提示最稳
+LogExporter.kt[VL9S]: F:把本机 24 小时窗口的 .log 合成一份纯文本，供主动上传与零令牌导出共用 | R:code:FileLogTree.kt,code:DiagnosticScreen.kt | A:files / fullLog | S:导出与上传共用同一份合成逻辑最稳
 
 === app/ ===
-build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.3 版本与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包，签名指向仓库里同一张证书，覆盖安装一直顺最稳
+build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.8 版本（versionCode 17）与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionCode / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包最稳
 
 === app/src/main/ ===
 AndroidManifest.xml[AG7S]: F:声明联网与网络状态权限、硬件加速、图标与唯一 Activity | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:ic_launcher / MainActivity | S:图标走 mipmap，加密偏好排除出备份最稳
@@ -132,14 +131,13 @@ strings.xml[AG5S]: F:放界面文案与教育说明 | R:code:docs/合规与许�
 themes.xml[AG3S]: F:定义基础主题 | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:Theme.AnatomyForge | S:界面交给 Compose，主题保持一层最稳
 
 === app/src/main/res/xml/ ===
-backup_rules.xml[AG5S]: F:排除加密偏好出系统备份 | R:code:logging/src/main/kotlin/com/anatomyforge/logging/TokenStore.kt | A:full-backup-content | S:与 data_extraction_rules 保持一致最稳
-data_extraction_rules.xml[AG5S]: F:排除加密偏好出设备迁移 | R:code:logging/src/main/kotlin/com/anatomyforge/logging/TokenStore.kt | A:cloud-backup / device-transfer | S:刷新设备后重新引导填一次最稳
+backup_rules.xml[AG5S]: F:整机备份排除加密令牌偏好、上传状态偏好与本机 logs 目录 | R:code:app/src/main/AndroidManifest.xml | A:full-backup-content / exclude sharedpref / exclude file | S:令牌与本机日志都不进备份最稳
+data_extraction_rules.xml[AG5S]: F:云备份与设备迁移都排除加密令牌偏好、上传状态偏好与本机 logs 目录 | R:code:app/src/main/AndroidManifest.xml | A:cloud-backup / device-transfer | S:两类迁移口径一致，换机后重新填一次令牌最稳
 
 === app/src/main/kotlin/com/anatomyforge/app/ ===
-AnatomyForgeApp.kt[AG7S]: F:启动装好日志并写入当前安装包版本，按官方 ActivityManager 回读上次进程退出原因，注册全局崩溃兜底并接上周期上传，崩溃记完最后页面就交还系统处理器 | R:code:logging/src/main/kotlin/com/anatomyforge/logging/AppLog.kt | A:@HiltAndroidApp / getHistoricalProcessExitReasons / setDefaultUncaughtExceptionHandler | S:填过令牌就在这里把节奏接上最稳
+AnatomyForgeApp.kt[AG7S]: F:启动装好本机日志并写入版本号，回读上次进程退出原因码，全局崩溃兜底记最后页面；不再起任何定时上传 | R:code:logging/src/main/kotlin/com/anatomyforge/logging/AppLog.kt | A:@HiltAndroidApp / getHistoricalProcessExitReasons / setDefaultUncaughtExceptionHandler | S:崩溃记完原样交还系统处理器最稳
 AnatomyForgeTheme.kt[AG9S]: F:按官方 lightColorScheme 一次配齐品牌语义色，深蓝主色、青次要、橙提示，功能界面只读 colorScheme | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt,code:tools/draw_review_screens.py | A:AnatomyColors / AnatomyForgeTheme | S:色值集中在主题里，绘图脚本跟着同一套色走最稳
-MainActivity.kt[AA9M]: F:品牌主题包住全站、六个页签都带文字、官方集中监听记页面轨迹并同步最后页面、类型安全路由、经络页、报告页、导出日志与首启引导；收藏页点剖面书签带着八字段串跳到 3D 剖面档 | R:code:feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/MeridianScreen.kt,code:FirstRunScreen.kt,code:ATTRIBUTION.md | A:HomeRoute / ViewerRoute(sectionBookmark) / addOnDestinationChangedListener | S:路由名单独取出来写日志，页面退出注销监听，一处覆盖全部页面最稳
-FirstRunScreen.kt[AA7M]: F:首启引导填令牌或跳过 | R:code:MainActivity.kt | A:onSave / onSkip | S:rememberSaveable 接住旋转屏幕，令牌留在加密存储最稳
+MainActivity.kt[AA9M]: F:品牌主题包住全站、六页签带文字、集中监听记页面轨迹、类型安全路由；导出诊断日志走 CreateDocument 出 .log，诊断上传页是独立三级路由 | R:code:feature/settings/src/main/kotlin/com/anatomyforge/feature/settings/DiagnosticScreen.kt,code:ATTRIBUTION.md | A:ViewerRoute(sectionBookmark) / DiagnosticRoute / addOnDestinationChangedListener | S:路由名单独取出来写日志，页面退出注销监听最稳
 
 === .github/workflows/ ===
 android-release.yml[GC9M]: F:云端编 APK，先跑发布闸口校验资产、署名与包体，再比对签名指纹、发 Release、同步历史页并归档编译记录，首行写 source=CI 与端上日志区分 | R:code:tools/check_release_gate.py,code:site/build_history.py,code:docs/history.html,code:signing/certificate.sha256 | A:tag 触发 / assembleDomesticDebug / check_release_gate / apksigner verify / action-gh-release | S:指纹跟仓库约定一致才发版，每个包都能直接覆盖装最稳
@@ -155,7 +153,7 @@ gradle-wrapper.properties[TG5S]: F:固定 Gradle 发行版本 | R:code:build.gra
 README.md[IG9M]: F:写清上游代码接适配层的做法 | R:code:CONTRIBUTING.md,code:docs/缝合清单.md | A:五步流程与许可头模板 | S:每条上游记下 commit，功能层只跟契约打交道最稳
 
 === feature/ ===
-build.gradle.kts[F*3S]: F:各功能模块的 Gradle 装配 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:Compose / Hilt / lifecycle / activity 依赖 | S:依赖收在版本目录，整仓解析一致最稳
+build.gradle.kts[F*3S]: F:各功能模块的 Gradle 装配，设置模块另接协程承接主动上传 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml | A:Compose / Hilt / lifecycle / activity / coroutines 依赖 | S:依赖收在版本目录，整仓解析一致最稳
 HomeScreen.kt[FA9M]: F:今天首页，统计卡、每日一结构、练习入口、最近条目与报告入口 | R:code:HomeViewModel.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:overview / recentViews / 七个跳转 | S:首页数字全部来自本机学习流水，打开就有内容最稳
 HomeViewModel.kt[FA7S]: F:今天页取统计、最近记录与每日一结构 | R:code:HomeScreen.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:overview / recentViews / todayStructure | S:每天按日序号换一个结构，失忆也能接着看最稳
 ReportScreen.kt[FA9M]: F:学习报告页，三十天热力格子、十二系统进度与累计数字，全零时给一句下一步 | R:code:ReportViewModel.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:HeatGrid / SystemRow / TotalCards | S:热力格子用官方 Canvas 自绘，进度条走 lambda 写法最稳
@@ -173,7 +171,8 @@ QuizScreen.kt[FA9M]: F:三种练习模式、系统挑选、答完立刻给一句
 QuizViewModel.kt[FA9M]: F:出题、判分、错题还原与再来一组 | R:code:QuizScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:QuizUiState / load / choose / next | S:错题按题号还原原题，重练时题目与原来一致最稳
 NotesScreen.kt[FA7M]: F:收藏与笔记列表，结构与穴位一起收，空态给一个去图谱的按钮；SEC: 前缀那行是剖面书签，显示结构名、切面、层位与留的话，点一下带着八字段串回到 3D 剖面档 | R:code:NotesViewModel.kt | A:BookmarkRow / SectionBookmarkRow / 空态提示 | S:列表直接读 Room Flow，收藏一改界面就跟着变最稳
 NotesViewModel.kt[FA5S]: F:收藏页取标题、英文名与取消收藏 | R:code:NotesScreen.kt | A:bookmarks / title / remove | S:标题按主键现查词表，词表更新后列表跟着变最稳
-SettingsScreen.kt[FA9M]: F:令牌、日志上传、导出、换机备份、从系统读的版本号、失败分级与崩溃日志说明、中文界面与 0.9.0 起同一证书的升级说明 | R:code:SettingsViewModel.kt,code:logging/src/main/kotlin/com/anatomyforge/logging/TokenStore.kt | A:CreateDocument / OpenDocument / 关于卡片 | S:备份 Uri 一律走 contentResolver 流，结果给一句人话最稳
+SettingsScreen.kt[FA9M]: F:换机备份、从系统读的版本号、导出诊断日志与「关于层见」里的诊断上传入口；不再填令牌、不再有自动上传开关 | R:code:SettingsViewModel.kt,code:DiagnosticScreen.kt | A:exportBackup / importBackup / onOpenDiagnostic | S:三级页入口默认不显眼、不做红点最稳
+DiagnosticScreen.kt[FA9M]: F:三级页「我的 → 关于层见 → 上传诊断日志」：独立说明页、隐私文案单列、令牌校验后加密落盘、上传与导出两个出口、未传完会话重试或丢弃 | R:code:VaultUploader.kt,code:VaultPrefs.kt,code:SettingsScreen.kt | A:DiagnosticScreen / doUpload / exportLauncher | S:不进首页、不做红点、不默认勾选，所有提示用固定模板最稳
 SettingsViewModel.kt[FA7S]: F:设置页承接备份导出文本与导入合并 | R:code:SettingsScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:exportText / importText | S:格式读不出来时回一个负数值，界面直接说人话最稳
 === app/src/main/assets/imaging/ ===
 SHA256SUMS.txt[SI8S]: F:登记 96 张抽层 PNG 的逐文件 SHA-256；同目录 manifest.json 给每层写源层号、部位、t、worldY 与文件名，并记来源、条款、署名与改编 | R:code:app/src/main/assets/imaging/manifest.json,code:tools/pack_imaging/fetch_vhp_ct.py,code:tools/check_imaging.py | A:96 行 哈希 文件名 / sliceCount / worldTop / worldBottom / slices[] | S:清单条目数等于 manifest 的 sliceCount，worldY 与 section.js 横断公式同一套最稳

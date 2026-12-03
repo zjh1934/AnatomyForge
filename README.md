@@ -32,7 +32,7 @@
 - **3D**：顶上五档等宽分段随点随换。**在线**接 human-atlas 演示站；**全量**把 2234 个可点结构、十五个系统层、搜索、隔离、爆炸滑杆装进安装包，界面已是中文，断网照样点；**穴位**把 CC0 人体、十四经连线与 124 个常用穴装在包里；**剖面**复用同一份几何，横矢冠三根切面切出实心断面；**影像**装了 NLM 公开教学 CT 的 96 层横断面，窗位、切层与十字线都在页内，点「对照 3D」就把剖面切到同一高度。一进来先落在装包里的全量，在线站连不上自动切回来。
 - **练习**：随堂十题、按系统练、错题重练三种模式。判分看解析，答错进错题本，答对自动移出，重练按题号还原原题。
 - **收藏**：详情页点星星收藏，笔记和收藏一起存本机。
-- **我的**：换机备份的导出与恢复、令牌、日志上传、导出完整日志、版本与署名。
+- **我的**：换机备份的导出与恢复、导出诊断日志、三级页主动上传入口、版本与署名。
 
 从「今天」点进**学习报告**：最近 30 天热力格子、十二系统各看了几个的进度条、累计看过的条目与答过的题、连续学习天数。从「我的」做**换机备份**：收藏、笔记、错题、学习记录打成一个 JSON，新手机选文件就恢复，按主键合并、流水去重。顶层还有中英混搜，解剖结构与穴位一起搜。启动直接进今天页，六个页签随点随用。内容用于医学教育，不构成诊疗建议。
 
@@ -96,12 +96,13 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 
 ## 日志
 
-- 运行事件落到按天分片的本地 Markdown，「我的」里一键导出完整日志。
+- 运行事件落到按天分片的本机纯文本 `.log`，只留最近 24 小时；「我的」里一键导出诊断日志。
 - 每次进入页面按官方 `NavController` 的集中监听记一行路由名，日志里能还原「今天 → 图谱 → 详情」这样的路径；只写路由名，不写搜索词与结构编号。
-- 上传失败按 HTTP 码分级：记下 `code`、WorkManager 重试次数、网络类型（`WIFI` / `移动网络`），401 与 403 直接判令牌失效并提示去「我的」换一个；成功记字节数。错误正文先抹掉 `ghp_` 开头的令牌与请求头再落盘。
-- 全局未捕获异常先记一行「崩溃 · 最后页面＝某某」，再原样交还系统处理器；最后页面由导航监听同步更新。
-- 首次打开可填 GitHub 令牌，之后每 15 分钟自动把当天日志经 GitHub Contents API 送到仓库 `logs/app/` 目录。跳过也照常记本地日志；令牌存在系统加密存储里，日志正文只记运行事件与设备信息。
-- 端上日志头部写「来源：APP · 层见客户端」，云端构建记录首行写 `source=CI`，两者分处 `logs/app/` 与 `logs/build/`；构建记录成功留 80 行，失败留 300 行。
+- 事件行只记枚举、数值、档位、域名与版本；收藏笔记、搜索词、说名字定位的输入、断面书签留言和用户目录路径一律不进日志。
+- 全局未捕获异常先记一行「崩溃 · 最后页面＝某某」，再原样交还系统处理器；开机回读上次进程退出原因码。
+- 只有用户在三级页「我的 → 关于层见 → 上传诊断日志」亲手点上传，脱敏后的日志才经 GitHub Contents API 写进本人私有仓 `diagnostic-vault` 的 `anatomyforge/` 目录。
+- 一次上传一个会话目录：主日志与设备信息先传，`_session.json` 最后传并以其成功为准；成功后才覆盖 manifest、配额里自己那一行与 README 的最近上传行。失败按固定中文模板提示，日志与队列都留在手机上。
+- 令牌是只勾这一个私有仓的 fine-grained PAT，校验通过后用系统 Keystore 的 AES/GCM 加密落盘；备份规则排除令牌偏好与本机日志。零令牌时把 `.log` 导出到本机，由机主在电脑上自行上传。
 - 3D 页额外记网页控制台、HTTP 错误、资源出错与渲染探针结果，真机上看不到模型时翻日志就能定位。
 
 相关代码在 `logging/`，界面在 `feature/settings/`。
@@ -115,7 +116,7 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 | 六个页签与页面跳转 | Android Developers 的 NavigationBar + Scaffold、Navigation Compose 2.8 类型安全路由，`NavigationBarItem` 官方默认让六项都带文字标签 |
 | 页面轨迹日志 | Android Developers `NavController` 的 `addOnDestinationChangedListener` 集中监听与 `removeOnDestinationChangedListener` 注销，配 `DisposableEffect` |
 | 品牌主题 | Android Developers `MaterialTheme` + `lightColorScheme` 语义色写法，功能界面只读 `MaterialTheme.colorScheme` |
-| 崩溃与上传分级 | `Thread.setDefaultUncaughtExceptionHandler` 先留原处理器再交还，WorkManager `WorkerParameters.getRunAttemptCount`，`PackageInfo.versionName` 读版本 |
+| 崩溃兜底与版本 | `Thread.setDefaultUncaughtExceptionHandler` 先留原处理器再交还，`PackageInfo.versionName` 读版本，开机回读 `ActivityManager` 退出原因 |
 | 界面评审图 | `tools/draw_review_screens.py` 用 PIL 按源码画带壳示意图，改了界面就重画 |
 | 3D 页三段式布局 | Complete Anatomy 官方中文教程与 Elsevier 演讲模式更新说明、Visible Body 官方帮助中心底部菜单栏、3DICOM 切片器知识库；研究员报告按 A/B/C/D 标了可核实等级 |
 | 三轴剖面与实心封盖 | Three.js 官方 `webgl_clipping_stencil`（模板缓冲）与 `webgl_clipping`（`Plane` + `localClippingEnabled`），几何复用 human-atlas 的分片字节布局，功能口径参考 3DBody 公开断层资料 |
@@ -131,7 +132,7 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 | 离线人体与穴位 | Three.js 官方 `GLTFLoader` / `OrbitControls` / `TubeGeometry` / `Raycaster`，Mesh2Motion 的 CC0 人体网格，`acupoints3D` 的 361 穴坐标、姿态烘焙与贴面算法 |
 | 三种练习 | compose-quiz 的章节 / 收藏 / 每日练习三分法，AnkiDroid 的筛选牌组思路 |
 | 本机数据 | Room 官方 `@Entity` / `@Dao` / `@Insert` / `@Upsert` / `Flow` 与 `Migration(1,2)`，Hilt `@Provides` / `@Binds` |
-| 日志分片与上传 | `SmartMoveSystems/androidfilelogger`、GitHub Contents API 的 PUT 写法、`WorkManager`、`androidx.security` |
+| 诊断日志 | `SmartMoveSystems/androidfilelogger` 的滚动分片、GitHub 官方 Contents API 的 PUT 写法、AndroidKeystore AES/GCM、五步脱敏流水线 |
 | 云端打包 | `setup-java`、`setup-gradle`、`softprops/action-gh-release` |
 
 分层：`domain` 放纯 Kotlin 契约，`data` 放两份只读词表、Room 与备份格式，`render` 放 WebView 四档来源与 Filament 渲染边界，`logging` 管日志，六个 `feature` 放已经能用的页面，`app` 装配导航。解剖结构与穴位共用一张 Structure 表和同一个仓库，收藏、笔记、学习流水零改动就一起覆盖。渲染统一走 `SceneContract`。全部第三方资产登记在 [ATTRIBUTION.md](ATTRIBUTION.md)。

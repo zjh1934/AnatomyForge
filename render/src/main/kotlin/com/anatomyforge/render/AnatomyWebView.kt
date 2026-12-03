@@ -75,7 +75,7 @@ private class WebDiagnostics(
 ) {
     @JavascriptInterface
     fun report(kind: String, message: String) {
-        val line = "网页 · ${modeLabel()} · $kind · ${message.take(240)}"
+        val line = "网页 · ${modeLabel()} · $kind"
         when (kind) {
             "webgl-error", "error", "asset-error" -> AppLog.e(null, line)
             "warn" -> AppLog.w(line)
@@ -85,13 +85,13 @@ private class WebDiagnostics(
         if (kind == "section-bookmark" || kind == "ai-locate" ||
             kind == "ai-miss" || kind == "bookmark-restored"
         ) {
-            AppLog.event(kind, "OK", netLabel(), modeLabel(), message.take(120))
+            AppLog.event(kind, "OK", netLabel(), modeLabel())
             onSectionEvent(kind, message)
         }
     }
 }
 
-/** 一条日志里带上版本、网络、页面与结果，导出 md 后能直接还原当时在哪一档。 */
+/** 网络只记枚举，日志里不出现完整 URL 与 query。 */
 private fun netLabel(context: android.content.Context): String {
     val manager = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
             as android.net.ConnectivityManager
@@ -103,6 +103,11 @@ private fun netLabel(context: android.content.Context): String {
         else -> "other"
     }
 }
+
+/** 只取域名：RULES 第 8 章允许域名，禁止完整 query 与内网地址。 */
+private fun hostOf(url: String?): String = runCatching {
+    android.net.Uri.parse(url.orEmpty()).host.orEmpty().take(60)
+}.getOrDefault("")
 
 /**
  * 页面装载完成后隔几秒回看一次画布：模型真起来没有、WebGL 能不能用、宽高多少。
@@ -246,15 +251,15 @@ fun AnatomyWebView(
             ViewMode.SECTION -> SECTION_URL
             ViewMode.IMAGING -> IMAGING_URL
         }
-        AppLog.i("打开 3D 页面 · ${mode.label} · $url")
-        AppLog.event("mode-open", "OK", net, mode.label, url.take(120))
+        AppLog.i("打开 3D 页面 · ${mode.label} · host=${hostOf(url)}")
+        AppLog.event("mode-open", "OK", net, mode.label, "host=${hostOf(url)}")
         view.loadUrl(url)
     }
 
     fun fallBack(reason: String) {
         if (currentMode != ViewMode.ONLINE || fallbackFired) return
         fallbackFired = true
-        AppLog.w("在线图谱 $reason，自动切到离线全量")
+        AppLog.w("在线档自动使用本机全量")
         onFallbackToOffline()
     }
 
@@ -304,8 +309,8 @@ fun AnatomyWebView(
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
-                            AppLog.i("网页装载完成 · ${currentMode.label} · ${url?.take(120).orEmpty()}")
-                            AppLog.event("page-loaded", "OK", net, currentMode.label, url?.take(120).orEmpty())
+                            AppLog.i("网页装载完成 · ${currentMode.label} · host=${hostOf(url)}")
+                            AppLog.event("page-loaded", "OK", net, currentMode.label, "host=${hostOf(url)}")
                             view?.evaluateJavascript(RENDER_PROBE, null)
                             if (currentMode == ViewMode.OFFLINE_FULL) {
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
@@ -316,8 +321,7 @@ fun AnatomyWebView(
                             view: WebView?, request: WebResourceRequest?,
                             error: android.webkit.WebResourceError?,
                         ) {
-                            val desc = error?.description?.toString().orEmpty()
-                            AppLog.e(null, "网页资源出错 · ${currentMode.label} · ${request?.url?.toString()?.take(120).orEmpty()} · $desc")
+                                                AppLog.e(null, "网页资源出错 · ${currentMode.label} · host=${hostOf(request?.url?.toString())} · main=${request?.isForMainFrame == true}")
                             if (request?.isForMainFrame == true) {
                                 if (currentMode == ViewMode.ONLINE) fallBack(desc)
                                 else onProblem("本机页面没读出来")
@@ -330,7 +334,7 @@ fun AnatomyWebView(
                         ) {
                             val code = errorResponse?.statusCode ?: 0
                             if (code < 400) return
-                            AppLog.e(null, "网页 HTTP $code · ${currentMode.label} · ${request?.url?.toString()?.take(120).orEmpty()}")
+                            AppLog.e(null, "网页 HTTP $code · ${currentMode.label} · host=${hostOf(request?.url?.toString())}")
                             if (request?.isForMainFrame == true) {
                                 if (currentMode == ViewMode.ONLINE) fallBack("HTTP $code")
                                 else onProblem("本机页面没读出来")
@@ -353,7 +357,7 @@ fun AnatomyWebView(
 
                         override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                             val text = message.message()
-                            val line = "${message.sourceId()}:${message.lineNumber()} · ${text.take(240)}"
+                            val line = "level=${message.messageLevel()} host=${hostOf(message.sourceId())} line=${message.lineNumber()} len=${text.length}"
                             when (message.messageLevel()) {
                                 ConsoleMessage.MessageLevel.ERROR -> {
                                     AppLog.e(null, "网页控制台 · ${currentMode.label} · $line")
@@ -365,7 +369,7 @@ fun AnatomyWebView(
                                         if (currentMode == ViewMode.OFFLINE_FULL) {
                                             AppLog.event(
                                                 "atlas-fetch", "FETCH_FAILED", net,
-                                                currentMode.label, text.take(120),
+                                                currentMode.label, "len=${text.length}",
                                             )
                                             AppLog.w("全量分片读取受阻，自动切到离线穴位")
                                             acuCallback.value()

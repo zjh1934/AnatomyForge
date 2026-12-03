@@ -153,7 +153,7 @@
 - Android Developers `MaterialTheme` / `lightColorScheme`：品牌语义色一次配齐，功能界面只读 `MaterialTheme.colorScheme`
 - Android Developers `PackageInfo.versionName`：关于卡片从系统读版本号
 - `Thread.setDefaultUncaughtExceptionHandler` 的成熟写法：先保留系统原处理器，记完崩溃原样交还
-- Android Developers `WorkerParameters.getRunAttemptCount`：上传失败日志带重试次数，配合 HTTP 码区分令牌失效与网络波动
+- Android Developers `KeyGenParameterSpec` / `Cipher` 与 GitHub 官方「创建或更新文件内容」端点：令牌用系统 Keystore 的 AES/GCM 加密落盘，会话文件经 Contents API 逐个写进私有仓
 - Android Developers「在 Compose 中封装 WebView」：Compose `AndroidView` 里 WebView 显式给 `MATCH_PARENT` 布局尺寸，避免部分机型量出 0 高
 - Android Developers「拦截 JavaScript 控制台消息」：`WebChromeClient.onConsoleMessage` 把网页控制台消息转进运行日志
 - Android Developers `WebViewAssetLoader` / `AssetsPathHandler`：本机资产按同源 HTTPS 站点分发，几何分片在构建期已解成裸 `.bin`，运行时只做静态分发

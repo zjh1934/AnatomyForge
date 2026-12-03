@@ -849,6 +849,31 @@ def notes_with_section(outdir):
     return save(img, outdir, "07_收藏_剖面书签.png")
 
 
+def diagnostic_screen(outdir):
+    img, d = phone("⑧ 我的 · 上传诊断日志（三级页）", "按规矩绘制")
+    topbar(d, "上传诊断日志", back=True)
+    y = CONTENT_Y + 18
+    card(d, CX0, y, 358, 96, SECONDARY_CONTAINER, OUTLINE)
+    text(d, CX0 + 14, y + 10, "诊断日志上传（可选功能）", 14, INK, bold=True)
+    wrap(d, CX0 + 14, y + 34,
+         "脱敏后的运行日志经 HTTPS 传到 GitHub（境外）私有仓；30 天删除，72 小时内应要求即删。拒绝不影响任何功能。",
+         11, 330, MUTED, line_h=15, max_lines=3)
+    y += 108
+    field(d, CX0, y, 358, "GitHub 令牌（anatomyforge-logdrop）", "••••••••••••••••")
+    y += 70
+    field(d, CX0, y, 358, "给这次上传留一句话（可选，120 字内）", "这一层看清楚了", h=72)
+    y += 84
+    button(d, CX0, y, 358, 44, "上传诊断日志")
+    y += 54
+    button(d, CX0, y, 358, 42, "导出 .log 到本机", filled=False)
+    y += 54
+    wrap(d, CX0, y,
+         "本机日志照常按天记录，只在你亲手点上传时才离开手机。入口在「我的 → 关于层见」，不进首页、不做红点。",
+         11, 358, MUTED, line_h=16, max_lines=2)
+    navbar(d, 5)
+    return save(img, outdir, "08_我的_上传诊断日志.png")
+
+
 def quiz(outdir):
     img, d = phone("⑥ 练习 · QuizScreen", "按源码绘制")
     topbar(d, "随堂练习")
@@ -1095,7 +1120,7 @@ def main():
         ai_locate_screen(outdir),
         section_bookmark_screen(outdir),
         quiz(outdir), quiz_answered(outdir), notes(outdir),
-        notes_with_section(outdir), settings(outdir),
+        notes_with_section(outdir), settings(outdir), diagnostic_screen(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),
     ]
     sheet = contact_sheet(paths, outdir)

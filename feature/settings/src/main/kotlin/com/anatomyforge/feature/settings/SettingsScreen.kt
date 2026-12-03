@@ -16,10 +16,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,12 +28,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.anatomyforge.logging.AppLog
-import com.anatomyforge.logging.LogScheduler
-import com.anatomyforge.logging.TokenStore
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,14 +41,11 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     onExportLog: () -> Unit,
+    onOpenDiagnostic: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val store = remember { TokenStore(context.applicationContext) }
-    var enabled by rememberSaveable { mutableStateOf(store.isEnabled()) }
-    var token by rememberSaveable { mutableStateOf(store.read().orEmpty()) }
-    var message by rememberSaveable { mutableStateOf("") }
     var backupMessage by rememberSaveable { mutableStateOf("") }
     // 官方 PackageInfo.versionName：版本跟安装包走，界面不再手抄一个数字。
     val versionLine = remember {
@@ -116,61 +108,29 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("日志自动上传", style = MaterialTheme.typography.titleMedium)
+            Text("诊断日志", style = MaterialTheme.typography.titleMedium)
             Text(
-                if (enabled) "已开启：每 15 分钟把当天日志送进仓库 logs/app/，页面轨迹、上传失败原因与崩溃都记下来"
-                else "本机照常记日志，填令牌后开始自动上传",
+                "本机日志照常按天记录。只有你在三级页亲手点「上传诊断日志」，" +
+                    "脱敏后的日志才会进你自己的私有仓；不自动上传，拒绝不影响任何功能。",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            OutlinedTextField(
-                value = token,
-                onValueChange = { token = it },
-                label = { Text("GitHub 令牌") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = {
-                    if (token.isBlank()) {
-                        store.clear()
-                        LogScheduler.disable(context.applicationContext)
-                        enabled = false
-                        message = "自动上传已关闭，日志继续记在本机"
-                    } else {
-                        store.save(token)
-                        LogScheduler.enable(context.applicationContext)
-                        enabled = true
-                        message = "已开启，下一轮开始上传"
-                    }
-                    AppLog.i(message)
-                },
-                Modifier.fillMaxWidth(),
-            ) { Text(if (token.isBlank()) "关闭上传" else "保存并开启上传") }
-
-            if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall)
-
             OutlinedButton(onClick = onExportLog, Modifier.fillMaxWidth()) {
-                Text("导出完整日志（Markdown）")
+                Text("导出诊断日志（.log）")
             }
-            TextButton(onClick = {
-                store.clear()
-                LogScheduler.disable(context.applicationContext)
-                token = ""
-                enabled = false
-                message = "已清除本机令牌"
-            }) { Text("清除已保存的令牌") }
 
             Spacer(Modifier.height(8.dp))
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("关于层见", style = MaterialTheme.typography.titleSmall)
                     Text(versionLine, style = MaterialTheme.typography.bodySmall)
-                    Text("96 个结构、124 个常用穴、十二系统、三档 3D、练习、笔记、学习报告与换机备份", style = MaterialTheme.typography.bodySmall)
-                    Text("离线全量把 2234 个结构、十五系统、搜索与爆炸图装进安装包，界面已翻成中文；离线穴位把十四经连线与 124 穴贴在人体表面", style = MaterialTheme.typography.bodySmall)
+                    Text("96 个结构、124 个常用穴、十二系统、五档 3D、练习、笔记、学习报告与换机备份", style = MaterialTheme.typography.bodySmall)
+                    Text("离线全量把 2234 个结构、十五系统、搜索与爆炸图装进安装包；离线穴位把十四经连线与 124 穴贴在人体表面", style = MaterialTheme.typography.bodySmall)
                     Text("全量几何 BodyParts3D 4.0 © DBCLS，CC BY 4.0；查看器 human-atlas MIT；人体网格 CC0，穴位数据来自 acupoints3D", style = MaterialTheme.typography.bodySmall)
                     Text("0.9.0 起同一张证书，新版直接覆盖装；0.8.0 升级先卸一次，导出备份再恢复。完整署名随包放在 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
                     Text("本产品用于医学教育，不构成诊疗建议", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = onOpenDiagnostic, Modifier.fillMaxWidth()) {
+                        Text("上传诊断日志")
+                    }
                 }
             }
         }
