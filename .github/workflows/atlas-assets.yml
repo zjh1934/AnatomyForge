@@ -1,0 +1,40 @@
+name: 刷新离线全量解剖资产
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-atlas-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出本仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.14.0'
+
+      - name: 取上游全量查看器源码
+        run: git clone --depth 1 https://github.com/ashemag/human-atlas.git "$RUNNER_TEMP/human-atlas"
+
+      - name: 装依赖并构建静态站
+        working-directory: ${{ runner.temp }}/human-atlas
+        run: |
+          npm ci
+          npm run build
+
+      - name: 把 gzip 几何分片铺进本机 assets
+        run: python3 tools/install_atlas_assets.py "$RUNNER_TEMP/human-atlas/dist" app/src/main/assets
+
+      - name: 把资产写回仓库
+        run: |
+          git config user.name "anatomyforge-assets"
+          git config user.email "assets@anatomyforge.local"
+          git add -A app/src/main/assets
+          git diff --cached --quiet && exit 0
+          git commit -m "assets: 刷新离线全量解剖网格"
+          git push

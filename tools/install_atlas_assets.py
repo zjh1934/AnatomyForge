@@ -1,0 +1,43 @@
+"""把 human-atlas 构建出的静态站铺进 Android assets 根目录。
+
+上游按站点根路径发布：页面在 /index.html，脚本样式在 /assets/，
+索引与 gzip 几何分片在 /models/。Android 侧用 WebViewAssetLoader 把
+整个 assets 目录映射成同一个 HTTPS 站点，三处路径原样对齐，源码一行不动。
+未压缩的 .bin 由 .bin.gz 在页面里解压还原，安装包只带小的那一份。
+"""
+
+import shutil
+import sys
+from pathlib import Path
+
+
+def install(dist: Path, assets: Path) -> None:
+    shutil.copy2(dist / "index.html", assets / "index.html")
+
+    favicon = dist / "favicon.svg"
+    if favicon.exists():
+        shutil.copy2(favicon, assets / favicon.name)
+
+    scripts = assets / "assets"
+    if scripts.exists():
+        shutil.rmtree(scripts)
+    shutil.copytree(dist / "assets", scripts)
+
+    models = assets / "models"
+    if models.exists():
+        shutil.rmtree(models)
+    models.mkdir(parents=True)
+    shutil.copy2(dist / "models" / "atlas.json", models / "atlas.json")
+    shards = sorted((dist / "models").glob("*.bin.gz"))
+    for shard in shards:
+        shutil.copy2(shard, models / shard.name)
+
+    sizes = {p.name: p.stat().st_size for p in models.iterdir()}
+    print(f"页面 {assets / 'index.html'}")
+    print(f"脚本样式 {sum(p.stat().st_size for p in scripts.iterdir()) // 1024} KB")
+    print(f"几何分片 {len(shards)} 个，合计 {sum(sizes.values()) // 1024} KB")
+    print(f"atlas.json {sizes['atlas.json'] // 1024} KB")
+
+
+if __name__ == "__main__":
+    install(Path(sys.argv[1]), Path(sys.argv[2]))
