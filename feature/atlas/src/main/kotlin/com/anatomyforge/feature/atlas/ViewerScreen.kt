@@ -50,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.anatomyforge.logging.AppLog
 import com.anatomyforge.render.AnatomyWebView
 import com.anatomyforge.render.ViewMode
 import kotlinx.coroutines.launch
@@ -246,8 +245,6 @@ fun ViewerScreen(sectionBookmark: String = "") {
                         if (kind == "section-bookmark") {
                             bookmarkDraft = payload
                             bookmarkWords = ""
-                        } else {
-                            AppLog.i("剖面事件 · $kind · ${payload.take(120)}")
                         }
                     },
                 )
@@ -527,7 +524,6 @@ fun ViewerScreen(sectionBookmark: String = "") {
                             aiOpen = false
                             modeName = ViewMode.SECTION.name
                             pendingAiQuery = q
-                            AppLog.event("ai-locate", "OK", "local", "剖面", q.take(60))
                         },
                     )
                 }
@@ -546,7 +542,6 @@ fun ViewerScreen(sectionBookmark: String = "") {
                             }
                             bookmarkDraft = ""
                             notice = "这一层连同一句话存进收藏了"
-                            AppLog.event("section-bookmark", "OK", "local", "剖面", line.take(100))
                         },
                     )
                 }
