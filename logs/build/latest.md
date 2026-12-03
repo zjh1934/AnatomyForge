@@ -1,87 +1,45 @@
-# 云端构建记录 · source=CI · run=47081852748 · ref=v0.9.4 · result=failure
+# 云端构建记录 · source=CI · run=47083206082 · ref=v0.9.4 · result=failure
+
+## 编译错误摘录
 
 ```
-> Task :feature:notes:compileDebugJavaWithJavac
-> Task :feature:notes:transformDebugClassesWithAsm
-> Task :feature:notes:bundleLibCompileToJarDebug
-> Task :feature:specialty:compileDebugKotlin NO-SOURCE
-> Task :feature:specialty:compileDebugJavaWithJavac NO-SOURCE
-> Task :feature:specialty:bundleLibCompileToJarDebug
-> Task :app:javaPreCompileDomesticDebug FROM-CACHE
-> Task :app:mergeDomesticDebugShaders
-> Task :app:compileDomesticDebugShaders NO-SOURCE
-> Task :app:generateDomesticDebugAssets UP-TO-DATE
-> Task :feature:quiz:compileDebugKotlin
-> Task :feature:search:compileDebugKotlin
-> Task :feature:search:compileDebugJavaWithJavac
-> Task :feature:quiz:compileDebugJavaWithJavac
-> Task :app:mergeDomesticDebugAssets
-> Task :feature:search:transformDebugClassesWithAsm
-> Task :feature:settings:compileDebugKotlin
-> Task :feature:quiz:transformDebugClassesWithAsm
-> Task :feature:search:bundleLibCompileToJarDebug
-> Task :feature:quiz:bundleLibCompileToJarDebug
-> Task :data:bundleLibRuntimeToJarDebug
-> Task :feature:home:bundleLibRuntimeToJarDebug
-> Task :feature:settings:compileDebugJavaWithJavac
-> Task :feature:layer:bundleLibRuntimeToJarDebug
-> Task :feature:section:bundleLibRuntimeToJarDebug
-> Task :feature:search:bundleLibRuntimeToJarDebug
-> Task :feature:detail:bundleLibRuntimeToJarDebug
-> Task :feature:quiz:bundleLibRuntimeToJarDebug
-> Task :feature:animation:bundleLibRuntimeToJarDebug
-> Task :feature:meridian:bundleLibRuntimeToJarDebug
-> Task :feature:imaging:bundleLibRuntimeToJarDebug
-> Task :feature:rehab:bundleLibRuntimeToJarDebug
-> Task :feature:specialty:bundleLibRuntimeToJarDebug
-> Task :feature:ai:bundleLibRuntimeToJarDebug
-> Task :feature:notes:bundleLibRuntimeToJarDebug
-> Task :feature:media:bundleLibRuntimeToJarDebug
-> Task :domain:processDebugJavaRes
-> Task :data:processDebugJavaRes
-> Task :logging:processDebugJavaRes
-> Task :render:processDebugJavaRes
-> Task :feature:ai:processDebugJavaRes NO-SOURCE
-> Task :feature:animation:processDebugJavaRes NO-SOURCE
-> Task :feature:detail:processDebugJavaRes
-> Task :feature:home:processDebugJavaRes
-> Task :feature:imaging:processDebugJavaRes NO-SOURCE
-> Task :feature:layer:processDebugJavaRes NO-SOURCE
-> Task :feature:media:processDebugJavaRes NO-SOURCE
-> Task :feature:meridian:processDebugJavaRes NO-SOURCE
-> Task :feature:notes:processDebugJavaRes
-> Task :feature:rehab:processDebugJavaRes NO-SOURCE
-> Task :feature:quiz:processDebugJavaRes
-> Task :feature:section:processDebugJavaRes NO-SOURCE
-> Task :feature:specialty:processDebugJavaRes NO-SOURCE
-> Task :feature:search:processDebugJavaRes
-> Task :data:bundleLibRuntimeToDirDebug
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+w: file:///home/runner/work/AnatomyForge/AnatomyForge/render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt:245:25 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/detail/src/main/kotlin/com/anatomyforge/feature/detail/DetailScreen.kt:62:44 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/home/src/main/kotlin/com/anatomyforge/feature/home/ReportScreen.kt:55:44 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt:357:14 Unresolved reference 'align'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt:393:29 Unresolved reference 'weight'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt:406:14 Unresolved reference 'align'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt:434:14 Unresolved reference 'align'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt:458:14 Unresolved reference 'align'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt:492:14 Unresolved reference 'align'.
+e: file:///home/runner/work/AnatomyForge/AnatomyForge/feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt:522:14 Unresolved reference 'align'.
+```
+
+```
 > Task :feature:settings:processDebugJavaRes
-> Task :feature:settings:transformDebugClassesWithAsm
-> Task :feature:settings:bundleLibCompileToJarDebug
-> Task :feature:settings:bundleLibRuntimeToJarDebug
-> Task :app:desugarDomesticDebugFileDependencies
 > Task :render:bundleLibRuntimeToDirDebug
 > Task :app:checkDomesticDebugDuplicateClasses
+> Task :app:desugarDomesticDebugFileDependencies
+> Task :data:bundleLibRuntimeToDirDebug
 > Task :app:compressDomesticDebugAssets
-> Task :feature:section:bundleLibRuntimeToDirDebug
-> Task :feature:search:bundleLibRuntimeToDirDebug
-> Task :app:mergeExtDexDomesticDebug
-> Task :feature:home:bundleLibRuntimeToDirDebug
-> Task :feature:detail:bundleLibRuntimeToDirDebug
 > Task :feature:layer:bundleLibRuntimeToDirDebug
+> Task :feature:home:bundleLibRuntimeToDirDebug
+> Task :feature:search:bundleLibRuntimeToDirDebug
+> Task :feature:section:bundleLibRuntimeToDirDebug
 > Task :feature:quiz:bundleLibRuntimeToDirDebug
+> Task :feature:detail:bundleLibRuntimeToDirDebug
 > Task :feature:animation:bundleLibRuntimeToDirDebug
 > Task :feature:meridian:bundleLibRuntimeToDirDebug
-> Task :feature:rehab:bundleLibRuntimeToDirDebug
 > Task :feature:imaging:bundleLibRuntimeToDirDebug
+> Task :feature:rehab:bundleLibRuntimeToDirDebug
 > Task :feature:specialty:bundleLibRuntimeToDirDebug
-> Task :feature:notes:bundleLibRuntimeToDirDebug
-> Task :feature:media:bundleLibRuntimeToDirDebug
 > Task :feature:ai:bundleLibRuntimeToDirDebug
+> Task :feature:media:bundleLibRuntimeToDirDebug
+> Task :feature:notes:bundleLibRuntimeToDirDebug
 > Task :feature:settings:bundleLibRuntimeToDirDebug
 > Task :domain:bundleLibRuntimeToDirDebug
-> Task :logging:bundleLibRuntimeToDirDebug
+> Task :app:mergeExtDexDomesticDebug
 > Task :app:mergeDomesticDebugJniLibFolders
 > Task :app:validateSigningDomesticDebug
 > Task :app:writeDomesticDebugAppMetadata
@@ -90,7 +48,7 @@
 
 > Task :app:stripDomesticDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libfilament-jni.so, libgltfio-jni.so.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796292101614.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796292585125.json
 
 FAILURE: Build failed with an exception.
 
@@ -135,6 +93,35 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':feature
 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:138)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:123)
+	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
+	at org.gradle.execution.DryRunBuildExecutionAction.execute(DryRunBuildExecutionAction.java:51)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$10(DefaultBuildLifecycleController.java:313)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:266)
+	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$8(StateTransitionController.java:177)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:44)
+	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:177)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:304)
+	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
+	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:181)
+	at org.gradle.composite.internal.DefaultBuildController.access$000(DefaultBuildController.java:50)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
@@ -264,6 +251,35 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:138)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:123)
+	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
+	at org.gradle.execution.DryRunBuildExecutionAction.execute(DryRunBuildExecutionAction.java:51)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$10(DefaultBuildLifecycleController.java:313)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:266)
+	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$8(StateTransitionController.java:177)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:44)
+	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:177)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:304)
+	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
+	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:181)
+	at org.gradle.composite.internal.DefaultBuildController.access$000(DefaultBuildController.java:50)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilation error. See log for more details
@@ -299,6 +315,6 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	... 2 more
 
 
-BUILD FAILED in 2m 39s
-406 actionable tasks: 298 executed, 108 from cache
+BUILD FAILED in 2m 32s
+406 actionable tasks: 297 executed, 109 from cache
 ```
