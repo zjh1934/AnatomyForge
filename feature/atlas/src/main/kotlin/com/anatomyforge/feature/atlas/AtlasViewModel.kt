@@ -15,6 +15,9 @@ class AtlasViewModel @Inject constructor(
     fun structuresOf(system: String) = repository.listBySystem(system)
     fun meridianCount(): Int = repository.listBySystem(MERIDIAN).size
 
+    /** 剖面书签跟收藏共用一张表，换机备份和导出日志都自动带着走。 */
+    suspend fun saveSectionBookmark(fma: String, note: String) = repository.saveNote(fma, note)
+
     private companion object {
         const val MERIDIAN = "经络穴位"
     }

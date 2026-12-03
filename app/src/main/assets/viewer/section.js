@@ -97,11 +97,67 @@
   var geometry = null;
   var ranges = [];
   var zhMap = {};
+  var conceptNames = {};
+  var conceptList = [];
+  var partById = {};
+  var lastLabel = '';
   var parts = [];
   var home = { x: 0, y: 0.9, z: 3.2 };
   var ready = false;
   var dirty = true;
   var boxHelper = null;
+  // 三根切面各自的百分比、最近点中的结构、最近一次定位命中的结构。
+  var sliceT = { y: 0, x: 0, z: 0 };
+  var lastPart = null;
+
+  // 中文名与口语叫法归一到 BodyParts3D 自带的 FMA 概念英文名。
+  // 中文原词留作卡片标题，英文术语只用来检索，不拿编号去硬套会错位的中文词表。
+  var ALIASES = {
+    '颅骨': 'skull', '下颌骨': 'mandible', '下巴': 'mandible', '脊柱': 'vertebral column',
+    '肱骨': 'humerus', '桡骨': 'radius', '股骨': 'femur', '三角肌': 'deltoid',
+    '股四头肌': 'quadriceps', '口腔': 'oral cavity', '食管': 'esophagus', '胃': 'stomach',
+    '肝': 'liver', '胆囊': 'gallbladder', '胰腺': 'pancreas', '小肠': 'small intestine',
+    '大肠': 'large intestine', '鼻腔': 'nasal cavity', '咽': 'pharynx', '喉': 'larynx',
+    '气管': 'trachea', '支气管': 'bronchus', '肺': 'lung', '肺泡': 'alveolus',
+    '胸膜': 'pleura', '心脏': 'heart', '左心室': 'left ventricle', '主动脉': 'aorta',
+    '冠状动脉': 'coronary artery', '上腔静脉': 'superior vena cava', '颈动脉': 'carotid',
+    '脾': 'spleen', '肾': 'kidney', '输尿管': 'ureter', '膀胱': 'urinary bladder',
+    '尿道': 'urethra', '肾上腺': 'adrenal gland', '大脑': 'brain', '小脑': 'cerebellum',
+    '脑干': 'brainstem', '脊髓': 'spinal cord', '坐骨神经': 'sciatic nerve',
+    '迷走神经': 'vagus nerve', '垂体': 'pituitary', '甲状腺': 'thyroid',
+    '松果体': 'pineal', '胸腺': 'thymus', '下丘脑': 'hypothalamus', '睾丸': 'testis',
+    '卵巢': 'ovary', '子宫': 'uterus', '前列腺': 'prostate', '乳腺': 'mammary gland',
+    '眼球': 'eyeball', '视网膜': 'retina', '耳蜗': 'cochlea', '视神经': 'optic nerve',
+    '淋巴结': 'lymph node', '胸导管': 'thoracic duct', '扁桃体': 'tonsil',
+    '骨髓': 'bone marrow', '阑尾': 'appendix', '皮肤': 'skin', '表皮': 'epidermis',
+    '真皮': 'dermis', '腹膜': 'peritoneum', '大网膜': 'greater omentum',
+    '肠系膜': 'mesentery', '纵隔': 'mediastinum',
+    '大胯骨': 'femur', '胯骨': 'femur', '大腿骨': 'femur', '上臂骨': 'humerus',
+    '脖子': 'vertebral column', '颈椎骨': 'vertebral column', '脊梁骨': 'vertebral column',
+    '脊椎': 'vertebral column', '膝盖骨': 'patella', '波棱盖': 'patella',
+    '肩胛': 'scapula', '琵琶骨': 'scapula', '心': 'heart', '脑': 'brain',
+    '骨盆': 'pelvis', '肋骨': 'rib', '胸骨': 'sternum'
+  };
+
+  function clean(s) { return String(s || '').toLowerCase().replace(/[\s_\-]/g, ''); }
+
+  // 卡片用 innerHTML 拼装，用户输入与结构名都先转义，这是 Web 侧的标准写法。
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function normalize(text) {
+    var raw = String(text || '').trim();
+    var s = raw.toLowerCase()
+      .replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); })
+      .replace(/[\s_\-·、，,。.]/g, '');
+    Object.keys(ALIASES).forEach(function (k) {
+      if (s === k || s.indexOf(k) === 0) s = clean(ALIASES[k]);
+    });
+    return { q: clean(s), label: /[\u4e00-\u9fff]/.test(raw) ? raw : '' };
+  }
 
   function rgb(system) { return SYSTEM_RGB[system] || [0.72, 0.76, 0.78]; }
   function zh(system) { return SYSTEM_ZH[system] || system; }
@@ -215,6 +271,7 @@
     if (index < 0) return;
     var v = Math.max(0, Math.min(1, Number(value) || 0));
     var active = v > 0.001;
+    sliceT[key] = v;
     var d = DEFS[index];
     clipPlanes[index].constant = active ? d.hi - v * (d.hi - d.lo) : 100;
     if (stencilGroups[index]) stencilGroups[index].visible = active;
@@ -284,6 +341,7 @@
     if (!hit) { hideCard(); clearBox(); dirty = true; return; }
     var part = partAt(hit.faceIndex);
     if (!part) { hideCard(); clearBox(); dirty = true; return; }
+    lastPart = part;
     var zhName = zhMap['FMA:' + String(part.conceptId || '').replace(/^FMA/, '')];
     var title = zhName || part.name;
     var sub = (zhName ? part.name + ' · ' : '') + zh(part.system);
@@ -291,10 +349,125 @@
       '<div class="t">' + title + '<small>' + (part.conceptId || part.id) + '</small></div>' +
       '<div class="s">' + sub + '</div>' +
       '<div class="d">点断面上的结构，三维里用橙色框同步标出它的位置。</div>' +
+      '<button id="save-layer" type="button">存这一层，连同我的一句话</button>' +
       '<div class="n">结构名沿用解剖学标准术语，教学参考，不构成诊疗建议</div>'
     );
     showBox(part);
   }
+
+  // 收藏页里点一条剖面书签，会把这里存的轴、层位、相机原样送回来。
+  function currentState() {
+    var axis = 'y';
+    ['y', 'x', 'z'].forEach(function (k) { if (sliceT[k] > 0.001) axis = k; });
+    var p = lastPart || {};
+    var zhName = lastLabel ||
+      zhMap['FMA:' + String(p.conceptId || '').replace(/^FMA/, '')] || p.name || '';
+    return {
+      axis: axis, t: sliceT[axis],
+      target: controls.target.toArray(), camera: camera.position.toArray(),
+      fma: p.conceptId || p.id || '', zh: zhName, system: p.system || '',
+      label: DEFS.filter(function (d) { return d.key === axis; })[0].label
+    };
+  }
+
+  function focusPart(part, teaching, label) {
+    if (!part) return null;
+    lastPart = part;
+    lastLabel = label || '';
+    var b = part.bounds;
+    var center = new THREE.Vector3(
+      (b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2
+    );
+    var span = Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2], 0.08);
+    var dir = camera.position.clone().sub(controls.target).normalize();
+    if (!isFinite(dir.x) || dir.lengthSq() < 0.001) dir = new THREE.Vector3(0, 0, 1);
+    controls.target.copy(center);
+    camera.position.copy(center).add(dir.multiplyScalar(span * 2.4));
+    controls.update();
+    showBox(part);
+    var zhName = zhMap['FMA:' + String(part.conceptId || '').replace(/^FMA/, '')];
+    var title = label || zhName || part.name;
+    var note = teaching
+      ? '<div class="d">「' + esc(teaching) + '」已定位到 <b>' + esc(title) + '</b>，橙框标出它在三维里的位置。</div>' +
+        '<div class="d">归 ' + esc(zh(part.system)) + '。单指转、双指缩放，双击把它设成旋转中心。</div>'
+      : '<div class="d">切成这一层看里头，点结构出中文名，三维里用橙框同步标位置。</div>';
+    showCard(
+      '<div class="t">' + esc(title) + '<small>' + esc(part.conceptId || part.id) + '</small></div>' +
+      '<div class="s">' + (title === part.name ? '' : esc(part.name) + ' · ') + esc(zh(part.system)) + '</div>' +
+      note +
+      '<button id="save-layer" type="button">存这一层，连同我的一句话</button>' +
+      '<div class="n">教学参考，不构成诊疗建议；定位全程在手机里完成</div>'
+    );
+    dirty = true;
+    return { fma: part.conceptId || part.id || '', zh: title, system: part.system || '' };
+  }
+
+  // 概念名精确 > 前后缀 > 包含；同级取名字最短的，避免「肺」落到一段支气管上。
+  function bestConcept(q) {
+    var best = null;
+    for (var i = 0; i < conceptList.length; i++) {
+      var c = conceptList[i];
+      var name = clean(c.name);
+      if (name.length < q.length) continue;
+      var score = name === q ? 4
+        : (name.indexOf(q) === 0 || name.lastIndexOf(q) === name.length - q.length) ? 3
+          : (q.length >= 4 && name.indexOf(q) >= 0) ? 2 : 0;
+      if (score === 0) continue;
+      if (!best || score > best.score ||
+          (score === best.score && c.name.length < best.c.name.length)) {
+        best = { c: c, score: score };
+      }
+    }
+    return best && best.c;
+  }
+
+  // 一个概念挂着很多结构，挑名字里带这个词又最短的那个做镜头落点。
+  function partFromConcept(c, q) {
+    var best = null;
+    (c.elements || []).forEach(function (id) {
+      var p = partById[id];
+      if (!p) return;
+      var name = clean(p.name);
+      var score = name === q ? 3 : (name.indexOf(q) >= 0 ? 2 : 1);
+      if (!best || score > best.score ||
+          (score === best.score && p.name.length < best.p.name.length)) {
+        best = { p: p, score: score };
+      }
+    });
+    return best && best.p;
+  }
+
+  function findByName(text) {
+    var n = normalize(text);
+    var q = n.q;
+    if (!q || !ready) return null;
+    var concept = bestConcept(q);
+    if (concept) {
+      var fromConcept = partFromConcept(concept, q);
+      if (fromConcept) return { part: fromConcept, label: n.label };
+    }
+    var best = null;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      var en = clean(p.name);
+      var own = clean(conceptNames[p.conceptId]);
+      var score = (en === q || own === q) ? 4
+        : (en.indexOf(q) === 0 || own.indexOf(q) === 0) ? 3
+          : (q.length >= 4 && (en.indexOf(q) >= 0 || own.indexOf(q) >= 0)) ? 2 : 0;
+      if (score === 0) continue;
+      if (!best || score > best.score ||
+          (score === best.score && p.name.length < best.p.name.length)) {
+        best = { p: p, score: score };
+      }
+    }
+    return best ? { part: best.p, label: n.label } : null;
+  }
+
+  // 卡片每次重画，用父节点上的一次委托接住「存这一层」。
+  cardBody.addEventListener('click', function (e) {
+    if (!e.target || e.target.id !== 'save-layer') return;
+    if (window.__diag) window.__diag.report('section-bookmark', JSON.stringify(currentState()));
+  });
 
   renderer.domElement.addEventListener('pointerdown', function (e) {
     if (e.isPrimary) down = { x: e.clientX, y: e.clientY };
@@ -372,6 +545,9 @@
       wordbook = both[1];
       parts = atlas.parts;
       (wordbook.structures || []).forEach(function (s) { zhMap[s.fma] = s.zhCn; });
+      conceptList = atlas.concepts || [];
+      conceptList.forEach(function (c) { conceptNames[c.id] = c.name; });
+      parts.forEach(function (p) { partById[p.id] = p; });
 
       var vBase = [], iBase = [], totalV = 0, totalI = 0;
       parts.forEach(function (p, pi) {
@@ -498,6 +674,48 @@
       controls.autoRotate = !!on;
       dirty = true;
     },
-    getState: function () { return { bg: bgKey, fps: frameRate, spin: controls.autoRotate }; }
+    getState: function () {
+      return { bg: bgKey, fps: frameRate, spin: controls.autoRotate, sliceT: sliceT };
+    },
+    getBookmarkState: function () { return currentState(); },
+    // 说一个名字，镜头推过去、橙框亮起来、卡片给一段教学说明；全程不联网。
+    focusByName: function (text) {
+      var found = findByName(text);
+      if (!found) {
+        showCard(
+          '<div class="t">没找到这个名字</div>' +
+          '<div class="s">试试结构名或口语叫法</div>' +
+          '<div class="d">比如「股骨」「心脏」「肺」「大胯骨」「下巴」，也可以直接输英文术语。</div>' +
+          '<div class="n">定位在手机里完成，不上传输入内容</div>'
+        );
+        if (window.__diag) window.__diag.report('ai-miss', String(text || '').slice(0, 60));
+        return;
+      }
+      var info = focusPart(found.part, String(text || '').trim(), found.label);
+      if (window.__diag) window.__diag.report('ai-locate', JSON.stringify(info));
+    },
+    // 收藏页把存下来的轴、层位与相机原样送回来，点一下就回到那一层。
+    // 字段用 | 隔开：文字|中文名|切面名|轴|t|旋转中心|相机|结构号
+    restoreBookmark: function (payload) {
+      try {
+        var b = String(payload).split('|');
+        if (b.length < 8) return;
+        ['y', 'x', 'z'].forEach(function (k) { setSlice(k, 0); });
+        setSlice(b[3] || 'y', parseFloat(b[4]) || 0);
+        var target = b[5].split(',').map(Number);
+        var cam = b[6].split(',').map(Number);
+        if (target.length === 3 && target.every(isFinite)) controls.target.fromArray(target);
+        if (cam.length === 3 && cam.every(isFinite)) camera.position.fromArray(cam);
+        controls.update();
+        var part = b[7] ? parts.filter(function (p) {
+          return String(p.conceptId || p.id) === String(b[7]);
+        })[0] : null;
+        if (part) focusPart(part, '', b[1] || '');
+        dirty = true;
+        if (window.__diag) window.__diag.report('bookmark-restored', b[2] || b[3]);
+      } catch (e) {
+        if (window.__diag) window.__diag.report('warn', '书签恢复：' + e);
+      }
+    }
   };
 })();

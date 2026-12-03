@@ -40,6 +40,11 @@ jobs:
           set -o pipefail
           ./gradlew :app:assembleDomesticDebug --stacktrace --continue 2>&1 | tee /tmp/gradle.log
 
+      - name: 发布闸口
+        run: |
+          APK=$(ls app/build/outputs/apk/domestic/debug/*.apk | head -1)
+          python3 tools/check_release_gate.py "$APK"
+
       - name: 归档构建日志
         if: always()
         env:

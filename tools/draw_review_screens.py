@@ -350,7 +350,7 @@ def meridian(outdir):
 SHORT_LABELS = ["在线", "全量", "穴位", "剖面", "影像"]
 FULL_LABELS = ["在线全量", "离线全量", "离线穴位", "三轴剖面", "影像对照"]
 BRIEFS = {
-    "在线全量": "上游演示站 · 连不上自动回到装包里的全量",
+    "在线全量": "云端全量 · 自动使用本机全量",
     "离线全量": "装包自带 · 断网可用",
     "离线穴位": "穴位专用 · 一直能开",
     "三轴剖面": "横矢冠三切面 · 实心断面",
@@ -776,6 +776,79 @@ def imaging_source_screen(outdir):
     return save(img, outdir, "05_3D_影像来源.png")
 
 
+def ai_locate_screen(outdir):
+    img, d = phone("⑤ 3D · 说名字定位", "按源码绘制")
+    topbar(d, "3D 人体")
+    mode_segments(d, "三轴剖面")
+    body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM))
+    cx = (CX0 + CX1) / 2
+    hud_pill(d, cx, VIEW_TOP + 48, "在剖面里找「大胯骨」，橙框标出位置")
+    px, py, pw = CX0 + 20, 322, CX1 - CX0 - 40
+    card(d, px, py, pw, 262, SURFACE, OUTLINE)
+    text(d, px + 18, py + 14, "说个名字，模型转过去", 16, INK, bold=True)
+    text(d, px + pw - 18, py + 12, "✕", 16, MUTED, anchor="ra")
+    wrap(d, px + 18, py + 42,
+         "标准名、英文术语和口语叫法都认；定位后橙框标出结构，卡片给一段教学说明。",
+         11, pw - 36, MUTED, line_h=16, max_lines=2)
+    field(d, px + 18, py + 82, pw - 36, "结构名或口语叫法", "大胯骨")
+    gap = 6
+    cw = (pw - 36 - gap * 2) / 3
+    for i, word in enumerate(("股骨", "心脏", "大胯骨")):
+        x = px + 18 + i * (cw + gap)
+        rrect(d, (x, py + 150, x + cw, py + 184), 17,
+              SECONDARY_CONTAINER if word == "大胯骨" else SURFACE,
+              CYAN if word == "大胯骨" else OUTLINE)
+        text(d, x + cw / 2, py + 160, word, 12, INK)
+    button(d, px + 18, py + 198, cw * 2, 40, "定位")
+    button(d, px + 18 + cw * 2 + gap, py + 198, cw - gap, 40, "收起", filled=False)
+    wrap(d, px + 18, py + 242, "定位全程在手机里完成，输入内容不上传。",
+         10, pw - 36, MUTED, line_h=14, max_lines=1)
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_说名字定位.png")
+
+
+def section_bookmark_screen(outdir):
+    img, d = phone("⑤ 3D · 给这一层留句话", "按源码绘制")
+    topbar(d, "3D 人体")
+    mode_segments(d, "三轴剖面")
+    body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM))
+    cx = (CX0 + CX1) / 2
+    hud_pill(d, cx, VIEW_TOP + 48, "股骨 · 横断面 t=0.42")
+    px, py, pw = CX0 + 20, 330, CX1 - CX0 - 40
+    card(d, px, py, pw, 238, SURFACE, OUTLINE)
+    text(d, px + 18, py + 14, "给这一层留句话", 16, INK, bold=True)
+    text(d, px + pw - 18, py + 12, "✕", 16, MUTED, anchor="ra")
+    wrap(d, px + 18, py + 42,
+         "切面、层位、旋转中心和相机一起存下来，收藏页点一下就回到这一层。",
+         11, pw - 36, MUTED, line_h=16, max_lines=2)
+    rrect(d, (px + 18, py + 80, px + pw - 18, py + 150), 6, SURFACE, OUTLINE)
+    text(d, px + 30, py + 86, "这一层看到什么", 11, PRIMARY)
+    text(d, px + 30, py + 110, "股骨颈在横断面上朝前内侧", 13, INK)
+    button(d, px + 18, py + 170, (pw - 36 - 8) * 0.58, 40, "存进收藏")
+    button(d, px + 18 + (pw - 36 - 8) * 0.58 + 8, py + 170,
+           (pw - 36 - 8) * 0.42, 40, "收起", filled=False)
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_剖面书签.png")
+
+
+def notes_with_section(outdir):
+    img, d = phone("⑦ 收藏 · 带回得去的剖面", "按源码绘制")
+    topbar(d, "收藏与笔记")
+    y = CONTENT_Y + 56
+    card(d, CX0, y, 358, 76, SURFACE, OUTLINE)
+    text(d, CX0 + 14, y + 12, "股骨", 16, INK, bold=True)
+    text(d, CX0 + 14, y + 38, "Femur · 最长骨，传递体重", 11, MUTED)
+    text(d, CX1 - 14, y + 14, "取消", 12, PRIMARY, anchor="ra")
+    y += 88
+    card(d, CX0, y, 358, 92, SECONDARY_CONTAINER, OUTLINE)
+    text(d, CX0 + 14, y + 12, "股骨 · 横断面", 16, INK, bold=True)
+    text(d, CX0 + 14, y + 36, "层位 0.42 · 点一下回到这一层", 11, MUTED)
+    text(d, CX1 - 14, y + 12, "取消", 12, PRIMARY, anchor="ra")
+    wrap(d, CX0 + 14, y + 60, "股骨颈在横断面上朝前内侧", 12, 320, INK, max_lines=1)
+    navbar(d, 4)
+    return save(img, outdir, "07_收藏_剖面书签.png")
+
+
 def quiz(outdir):
     img, d = phone("⑥ 练习 · QuizScreen", "按源码绘制")
     topbar(d, "随堂练习")
@@ -1019,7 +1092,10 @@ def main():
         imaging_screen(outdir),
         imaging_window_screen(outdir),
         imaging_source_screen(outdir),
-        quiz(outdir), quiz_answered(outdir), notes(outdir), settings(outdir),
+        ai_locate_screen(outdir),
+        section_bookmark_screen(outdir),
+        quiz(outdir), quiz_answered(outdir), notes(outdir),
+        notes_with_section(outdir), settings(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),
     ]
     sheet = contact_sheet(paths, outdir)

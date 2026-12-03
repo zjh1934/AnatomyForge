@@ -29,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -40,6 +41,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,8 +49,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.anatomyforge.logging.AppLog
 import com.anatomyforge.render.AnatomyWebView
 import com.anatomyforge.render.ViewMode
+import kotlinx.coroutines.launch
 
 /**
  * 3D 页按商用解剖 App 的三段式摆：顶部一行分段导航，中间恒定尺寸的沉浸视口，
@@ -60,9 +65,11 @@ import com.anatomyforge.render.ViewMode
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ViewerScreen() {
+fun ViewerScreen(sectionBookmark: String = "") {
     val context = LocalContext.current
     val prefs = remember { ViewerPrefs(context) }
+    val atlasViewModel: AtlasViewModel = hiltViewModel()
+    val scope = rememberCoroutineScope()
     // 装包里的那份永远能开，一进 3D 页先落这里；在线站是可选的一档。
     var modeName by rememberSaveable { mutableStateOf(ViewMode.OFFLINE_FULL.name) }
     val mode = ViewMode.entries.first { it.name == modeName }
@@ -87,6 +94,12 @@ fun ViewerScreen() {
     var bgKey by rememberSaveable { mutableStateOf("ink") }
     var frameRate by rememberSaveable { mutableStateOf("auto") }
     var aiHint by remember { mutableStateOf("") }
+    var aiOpen by rememberSaveable { mutableStateOf(false) }
+    var aiText by rememberSaveable { mutableStateOf("") }
+    var pendingAiQuery by rememberSaveable { mutableStateOf("") }
+    var bookmarkDraft by rememberSaveable { mutableStateOf("") }
+    var bookmarkWords by rememberSaveable { mutableStateOf("") }
+    var pendingBookmark by rememberSaveable { mutableStateOf("") }
     var imagingIndex by rememberSaveable { mutableIntStateOf(0) }
     var imagingRegion by rememberSaveable { mutableStateOf("头颈") }
     var imagingWorldY by rememberSaveable { mutableFloatStateOf(1.84f) }
@@ -147,6 +160,32 @@ fun ViewerScreen() {
         pendingImagingIndex = -1
     }
 
+    // 说一个名字就定位：先落到剖面档，等页面桥挂出来再把词送进去。
+    LaunchedEffect(mode, webView, pendingAiQuery) {
+        val q = pendingAiQuery
+        if (mode != ViewMode.SECTION || q.isBlank() || webView == null) return@LaunchedEffect
+        waitForBridge(webView, "__section", "focusByName(${org.json.JSONObject.quote(q)})")
+        notice = "在剖面里找「$q」，橙框标出位置"
+        pendingAiQuery = ""
+    }
+
+    // 收藏页点一条剖面书签：回到剖面档，把当时那一层连同相机一起还原。
+    LaunchedEffect(sectionBookmark) {
+        if (sectionBookmark.isBlank()) return@LaunchedEffect
+        modeName = ViewMode.SECTION.name
+        pendingBookmark = sectionBookmark
+    }
+    LaunchedEffect(mode, webView, pendingBookmark) {
+        val payload = pendingBookmark
+        if (mode != ViewMode.SECTION || payload.isBlank() || webView == null) return@LaunchedEffect
+        waitForBridge(
+            webView, "__section",
+            "restoreBookmark(${org.json.JSONObject.quote(payload)})",
+        )
+        notice = "已回到存下来的那一层"
+        pendingBookmark = ""
+    }
+
     LaunchedEffect(notice) {
         if (notice.isNotBlank()) {
             kotlinx.coroutines.delay(3200)
@@ -190,6 +229,10 @@ fun ViewerScreen() {
                         notice = "上游站连上了再看，已经回到装包里的全量"
                     },
                     onProblem = { problem = it },
+                    onFallbackToAcu = {
+                        modeName = ViewMode.OFFLINE_ACU.name
+                        notice = "全量这档读取受阻，已切到一直能开的穴位档"
+                    },
                     onSliceChanged = { payload ->
                         runCatching {
                             val j = org.json.JSONObject(payload)
@@ -197,6 +240,14 @@ fun ViewerScreen() {
                             imagingRegion = j.getString("region")
                             imagingWorldY = j.getDouble("worldY").toFloat()
                             imagingT = j.getDouble("t").toFloat()
+                        }
+                    },
+                    onSectionEvent = { kind, payload ->
+                        if (kind == "section-bookmark") {
+                            bookmarkDraft = payload
+                            bookmarkWords = ""
+                        } else {
+                            AppLog.i("剖面事件 · $kind · ${payload.take(120)}")
                         }
                     },
                 )
@@ -463,8 +514,41 @@ fun ViewerScreen() {
                         },
                     )
                     if (!canvasOpen && !sourceOpen) {
-                        AiBall(onClick = { aiHint = "AI 识图定位开发中，先把壳挂上" })
+                        AiBall(onClick = { aiOpen = true; aiText = "" })
                     }
+                }
+
+                if (aiOpen && problem.isBlank()) {
+                    AiLocatePanel(
+                        text = aiText,
+                        onText = { aiText = it },
+                        onClose = { aiOpen = false },
+                        onGo = { q ->
+                            aiOpen = false
+                            modeName = ViewMode.SECTION.name
+                            pendingAiQuery = q
+                            AppLog.event("ai-locate", "OK", "local", "剖面", q.take(60))
+                        },
+                    )
+                }
+
+                if (bookmarkDraft.isNotBlank() && problem.isBlank()) {
+                    BookmarkPanel(
+                        words = bookmarkWords,
+                        onWords = { bookmarkWords = it },
+                        onClose = { bookmarkDraft = "" },
+                        onSave = {
+                            val line = buildSectionBookmark(bookmarkDraft, bookmarkWords)
+                            scope.launch {
+                                atlasViewModel.saveSectionBookmark(
+                                    "SEC:${System.currentTimeMillis()}", line,
+                                )
+                            }
+                            bookmarkDraft = ""
+                            notice = "这一层连同一句话存进收藏了"
+                            AppLog.event("section-bookmark", "OK", "local", "剖面", line.take(100))
+                        },
+                    )
                 }
 
                 // 同一时刻全页只有这一处承载状态；工具带不隐藏也不位移。
@@ -1199,4 +1283,152 @@ private fun hasNetwork(context: Context): Boolean {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val caps = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) } ?: return false
     return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+}
+
+/** 说一个结构名或口语叫法，剖面档把镜头推过去；输入不出手机。 */
+@Composable
+private fun BoxScope.AiLocatePanel(
+    text: String,
+    onText: (String) -> Unit,
+    onClose: () -> Unit,
+    onGo: (String) -> Unit,
+) {
+    Card(
+        Modifier.align(Alignment.Center).padding(horizontal = 20.dp).fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "说个名字，模型转过去",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    "✕",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                )
+            }
+            Text(
+                "标准名、英文术语和口语叫法都认；定位后橙框标出结构，卡片给一段教学说明。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            OutlinedTextField(
+                value = text,
+                onValueChange = onText,
+                singleLine = true,
+                label = { Text("结构名或口语叫法") },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf("股骨", "心脏", "大胯骨").forEach { word ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { onText(word) },
+                        label = { Text(word, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = { if (text.isNotBlank()) onGo(text.trim()) },
+                    modifier = Modifier.weight(1f),
+                ) { Text("定位") }
+                OutlinedButton(onClick = onClose) { Text("收起") }
+            }
+            Text(
+                "定位全程在手机里完成，输入内容不上传。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+/** 断面点「存这一层」后，给这一层留一句话，收藏页里随时能回来。 */
+@Composable
+private fun BoxScope.BookmarkPanel(
+    words: String,
+    onWords: (String) -> Unit,
+    onClose: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Card(
+        Modifier.align(Alignment.Center).padding(horizontal = 20.dp).fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "给这一层留句话",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    "✕",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                )
+            }
+            Text(
+                "切面、层位、旋转中心和相机一起存下来，收藏页点一下就回到这一层。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            OutlinedTextField(
+                value = words,
+                onValueChange = onWords,
+                minLines = 2,
+                label = { Text("这一层看到什么") },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = onSave, modifier = Modifier.weight(1f)) { Text("存进收藏") }
+                OutlinedButton(onClick = onClose) { Text("收起") }
+            }
+        }
+    }
+}
+
+/** 一条剖面书签就是收藏表里的一行，八个字段用竖线隔开，导出日志也能读。 */
+private fun buildSectionBookmark(payload: String, words: String): String {
+    val j = org.json.JSONObject(payload)
+    fun triple(key: String): String {
+        val a = j.optJSONArray(key) ?: return "0,0,0"
+        return (0 until a.length()).joinToString(",") { i -> a.optDouble(i, 0.0).toString() }
+    }
+    val clean = words.trim().replace('|', '／').replace('\n', ' ').ifEmpty { "这一层" }
+    return listOf(
+        clean,
+        j.optString("zh").ifEmpty { "断面" },
+        j.optString("label").ifEmpty { "横断面" },
+        j.optString("axis", "y"),
+        j.optDouble("t", 0.0).toString(),
+        triple("target"),
+        triple("camera"),
+        j.optString("fma"),
+    ).joinToString("|")
 }

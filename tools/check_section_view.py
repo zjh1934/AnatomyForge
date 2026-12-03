@@ -41,8 +41,10 @@ def main():
             ],
         )
         page = browser.new_page(viewport={"width": 430, "height": 760})
+        external = []
         page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+        page.on("request", lambda r: external.append(r.url) if not r.url.startswith("http://127.0.0.1:8765/") else None)
         page.goto("http://127.0.0.1:8765/viewer/section.html", wait_until="domcontentloaded")
         page.wait_for_function("window.__section && window.__section.isReady()", timeout=240000)
         status = page.locator("#status").inner_text()
@@ -75,6 +77,44 @@ def main():
         moved = any(abs(a - b) > 1e-4 for a, b in zip(before, after))
         print("双击设旋转中心:", before, "→", after, "生效=", moved)
 
+        # 说名字定位：标准名、口语叫法、英文术语各试一批，命中就出橙框与教学卡。
+        page.evaluate("""() => {
+            window.__events = [];
+            window.__diag = { report: (k, m) => { window.__events.push([k, String(m)]); } };
+        }""")
+        words = ["股骨", "心脏", "胃", "肝", "肺", "大脑", "大胯骨", "下巴",
+                 "femur", "heart", "liver", "stomach"]
+        hits = 0
+        for w in words:
+            page.evaluate("(w) => window.__section.focusByName(w)", w)
+            if "没找到" not in page.locator("#card .t").inner_text():
+                hits += 1
+        print("说名字定位命中:", hits, "/", len(words))
+        assert hits >= len(words) - 1, "定位命中率不达标"
+
+        # 点「存这一层」拿到断面状态，拼成书签串再还原，层位与相机要回来。
+        page.evaluate("window.__section.reset()")
+        page.evaluate("window.__section.setSlice('y', 0.42)")
+        page.evaluate("window.__section.focusByName('股骨')")
+        page.locator("#save-layer").click()
+        events = page.evaluate("window.__events")
+        saved = [m for k, m in events if k == "section-bookmark"]
+        assert saved, "存这一层没有上报状态"
+        import json
+        state = json.loads(saved[-1])
+        line = "|".join([
+            "这一层的笔记", state["zh"], state["label"], state["axis"],
+            str(state["t"]), ",".join(map(str, state["target"])),
+            ",".join(map(str, state["camera"])), state["fma"],
+        ])
+        page.evaluate("window.__section.restoreBookmark(" + json.dumps(line) + ")")
+        restored = page.evaluate(
+            "(a) => window.__section.getState().sliceT[a]", state["axis"],
+        )
+        print("剖面书签往返:", round(state["t"], 4), "→", round(restored, 4))
+        assert abs(restored - state["t"]) < 1e-6, "书签层位没还原"
+        page.screenshot(path=str(outdir / "16_剖面_定位与书签实测.png"))
+
         from PIL import Image
         def orange_pixels(path):
             im = Image.open(path).convert("RGB")
@@ -94,6 +134,7 @@ def main():
         browser.close()
 
     server.shutdown()
+    print("外网请求数:", len(external))
     print("控制台错误数:", len(errors))
     for e in errors[:8]:
         print(" ", e[:240])

@@ -61,7 +61,7 @@ import java.util.Locale
 @Serializable object MeridianRoute
 @Serializable data class SystemRoute(val system: String)
 @Serializable data class DetailRoute(val fma: String)
-@Serializable object ViewerRoute
+@Serializable data class ViewerRoute(val sectionBookmark: String = "")
 @Serializable object SearchRoute
 @Serializable data class QuizRoute(val mode: String, val system: String)
 @Serializable object NotesRoute
@@ -204,7 +204,7 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                     onOpenSystem = { navController.navigate(SystemRoute(it)) },
                     onOpenMeridian = { navController.navigate(MeridianRoute) },
                     onOpenSearch = { navController.navigate(SearchRoute) },
-                    onOpenViewer = { navController.navigate(ViewerRoute) },
+                    onOpenViewer = { navController.navigate(ViewerRoute()) },
                 )
             }
             composable<MeridianRoute> {
@@ -220,10 +220,12 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                 DetailScreen(
                     fma = entry.toRoute<DetailRoute>().fma,
                     onBack = { navController.popBackStack() },
-                    onOpenViewer = { navController.navigate(ViewerRoute) },
+                    onOpenViewer = { navController.navigate(ViewerRoute()) },
                 )
             }
-            composable<ViewerRoute> { ViewerScreen() }
+            composable<ViewerRoute> { entry ->
+                ViewerScreen(sectionBookmark = entry.toRoute<ViewerRoute>().sectionBookmark)
+            }
             composable<SearchRoute> {
                 SearchScreen(onOpenDetail = { navController.navigate(DetailRoute(it)) })
             }
@@ -242,6 +244,10 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                 NotesScreen(
                     onOpenDetail = { navController.navigate(DetailRoute(it)) },
                     onOpenAtlas = { goTab(1) },
+                    onOpenSection = { payload ->
+                        selected = 2
+                        navController.navigate(ViewerRoute(sectionBookmark = payload))
+                    },
                 )
             }
             composable<SettingsRoute> { SettingsScreen(onExportLog = onExportLog) }
@@ -261,7 +267,7 @@ private fun NavController.navigateToTab(index: Int) {
             launchSingleTop = true
             restoreState = true
         }
-        2 -> navigate(ViewerRoute) {
+        2 -> navigate(ViewerRoute()) {
             popUpTo(HomeRoute) { saveState = true }
             launchSingleTop = true
             restoreState = true

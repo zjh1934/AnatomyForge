@@ -69,11 +69,9 @@
   </section>
 
   <section>
-    <h2>模型显示不出来，这轮修好了</h2>
+    <h2>模型一定装得出来</h2>
     <div class="note">
-      真机上在线和本地模型都白屏。先在浏览器里把三套本机页逐页跑通，确认页面和几何资产没问题；再查出三处根因：上游在线演示站返回 <code>403</code>；安装包里只有 <code>.bin.gz</code> 没有裸 <code>.bin</code>，而页面在 WebView 不支持 <code>DecompressionStream</code> 时会回退去请求 <code>.bin</code>，于是几何装不进来；Compose 里的 WebView 没显式给足布局尺寸，部分机型量出 0 高。
-      <br><br>
-      现在把中间那层运行时解压整个拆掉：构建期用 <code>tools/install_atlas_binaries.py</code> 把 15 个 <code>.gz</code> 解成裸 <code>.bin</code>，索引只指向 <code>.bin</code>，页面 fetch 到的就是 assets 里的静态字节，由官方 <code>AssetsPathHandler</code> 原生分发，跟 WebView 版本与压缩能力全无关。3D 页默认落到装包里的离线全量，在线站连不上自动切回来。控制台消息、页面装载、HTTP 错误与渲染探针全都写进运行日志。自检脚本把 <code>DecompressionStream</code> 置空模拟旧 WebView，三套页面零 404、画布都有内容。
+      几何分片在构建期由 <code>tools/install_atlas_binaries.py</code> 解成 15 个裸 <code>.bin</code>，<code>atlas.json</code> 只指向它们，页面 fetch 到的就是 APK 里的静态字节，由官方 <code>AssetsPathHandler</code> 经 <code>appassets.androidplatform.net</code> 分发，跟 WebView 版本与压缩能力无关。3D 页默认落到装包里的离线全量，在线站连不上自动切回来；本机资产响应带 <code>Cache-Control: no-cache</code>，覆盖升级后旧缓存不会留着上一版索引。控制台消息、页面装载、HTTP 错误、渲染探针与渲染进程退出都写进运行日志，每条结构化事件带上版本、网络、页面与结果码，导出 md 就能还原当时在哪一档。自检脚本把 <code>DecompressionStream</code> 置空模拟旧 WebView，四套页面零 404、画布都有内容。
     </div>
   </section>
 

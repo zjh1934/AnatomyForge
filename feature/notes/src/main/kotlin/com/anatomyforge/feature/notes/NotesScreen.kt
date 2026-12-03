@@ -31,6 +31,7 @@ import com.anatomyforge.domain.Bookmark
 fun NotesScreen(
     onOpenDetail: (String) -> Unit,
     onOpenAtlas: () -> Unit,
+    onOpenSection: (String) -> Unit,
     viewModel: NotesViewModel = hiltViewModel(),
 ) {
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle(emptyList())
@@ -56,7 +57,11 @@ fun NotesScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(bookmarks, key = { it.fma }) { item ->
-                BookmarkRow(item, viewModel, onOpenDetail)
+                if (item.fma.startsWith("SEC:")) {
+                    SectionBookmarkRow(item, onOpenSection, viewModel)
+                } else {
+                    BookmarkRow(item, viewModel, onOpenDetail)
+                }
             }
         }
     }
@@ -80,6 +85,32 @@ private fun BookmarkRow(
             if (item.note.isNotBlank()) {
                 Text(item.note, style = MaterialTheme.typography.bodyMedium)
             }
+        }
+    }
+}
+
+/** 剖面书签存的是那一层的轴、层位与相机，点一下原样送回 3D 页。 */
+@Composable
+private fun SectionBookmarkRow(
+    item: Bookmark,
+    onOpenSection: (String) -> Unit,
+    viewModel: NotesViewModel,
+) {
+    val bits = item.note.split("|")
+    val title = bits.getOrNull(1).orEmpty().ifEmpty { "断面" }
+    val layer = bits.getOrNull(2).orEmpty()
+    val t = bits.getOrNull(4).orEmpty()
+    val words = bits.getOrNull(0).orEmpty()
+    Card(Modifier.fillMaxWidth().clickable { onOpenSection(item.note) }) {
+        Column(Modifier.padding(14.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("$title · $layer", style = MaterialTheme.typography.titleMedium)
+                    Text("层位 $t · 点一下回到这一层", style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = { viewModel.remove(item.fma) }) { Text("取消") }
+            }
+            Text(words, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
