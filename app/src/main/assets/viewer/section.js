@@ -49,8 +49,14 @@
     { key: 'z', label: '冠状面', normal: new THREE.Vector3(0, 0, -1), hi: 0.34, lo: -0.34 }
   ];
 
+  // 画布三段底色：中性墨、灰、纸。默认取真机量到的中性墨。
+  var BG = { ink: 0x212121, gray: 0x4A4A4A, paper: 0xF2F0EB };
+  var bgKey = 'ink';
+  var frameRate = 'auto';
+  var lastRender = 0;
+
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0C1B2A);
+  scene.background = new THREE.Color(BG[bgKey]);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x35506b, 1.05));
   var key = new THREE.DirectionalLight(0xffffff, 0.9);
   key.position.set(2, 3, 4);
@@ -326,10 +332,17 @@
   });
 
   // 静止时跳过整帧渲染：stencil 会把同一份几何走好几遍，手机上这一步最省电。
-  function frame() {
+  // 自动档只跳静止帧；30/60 档在转动时按目标间隔限帧，中低端机更稳。
+  function frame(ts) {
     requestAnimationFrame(frame);
+    ts = ts || performance.now();
     var moved = controls.update();
-    if (moved || dirty) { renderer.render(scene, camera); dirty = false; }
+    if (!moved && !dirty) return;
+    var gap = frameRate === '30' ? 33.3 : (frameRate === '60' ? 16.7 : 0);
+    if (gap && ts - lastRender < gap) return;
+    lastRender = ts;
+    renderer.render(scene, camera);
+    dirty = false;
   }
   frame();
 
@@ -467,6 +480,24 @@
     },
     reset: reset,
     isReady: function () { return ready; },
-    getTarget: function () { return controls.target.toArray(); }
+    getTarget: function () { return controls.target.toArray(); },
+    setBackground: function (key) {
+      if (!BG[key]) return;
+      bgKey = key;
+      scene.background.setHex(BG[key]);
+      document.documentElement.setAttribute('data-bg', key);
+      dirty = true;
+      if (window.__diag) window.__diag.report('canvas-bg', '剖面页底色 ' + key);
+    },
+    setFrameRate: function (key) {
+      frameRate = (key === '30' || key === '60') ? key : 'auto';
+      dirty = true;
+      if (window.__diag) window.__diag.report('frame-rate', '剖面页帧率 ' + frameRate);
+    },
+    setSpin: function (on) {
+      controls.autoRotate = !!on;
+      dirty = true;
+    },
+    getState: function () { return { bg: bgKey, fps: frameRate, spin: controls.autoRotate }; }
   };
 })();

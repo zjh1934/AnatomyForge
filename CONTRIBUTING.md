@@ -8,13 +8,17 @@
 
 端上日志写进 `logs/app/`，云端构建记录写进 `logs/build/`；上传失败记 HTTP 码、重试次数与网络类型，错误正文先脱敏。崩溃处理器记完最后页面就交还系统。
 
-剖面页是 `app/src/main/assets/viewer/section.html` 与 `section.js`，三个 `THREE.Plane` 常挂材质、收起时把 `constant` 推远，模板组与封盖平面按官方示例成对增减。改完跑 `python3 tools/check_section_view.py /data/workspace/层见界面评审`：起本地静态服务，用 Chromium 等十五个分片装完，拖切面、切俯视、开透视，核对控制台与断面像素，留下实测图。
+剖面页是 `app/src/main/assets/viewer/section.html` 与 `section.js`，三个 `THREE.Plane` 常挂材质、收起时把 `constant` 推远，模板组与封盖平面按官方示例成对增减。改完跑 `python3 tools/check_section_view.py /data/workspace/层见界面评审`：起本地静态服务，用 Chromium 等十五个分片装完，拖切面、切俯视、开透视、双击设旋转中心，核对控制台与断面像素，留下实测图。
 
 几何分片在 `assets/models/` 里只存裸 `.bin`。上游流水线铺完产物后，`tools/install_atlas_binaries.py` 把 15 个 `.gz` 解开、改写 `atlas.json` 让 `chunks` 只指向 `.bin`、再把 `.gz` 移走。页面 fetch 到的就是静态字节，由官方 `AssetsPathHandler` 分发，运行时不做解压；这样 WebView 缺不缺 `DecompressionStream` 都一样。改这块跑 `python3 tools/check_all_viewers.py /data/workspace/层见界面评审`，脚本会把 `DecompressionStream` 置空模拟旧 WebView，三套页面都要零 404、canvas 有内容。WebView 的控制台、HTTP 错误与渲染探针都进运行日志，真机排障先翻日志。
 
 3D 页是 `feature/atlas/ViewerScreen.kt` 与 `render/AnatomyWebView.kt` 两层。界面按三段式摆：顶部等宽分段、中间 `weight(1f)` 的恒定视口、视口下缘一条半透明工具带；档位说明、提示、错误、技巧卡、切面与视角面板都是 `Box` 里的浮层，不占流式高度。网页错误经 `onProblem` 回调收口到界面层那张卡，同一时刻全页只有一处承载状态；提示与档位说明互斥，顶部只留一条胶囊。`ViewerPrefs` 把「不再提醒」与技巧卡 ✕ 记进本机偏好，老用户不再被打扰。右上角「全屏」收走 3D 页自己的 HUD，六 tab 由 `MainActivity.kt` 管，保持半透明软过渡。
 
-两张网页里 `dblclick` 会把 `controls.target` 挪到射线首命中点，实现「双击任意结构设为旋转中心」；`tools/check_section_view.py` 会前后各取一次 `getTarget()` 比对，改手势就跟着改这条断言。改 3D 页就重画带壳图，让图与代码说同一套话。
+两张网页里 `dblclick` 会把 `controls.target` 挪到射线首命中点，实现「双击任意结构设为旋转中心」；`tools/check_section_view.py` 会前后各取一次 `getTarget()` 比对，改手势就跟着改这条断言。
+
+`render/AnatomyWebView.kt` 里的 `ATLAS_CONTROL_JS` 是离线全量档的注入控制桥：上游页面源码一行不动，等 React 挂出系统按钮后先「全部隐藏」再只看骨骼。注意那些系统按钮的语义是「只看这一系统」、会互斥，所以叠加系统要直接勾对应的 `input[type=checkbox]`，`addSystem()` 就是这么写的。`tools/check_canvas_controls.py` 从 Kotlin 常量里提取同一段 JS 注入浏览器，验 14→1→2→15，改桥就跟着改这条断言。
+
+剖面页与穴位页共用 `setBackground` / `setFrameRate` / `setSpin` / `getState` 四个接口，纸底靠 `html[data-bg="paper"]` 让 HUD 反色。底色与帧率由 `applyCanvasPrefs` 在页面挂载后带回，切档不丢偏好。改 3D 页就重画带壳图，让图与代码说同一套话。
 
 离线全量查看器走一条流水线。上游 human-atlas 更新时，手动触发 `.github/workflows/atlas-assets.yml`：取源码、`tools/localize_atlas.py` 按字典翻界面、`npm run build`、`tools/install_atlas_assets.py` 把产物铺进 assets 根目录、`tools/install_atlas_binaries.py` 解成裸分片、写回仓库。字典逐条对账，上游改了哪句会当场报出来，跟着更新那一句即可。结构名与 FMA 编号保留标准英文术语。
 

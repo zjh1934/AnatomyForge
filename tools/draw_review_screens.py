@@ -195,31 +195,32 @@ def label_chip(d, x, y, s, size=11):
     return w
 
 
-def body_figure(d, box, accent=CYAN, dots=False):
-    """按离线查看器的姿态画一个简化人体，标注这是示意图。"""
+def body_figure(d, box, accent=CYAN, dots=False, bg="#0C1B2A", line="#D8E6EF"):
+    """按离线查看器的姿态画一个简化人体；纸底时整套线条跟着反色。"""
     x0, y0, x1, y1 = box
     cx = (x0 + x1) / 2
-    rrect(d, box, 12, "#0C1B2A")
+    faint = "#8FA6B8" if bg == "#0C1B2A" else "#7A7568"
+    rrect(d, box, 12, bg)
     head_r = (x1 - x0) * 0.085
     d.ellipse((cx - head_r, y0 + 22, cx + head_r, y0 + 22 + head_r * 2.1),
-              outline="#D8E6EF", width=2)
+              outline=line, width=2)
     neck = y0 + 22 + head_r * 2.1
-    d.line((cx, neck, cx, neck + 14), fill="#D8E6EF", width=2)
+    d.line((cx, neck, cx, neck + 14), fill=line, width=2)
     shoulder = neck + 16
     d.line((cx - 52, shoulder, cx + 52, shoulder), fill=accent, width=3)
-    d.line((cx - 52, shoulder, cx - 40, shoulder + 92), fill="#D8E6EF", width=3)
-    d.line((cx + 52, shoulder, cx + 40, shoulder + 92), fill="#D8E6EF", width=3)
+    d.line((cx - 52, shoulder, cx - 40, shoulder + 92), fill=line, width=3)
+    d.line((cx + 52, shoulder, cx + 40, shoulder + 92), fill=line, width=3)
     d.rounded_rectangle((cx - 38, shoulder, cx + 38, shoulder + 132), radius=22,
-                        outline="#D8E6EF", width=2)
-    d.line((cx - 38, shoulder + 132, cx - 30, y1 - 26), fill="#D8E6EF", width=3)
-    d.line((cx + 38, shoulder + 132, cx + 30, y1 - 26), fill="#D8E6EF", width=3)
+                        outline=line, width=2)
+    d.line((cx - 38, shoulder + 132, cx - 30, y1 - 26), fill=line, width=3)
+    d.line((cx + 38, shoulder + 132, cx + 30, y1 - 26), fill=line, width=3)
     d.ellipse((cx - 16, shoulder + 34, cx + 16, shoulder + 66), outline=ORANGE, width=2)
     if dots:
         for px, py in ((cx - 40, shoulder + 92), (cx + 40, shoulder + 92),
                        (cx - 30, y1 - 40), (cx + 30, y1 - 40),
                        (cx, shoulder + 20), (cx - 12, y0 + 22 + head_r)):
             d.ellipse((px - 4, py - 4, px + 4, py + 4), fill=ORANGE)
-    text(d, x0 + 12, y1 - 20, "人体网格示意", 10, "#8FA6B8")
+    text(d, x0 + 12, y1 - 20, "人体网格示意", 10, faint)
 
 
 def save(img, outdir, name):
@@ -424,14 +425,56 @@ def notice_pill(d, cx, y, label):
     text(d, cx + w / 2 - 74, y + 8, "不再提醒", 11, PRIMARY)
 
 
-def fullscreen_chip(d, immersive):
-    """右上角一键收走 3D 页自己的 HUD，六 tab 仍在。"""
-    label = "退出全屏" if immersive else "全屏"
-    w = 82 if immersive else 52
-    rrect(d, (CX1 - w - 8, VIEW_TOP + 10, CX1 - 8, VIEW_TOP + 38), 14,
-          PRIMARY if immersive else SURFACE, PRIMARY)
-    text(d, CX1 - w + 2, VIEW_TOP + 17, label, 11,
-         ON_PRIMARY if immersive else PRIMARY, bold=True)
+def rail_buttons(d, selected=-1):
+    """右侧四枚圆钮：复位 / 自转 / 全屏 / 底色，六 tab 体系下只留这个数。"""
+    x, y = CX1 - 50, 296
+    rrect(d, (x - 6, y - 8, x + 46, y + 4 * 48 + 6), 22, "#FDFCFF", OUTLINE)
+    for i, lab in enumerate(("复位", "自转", "全屏", "底色")):
+        top = y + i * 48
+        on = i == selected
+        rrect(d, (x, top, x + 40, top + 40), 20,
+              PRIMARY if on else SURFACE,
+              PRIMARY if on else OUTLINE, width=2 if on else 1)
+        text(d, x + 8, top + 14, lab, 11, ON_PRIMARY if on else MUTED, bold=on)
+
+
+def ai_ball(d):
+    """右下角橙色 AI 球，先做出壳，不进菜单。"""
+    x, y = CX1 - 72, 566
+    d.ellipse((x, y, x + 56, y + 56), fill=ORANGE, outline="#FFB067", width=2)
+    text(d, x + 14, y + 18, "AI", 16, "#FFFFFF", bold=True)
+
+
+def immersive_exit(d):
+    """沉浸态只剩左下角一枚退出钮。"""
+    rrect(d, (CX0 + 16, 716, CX0 + 104, 748), 16, PRIMARY, PRIMARY)
+    text(d, CX0 + 30, 726, "退出全屏", 11, ON_PRIMARY, bold=True)
+
+
+def canvas_panel(d, bg="paper", fps="30", tunable=True):
+    """画布面板：三段底色 + 自动/30/60 帧率，全量档如实说明沿用上游。"""
+    py = 546
+    card(d, CX0 + 8, py, 342, 146, SURFACE, OUTLINE)
+    text(d, CX0 + 22, py + 10, "画布", 12, INK, bold=True)
+    text(d, CX1 - 30, py + 10, "✕", 14, MUTED)
+    if not tunable:
+        wrap(d, CX0 + 22, py + 38, "在线与全量档沿用上游底色，剖面与穴位档可切墨 / 灰 / 纸。",
+             11, 300, MUTED, 16, 2)
+        return
+    text(d, CX0 + 22, py + 34, "底色", 11, MUTED)
+    for i, (lab, key) in enumerate((("墨", "ink"), ("灰", "gray"), ("纸", "paper"))):
+        bx = CX0 + 22 + i * 106
+        on = key == bg
+        rrect(d, (bx, py + 52, bx + 96, py + 82), 15,
+              PRIMARY if on else SURFACE, PRIMARY if on else OUTLINE, width=2 if on else 1)
+        text(d, bx + 38, py + 61, lab, 11, ON_PRIMARY if on else MUTED, bold=on)
+    text(d, CX0 + 22, py + 88, "帧率", 11, MUTED)
+    for i, (lab, key) in enumerate((("自动", "auto"), ("30", "30"), ("60", "60"))):
+        bx = CX0 + 22 + i * 106
+        on = key == fps
+        rrect(d, (bx, py + 104, bx + 96, py + 134), 15,
+              PRIMARY if on else SURFACE, PRIMARY if on else OUTLINE, width=2 if on else 1)
+        text(d, bx + 30, py + 113, lab, 11, ON_PRIMARY if on else MUTED, bold=on)
 
 
 def tips_card(d):
@@ -449,7 +492,9 @@ def tips_screen(outdir):
     mode_segments(d, "离线全量")
     body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM), accent=CYAN)
     cx = (CX0 + CX1) / 2
-    fullscreen_chip(d, False)
+    rail_buttons(d)
+    ai_ball(d)
+    tool_band(d, ["骨骼", "+肌肉", "+血管", "全部"])
     notice_pill(d, cx, VIEW_TOP + 48, "上游站连上了再看，已经回到装包里的全量")
     tips_card(d)
     navbar(d, 2)
@@ -460,7 +505,7 @@ def immersive_screen(outdir):
     img, d = phone("⑤ 3D · 全屏沉浸态", "按源码绘制")
     # 顶栏、分段行、说明、工具带与所有提示都收走，六 tab 仍在。
     body_figure(d, (CX0, CONTENT_Y - 8, CX1, VIEW_BOTTOM), accent=CYAN)
-    fullscreen_chip(d, True)
+    immersive_exit(d)
     navbar(d, 2)
     return save(img, outdir, "05_3D_全屏沉浸.png")
 
@@ -477,7 +522,8 @@ def viewer(outdir, mode, name, note="", dots=False, acu=False,
     has_notice = offline_warning or fallback_note
     if not has_notice:
         brief_pill(d, BRIEFS[mode])
-    fullscreen_chip(d, False)
+    rail_buttons(d)
+    ai_ball(d)
     hud_pill(d, cx, VIEW_TOP + 48,
              "人体与 124 个穴位已就绪" if acu else "2234 个结构已就绪")
     if not has_notice:
@@ -497,6 +543,9 @@ def viewer(outdir, mode, name, note="", dots=False, acu=False,
         text(d, CX0 + 22, 698, "展开人体", 11, "#EAF4F8")
         d.line((CX0 + 100, 712, CX1 - 60, 712), fill="#3E6280", width=3)
         d.ellipse((CX0 + 100, 706, CX0 + 112, 718), fill=CYAN)
+
+    if mode == "离线全量":
+        tool_band(d, ["骨骼", "+肌肉", "+血管", "全部"])
 
     if acu and not problem:
         card(d, CX0 + 10, 652, 210, 60, "#13263B", "#2D4A63")
@@ -527,38 +576,83 @@ def section_screen(outdir):
     body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM), accent=CYAN)
     cx = (CX0 + CX1) / 2
     brief_pill(d, BRIEFS["三轴剖面"])
-    fullscreen_chip(d, False)
+    rail_buttons(d)
+    ai_ball(d)
     cut_y = VIEW_TOP + 180
     d.line((CX0 + 16, cut_y, CX1 - 16, cut_y), fill=ORANGE, width=3)
     d.ellipse((cx - 54, cut_y - 16, cx + 54, cut_y + 16),
               fill=ORANGE, outline="#FFD9AE", width=2)
     d.ellipse((cx - 18, cut_y - 8, cx + 18, cut_y + 8), fill="#B75D1F")
     hud_pill(d, cx, VIEW_TOP + 48, "2234 个结构已就绪")
-    hud_pill(d, cx, VIEW_TOP + 84, "点「切面」拖三根切面 · 点结构看名字")
-    card(d, CX0 + 10, 600, 210, 48, "#13263B", "#2D4A63")
-    text(d, CX0 + 22, 608, "颅骨 · Skull", 12, "#EAF4F8")
-    text(d, CX0 + 22, 628, "骨骼系统 · 点结构定位", 10, "#9FB6C6")
+    hud_pill(d, cx, VIEW_TOP + 84, "点「切面」选一根轴拖 · 点结构看名字")
+    card(d, CX0 + 10, 444, 210, 48, "#13263B", "#2D4A63")
+    text(d, CX0 + 22, 452, "颅骨 · Skull", 12, "#EAF4F8")
+    text(d, CX0 + 22, 472, "骨骼系统 · 点结构定位", 10, "#9FB6C6")
 
-    # 切面面板：点开才浮出来，收起时画布完整。
-    py = 542
-    card(d, CX0 + 8, py, 342, 186, SURFACE, OUTLINE)
-    text(d, CX0 + 20, py + 10, "横、矢、冠三根切面 · 推回 0 收起", 11, MUTED)
-    yy = py + 34
-    for label, pct in (("横断面", 46), ("矢状面", 0), ("冠状面", 30)):
-        text(d, CX0 + 20, yy, label, 11, INK)
-        bx, ex = CX0 + 76, CX1 - 54
-        d.line((bx, yy + 8, ex, yy + 8), fill=OUTLINE, width=4)
-        px = bx + (ex - bx) * pct / 100
-        if pct:
-            d.line((bx, yy + 8, px, yy + 8), fill=PRIMARY, width=4)
-        d.ellipse((px - 7, yy + 1, px + 7, yy + 15), fill=PRIMARY)
-        text(d, CX1 - 48, yy, f"{pct}%", 10, MUTED)
-        yy += 30
-    button(d, CX0 + 20, yy + 2, 310, 30, "三面复位", False, 12)
+    # 切面面板：文字标签切轴，一次只露一根滑杆，三轴数值都留着。
+    py = 566
+    card(d, CX0 + 8, py, 342, 150, SURFACE, OUTLINE)
+    for i, (lab, key) in enumerate((("横断", "y"), ("矢状", "x"), ("冠状", "z"))):
+        bx = CX0 + 20 + i * 108
+        on = key == "y"
+        rrect(d, (bx, py + 10, bx + 98, py + 42), 16,
+              PRIMARY if on else SURFACE, PRIMARY if on else OUTLINE, width=2 if on else 1)
+        text(d, bx + 36, py + 20, lab, 11, ON_PRIMARY if on else MUTED, bold=on)
+    bx, ex, yy = CX0 + 22, CX1 - 58, py + 72
+    d.line((bx, yy + 8, ex, yy + 8), fill=OUTLINE, width=4)
+    px = bx + (ex - bx) * 0.46
+    d.line((bx, yy + 8, px, yy + 8), fill=PRIMARY, width=4)
+    d.ellipse((px - 7, yy + 1, px + 7, yy + 15), fill=PRIMARY)
+    text(d, CX1 - 48, yy, "46%", 10, MUTED)
+    button(d, CX0 + 20, py + 104, 310, 30, "三面复位", False, 12)
 
     tool_band(d, ["切面", "视角", "透视", "复位"], selected=0)
     navbar(d, 2)
     return save(img, outdir, "05_3D_三轴剖面.png")
+
+
+def canvas_screen(outdir):
+    img, d = phone("⑤ 3D · 画布底色与帧率", "按源码绘制")
+    topbar(d, "3D 人体")
+    mode_segments(d, "三轴剖面")
+    body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM), accent=CYAN,
+                bg="#F2F0EB", line="#5A5548")
+    cx = (CX0 + CX1) / 2
+    brief_pill(d, BRIEFS["三轴剖面"])
+    rail_buttons(d, selected=3)
+    hud_pill(d, cx, VIEW_TOP + 48, "2234 个结构已就绪")
+    canvas_panel(d, bg="paper", fps="30")
+    tool_band(d, ["切面", "视角", "透视", "复位"])
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_画布底色三段.png")
+
+
+def skeleton_screen(outdir):
+    img, d = phone("⑤ 3D · 默认骨骼锚与递增加法", "按源码绘制")
+    topbar(d, "3D 人体")
+    mode_segments(d, "离线全量")
+    body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM), accent=CYAN)
+    cx = (CX0 + CX1) / 2
+    brief_pill(d, BRIEFS["离线全量"])
+    rail_buttons(d)
+    ai_ball(d)
+    hud_pill(d, cx, VIEW_TOP + 48, "默认骨骼锚 · 14 个系统收敛到 1 个")
+
+    # 系统列表：只有骨骼勾上，其余留空，对应注入桥点「全部隐藏」再只看骨骼。
+    rrect(d, (CX0 + 10, VIEW_TOP + 92, CX0 + 148, VIEW_TOP + 262), 8,
+          "#13263B", "#2D4A63")
+    text(d, CX0 + 20, VIEW_TOP + 100, "系统", 11, "#EAF4F8")
+    for i, sysname in enumerate(("骨骼 296", "肌肉 402", "心脏 23", "动脉 639", "神经系统 139")):
+        yy = VIEW_TOP + 124 + i * 26
+        if i == 0:
+            rrect(d, (CX0 + 16, yy, CX0 + 28, yy + 12), 3, CYAN, CYAN)
+            text(d, CX0 + 34, yy - 2, sysname, 11, "#EAF4F8", bold=True)
+        else:
+            rrect(d, (CX0 + 16, yy, CX0 + 28, yy + 12), 3, "#13263B", "#5A7186")
+            text(d, CX0 + 34, yy - 2, sysname, 11, "#9FB6C6")
+    tool_band(d, ["骨骼", "+肌肉", "+血管", "全部"])
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_默认骨骼锚.png")
 
 
 def quiz(outdir):
@@ -798,6 +892,8 @@ def main():
                tips=True),
         tips_screen(outdir),
         immersive_screen(outdir),
+        skeleton_screen(outdir),
+        canvas_screen(outdir),
         section_screen(outdir),
         quiz(outdir), quiz_answered(outdir), notes(outdir), settings(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),

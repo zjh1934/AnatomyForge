@@ -6,7 +6,9 @@
 <title>层见 · 三轴剖面</title>
 <link rel="icon" href="/favicon.svg"/>
 <style>
-  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0C1B2A;touch-action:none}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#212121;touch-action:none}
+  html[data-bg="gray"] body{background:#4A4A4A}
+  html[data-bg="paper"] body{background:#F2F0EB}
   canvas{display:block;touch-action:none}
   #status{position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:86%;
     padding:8px 14px;color:#EAF4FA;background:rgba(8,20,36,.78);border-radius:14px;
@@ -26,6 +28,13 @@
   #card .d{color:#D6E6F0}
   #card .n{color:#89A7BA;font-size:11px;margin-top:10px}
   #close{position:absolute;right:12px;top:10px;color:#8FB0C7;font-size:20px;padding:2px 8px}
+  html[data-bg="paper"] #status,html[data-bg="paper"] #hint{color:#17212B;background:rgba(255,255,255,.84)}
+  html[data-bg="paper"] #card{background:rgba(255,255,255,.95);border-color:#C9C4B8;color:#17212B;
+    box-shadow:0 8px 28px rgba(60,50,35,.18)}
+  html[data-bg="paper"] #card .t{color:#17212B}
+  html[data-bg="paper"] #card .s,html[data-bg="paper"] #card .d{color:#5A5548}
+  html[data-bg="paper"] #card .n{color:#7A7568}
+  html[data-bg="paper"] #close{color:#5A5548}
 </style>
 </head>
 <body>

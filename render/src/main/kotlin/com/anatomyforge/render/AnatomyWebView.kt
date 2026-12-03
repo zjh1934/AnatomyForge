@@ -76,6 +76,64 @@ private class WebDiagnostics(private val modeLabel: () -> String) {
  * 页面装载完成后隔几秒回看一次画布：模型真起来没有、WebGL 能不能用、宽高多少。
  * 上游页面异步挂载，所以查四轮；结果经 __diag 写进运行日志。
  */
+/**
+ * 离线全量页是上游站产物，业务代码一行不动，只在装载完成后注入一层控制桥：
+ * 等 React 把系统按钮挂出来，先「全部隐藏」再只勾骨骼，首帧就落在最强空间锚上；
+ * 之后工具带的「+肌肉 / +血管 / 全部」按按钮名称点回去。
+ */
+private const val ATLAS_CONTROL_JS = """
+(function () {
+  if (window.__atlasControl) return;
+  function all() { return Array.prototype.slice.call(document.querySelectorAll('button')); }
+  function exact(t) {
+    return all().filter(function (b) { return (b.textContent || '').trim() === t; })[0] || null;
+  }
+  function numbered(prefix) {
+    return all().filter(function (b) {
+      var t = (b.textContent || '').trim();
+      return t.indexOf(prefix) === 0 && /[0-9]/.test(t);
+    })[0] || null;
+  }
+  // 系统按钮的语义是「只看这一系统」，会互斥；叠加系统要直接勾它的复选框。
+  function checkbox(prefix) {
+    return Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'))
+      .filter(function (x) {
+        var t = ((x.parentElement && x.parentElement.textContent) || '').trim();
+        return t.indexOf(prefix) === 0;
+      })[0] || null;
+  }
+  var api = {
+    isReady: function () { return !!exact('全部隐藏') && !!numbered('骨骼'); },
+    skeletonOnly: function () {
+      var hide = exact('全部隐藏');
+      if (!hide) return false;
+      hide.click();
+      window.setTimeout(function () {
+        var bone = numbered('骨骼');
+        if (bone) bone.click();
+      }, 120);
+      return true;
+    },
+    addSystem: function (prefix) {
+      var c = checkbox(prefix);
+      if (c && !c.checked) c.click();
+      return !!c;
+    },
+    showAll: function () { var b = exact('全部'); if (b) b.click(); return !!b; },
+    reset: function () { var b = exact('复位'); if (b) b.click(); return !!b; }
+  };
+  window.__atlasControl = api;
+  var tries = 0;
+  (function tick() {
+    if (api.isReady() && api.skeletonOnly()) {
+      window.__diag && window.__diag.report('skeleton-anchor', '离线全量默认骨骼锚');
+      return;
+    }
+    if (++tries < 24) window.setTimeout(tick, 500);
+  })();
+})();
+"""
+
 private const val RENDER_PROBE = """
 (function () {
   function probe() {
@@ -177,6 +235,9 @@ fun AnatomyWebView(
                         override fun onPageFinished(view: WebView?, url: String?) {
                             AppLog.i("网页装载完成 · ${currentMode.label} · ${url?.take(120).orEmpty()}")
                             view?.evaluateJavascript(RENDER_PROBE, null)
+                            if (currentMode == ViewMode.OFFLINE_FULL) {
+                                view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
+                            }
                         }
 
                         override fun onReceivedError(

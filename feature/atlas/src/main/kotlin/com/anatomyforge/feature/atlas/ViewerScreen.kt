@@ -11,13 +11,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -52,8 +54,8 @@ import com.anatomyforge.render.ViewMode
  * 工具收在视口下缘一条半透明窄带。档位说明、提示、错误、技巧、切面与视角面板
  * 全是画布上的浮层，不占流式高度；报错时视口矩形也不动。
  *
- * 真机实测校准过：商用软件 3D 画布净高 73.1%，整屏只有一条可永久关掉的提示。
- * 这里把说明文字也收进画布，顶部胶囊与技巧卡各给一次「不再提醒」，点过就记住。
+ * 真机实测校准过：商用软件 3D 画布净高 73.1%，右侧是一列无文字圆钮而非竖排列表。
+ * 层见是六 tab 体系，只取三枚主圆钮加一枚底色入口，左侧竖条不搬。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,10 +77,16 @@ fun ViewerScreen() {
     var sliceY by rememberSaveable { mutableFloatStateOf(0f) }
     var sliceX by rememberSaveable { mutableFloatStateOf(0f) }
     var sliceZ by rememberSaveable { mutableFloatStateOf(0f) }
+    var activeAxis by rememberSaveable { mutableStateOf("y") }
     var sectionXray by rememberSaveable { mutableStateOf(false) }
     var sectionView by rememberSaveable { mutableStateOf("front") }
     var slicesOpen by rememberSaveable { mutableStateOf(false) }
     var viewOpen by rememberSaveable { mutableStateOf(false) }
+    var canvasOpen by rememberSaveable { mutableStateOf(false) }
+    var bgKey by rememberSaveable { mutableStateOf("ink") }
+    var frameRate by rememberSaveable { mutableStateOf("auto") }
+    var aiHint by remember { mutableStateOf("") }
+    val canvasTunable = mode == ViewMode.SECTION || mode == ViewMode.OFFLINE_ACU
 
     LaunchedEffect(mode) {
         xray = false
@@ -87,18 +95,34 @@ fun ViewerScreen() {
         sliceY = 0f
         sliceX = 0f
         sliceZ = 0f
+        activeAxis = "y"
         sectionXray = false
         sectionView = "front"
         slicesOpen = false
         viewOpen = false
+        canvasOpen = false
         problem = ""
         briefVisible = true
+    }
+
+    // 页面脚本异步挂载，注入一段会等桥出现的脚本，把上一次选的底色与帧率带回去。
+    LaunchedEffect(mode, webView) {
+        if (webView == null) return@LaunchedEffect
+        if (mode == ViewMode.SECTION || mode == ViewMode.OFFLINE_ACU) {
+            applyCanvasPrefs(webView, bgKey, frameRate)
+        }
     }
 
     LaunchedEffect(notice) {
         if (notice.isNotBlank()) {
             kotlinx.coroutines.delay(3200)
             notice = ""
+        }
+    }
+    LaunchedEffect(aiHint) {
+        if (aiHint.isNotBlank()) {
+            kotlinx.coroutines.delay(2600)
+            aiHint = ""
         }
     }
     LaunchedEffect(mode) {
@@ -170,7 +194,7 @@ fun ViewerScreen() {
 
                 // 首次进 3D 才教一次高级手势，✕ 点掉就永久收起。
                 if (!immersive && tipsVisible && problem.isBlank() &&
-                    !slicesOpen && !viewOpen
+                    !slicesOpen && !viewOpen && !canvasOpen
                 ) {
                     TipsCard(onClose = {
                         tipsVisible = false
@@ -178,13 +202,20 @@ fun ViewerScreen() {
                     })
                 }
 
-                // 切面与视角点开才浮出来，收起时画布完整。
+                // 切面改成「文字标签 + 单滑块」，三轴数值都留着，一次只拖一根。
                 if (!immersive && mode == ViewMode.SECTION && slicesOpen && problem.isBlank()) {
                     SlicePanel(
-                        sliceY, sliceX, sliceZ,
-                        onY = { sliceY = it; callSection(webView, "setSlice('y', $it)") },
-                        onX = { sliceX = it; callSection(webView, "setSlice('x', $it)") },
-                        onZ = { sliceZ = it; callSection(webView, "setSlice('z', $it)") },
+                        axis = activeAxis,
+                        y = sliceY, x = sliceX, z = sliceZ,
+                        onAxis = { activeAxis = it },
+                        onValue = { value ->
+                            when (activeAxis) {
+                                "y" -> sliceY = value
+                                "x" -> sliceX = value
+                                else -> sliceZ = value
+                            }
+                            callSection(webView, "setSlice('$activeAxis', $value)")
+                        },
                         onReset = {
                             sliceY = 0f; sliceX = 0f; sliceZ = 0f
                             callSection(webView, "reset()")
@@ -198,9 +229,23 @@ fun ViewerScreen() {
                         viewOpen = false
                     }
                 }
+                if (!immersive && canvasOpen && problem.isBlank()) {
+                    CanvasPanel(
+                        bgKey, frameRate, canvasTunable,
+                        onBg = { key ->
+                            bgKey = key
+                            callBridge(webView, mode, "setBackground('$key')")
+                        },
+                        onFps = { key ->
+                            frameRate = key
+                            callBridge(webView, mode, "setFrameRate('$key')")
+                        },
+                        onClose = { canvasOpen = false },
+                    )
+                }
 
-                // 沉浸态把 3D 页自己的 HUD 全部收走，留下整块画布。
-                if (!immersive && (mode == ViewMode.SECTION || mode == ViewMode.OFFLINE_ACU)) {
+                // 工具带按档位换词，全量档给「骨骼 / +肌肉 / +血管 / 全部」的递增加法。
+                if (!immersive && mode != ViewMode.ONLINE) {
                     ToolBand(
                         mode = mode,
                         pointsOn = pointsOn,
@@ -235,8 +280,28 @@ fun ViewerScreen() {
                                 "window.__anatomy && window.__anatomy.reset()", null,
                             )
                         },
-                        onSlices = { slicesOpen = !slicesOpen; viewOpen = false },
-                        onViews = { viewOpen = !viewOpen; slicesOpen = false },
+                        onSkeleton = {
+                            webView?.evaluateJavascript(
+                                "window.__atlasControl && window.__atlasControl.skeletonOnly()", null,
+                            )
+                        },
+                        onAddMuscle = {
+                            webView?.evaluateJavascript(
+                                "window.__atlasControl && window.__atlasControl.addSystem('肌肉')", null,
+                            )
+                        },
+                        onAddVessel = {
+                            webView?.evaluateJavascript(
+                                "window.__atlasControl && window.__atlasControl.addSystem('动脉')", null,
+                            )
+                        },
+                        onShowAll = {
+                            webView?.evaluateJavascript(
+                                "window.__atlasControl && window.__atlasControl.showAll()", null,
+                            )
+                        },
+                        onSlices = { slicesOpen = !slicesOpen; viewOpen = false; canvasOpen = false },
+                        onViews = { viewOpen = !viewOpen; slicesOpen = false; canvasOpen = false },
                         onSectionXray = {
                             val next = !sectionXray
                             sectionXray = next
@@ -249,6 +314,41 @@ fun ViewerScreen() {
                             callSection(webView, "setView('front')")
                         },
                     )
+                }
+
+                // 右侧只留四枚圆钮：真机是六枚无字钮，六 tab 体系下减到这个数才不挤。
+                if (!immersive) {
+                    RailButtons(
+                        spin = spin,
+                        immersive = immersive,
+                        canvasOpen = canvasOpen,
+                        onReset = {
+                            when (mode) {
+                                ViewMode.OFFLINE_FULL -> webView?.evaluateJavascript(
+                                    "window.__atlasControl && window.__atlasControl.reset()", null,
+                                )
+                                ViewMode.SECTION -> callSection(webView, "reset()")
+                                ViewMode.OFFLINE_ACU -> webView?.evaluateJavascript(
+                                    "window.__anatomy && window.__anatomy.reset()", null,
+                                )
+                                else -> aiHint = "在线档的旋转由页面手势控制"
+                            }
+                        },
+                        onSpin = {
+                            if (canvasTunable) {
+                                val next = !spin
+                                spin = next
+                                callBridge(webView, mode, "setSpin($next)")
+                            } else {
+                                aiHint = "在线与全量档用手指转，点结构看名字"
+                            }
+                        },
+                        onImmersive = { immersive = !immersive; canvasOpen = false },
+                        onCanvas = { canvasOpen = !canvasOpen; slicesOpen = false; viewOpen = false },
+                    )
+                    if (!canvasOpen) {
+                        AiBall(onClick = { aiHint = "AI 识图定位开发中，先把壳挂上" })
+                    }
                 }
 
                 // 同一时刻全页只有这一处承载状态；工具带不隐藏也不位移。
@@ -266,23 +366,12 @@ fun ViewerScreen() {
                     )
                 }
 
-                FilterChip(
-                    selected = immersive,
-                    onClick = { immersive = !immersive },
-                    label = {
-                        Text(
-                            if (immersive) "退出全屏" else "全屏",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(end = 12.dp, top = 12.dp),
-                )
+                if (immersive) {
+                    ImmersiveExit(onClick = { immersive = false })
+                }
+                if (aiHint.isNotBlank()) {
+                    HintBubble(aiHint)
+                }
             }
         }
     }
@@ -349,6 +438,10 @@ private fun BoxScope.ToolBand(
     onXray: () -> Unit,
     onSpin: () -> Unit,
     onReset: () -> Unit,
+    onSkeleton: () -> Unit,
+    onAddMuscle: () -> Unit,
+    onAddVessel: () -> Unit,
+    onShowAll: () -> Unit,
     onSlices: () -> Unit,
     onViews: () -> Unit,
     onSectionXray: () -> Unit,
@@ -367,16 +460,26 @@ private fun BoxScope.ToolBand(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (mode == ViewMode.OFFLINE_ACU) {
-            ToolChip("穴位", pointsOn, onPoints)
-            ToolChip("半透明", xray, onXray)
-            ToolChip("旋转", spin, onSpin)
-            ToolChip("复位", false, onReset)
-        } else {
-            ToolChip("切面", slicesOpen, onSlices)
-            ToolChip("视角", viewOpen, onViews)
-            ToolChip("透视", sectionXray, onSectionXray)
-            ToolChip("复位", false, onSectionReset)
+        when (mode) {
+            ViewMode.OFFLINE_FULL -> {
+                ToolChip("骨骼", false, onSkeleton)
+                ToolChip("+肌肉", false, onAddMuscle)
+                ToolChip("+血管", false, onAddVessel)
+                ToolChip("全部", false, onShowAll)
+            }
+            ViewMode.OFFLINE_ACU -> {
+                ToolChip("穴位", pointsOn, onPoints)
+                ToolChip("半透明", xray, onXray)
+                ToolChip("旋转", spin, onSpin)
+                ToolChip("复位", false, onReset)
+            }
+            ViewMode.SECTION -> {
+                ToolChip("切面", slicesOpen, onSlices)
+                ToolChip("视角", viewOpen, onViews)
+                ToolChip("透视", sectionXray, onSectionXray)
+                ToolChip("复位", false, onSectionReset)
+            }
+            else -> Unit
         }
     }
 }
@@ -396,13 +499,172 @@ private fun RowScope.ToolChip(label: String, selected: Boolean, onClick: () -> U
     )
 }
 
-/** 三根滑杆点开才出现，贴工具带上方，收起后画布完整。 */
+/** 右侧四枚圆钮，选中态实白填充反色字，不占流式高度。 */
+@Composable
+private fun BoxScope.RailButtons(
+    spin: Boolean,
+    immersive: Boolean,
+    canvasOpen: Boolean,
+    onReset: () -> Unit,
+    onSpin: () -> Unit,
+    onImmersive: () -> Unit,
+    onCanvas: () -> Unit,
+) {
+    Column(
+        Modifier
+            .align(Alignment.CenterEnd)
+            .padding(end = 12.dp)
+            .background(
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.46f),
+                RoundedCornerShape(22.dp),
+            )
+            .padding(vertical = 8.dp, horizontal = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        RailButton("复位", false, onReset)
+        RailButton("自转", spin, onSpin)
+        RailButton("全屏", immersive, onImmersive)
+        RailButton("底色", canvasOpen, onCanvas)
+    }
+}
+
+@Composable
+private fun RailButton(label: String, selected: Boolean, onClick: () -> Unit) {
+    val bg = if (selected) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+    val fg = if (selected) MaterialTheme.colorScheme.onPrimary
+    else MaterialTheme.colorScheme.onSurface
+    Box(
+        Modifier
+            .size(40.dp)
+            .background(bg, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
+    }
+}
+
+/** 右下角 AI 球先做出壳，点击给一句短提示，不进菜单也不给二级页。 */
+@Composable
+private fun BoxScope.AiBall(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = 16.dp, bottom = 150.dp)
+            .size(56.dp)
+            .background(MaterialTheme.colorScheme.tertiary, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "AI",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onTertiary,
+        )
+    }
+}
+
+/** 画布三段底色与 30/60/自动 帧率，全量档沿用上游底色并如实说明。 */
+@Composable
+private fun BoxScope.CanvasPanel(
+    bgKey: String,
+    frameRate: String,
+    tunable: Boolean,
+    onBg: (String) -> Unit,
+    onFps: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    Card(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 96.dp)
+            .fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        ),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("画布", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                Text(
+                    "✕",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                )
+            }
+            if (!tunable) {
+                Text(
+                    "在线与全量档沿用上游底色，剖面与穴位档可切墨 / 灰 / 纸。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            } else {
+                Text(
+                    "底色",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                OptionRow(
+                    listOf("墨" to "ink", "灰" to "gray", "纸" to "paper"),
+                    bgKey, onBg,
+                )
+                Text(
+                    "帧率",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                OptionRow(
+                    listOf("自动" to "auto", "30" to "30", "60" to "60"),
+                    frameRate, onFps,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OptionRow(
+    options: List<Pair<String, String>>,
+    current: String,
+    onPick: (String) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        options.forEach { (label, key) ->
+            FilterChip(
+                selected = current == key,
+                onClick = { onPick(key) },
+                label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** 文字标签切轴，一次只露一根滑杆；三轴数值都留着，切轴不丢位置。 */
 @Composable
 private fun BoxScope.SlicePanel(
+    axis: String,
     y: Float, x: Float, z: Float,
-    onY: (Float) -> Unit, onX: (Float) -> Unit, onZ: (Float) -> Unit,
+    onAxis: (String) -> Unit,
+    onValue: (Float) -> Unit,
     onReset: () -> Unit,
 ) {
+    val value = when (axis) { "y" -> y; "x" -> x; else -> z }
     Column(
         Modifier
             .align(Alignment.BottomCenter)
@@ -415,14 +677,26 @@ private fun BoxScope.SlicePanel(
             )
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(
-            "横、矢、冠三根切面 · 推回 0 收起",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        OptionRow(
+            listOf("横断" to "y", "矢状" to "x", "冠状" to "z"),
+            axis, onAxis,
         )
-        SliceSlider("横断面", y, onY)
-        SliceSlider("矢状面", x, onX)
-        SliceSlider("冠状面", z, onZ)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Slider(
+                value = value,
+                onValueChange = onValue,
+                valueRange = 0f..1f,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "${(value * 100).toInt()}%",
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.width(36.dp),
+            )
+        }
         OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
             Text("三面复位")
         }
@@ -553,27 +827,69 @@ private fun BoxScope.TipsCard(onClose: () -> Unit) {
     }
 }
 
-/** 一根切面一根滑杆，拖动时把数值单向送进页面。 */
 @Composable
-private fun SliceSlider(label: String, value: Float, onChange: (Float) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(52.dp))
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = 0f..1f,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            "${(value * 100).toInt()}%",
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.width(36.dp),
-        )
-    }
+private fun BoxScope.ImmersiveExit(onClick: () -> Unit) {
+    Text(
+        "退出全屏",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier
+            .align(Alignment.BottomStart)
+            .padding(start = 16.dp, bottom = 24.dp)
+            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun BoxScope.HintBubble(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = 220.dp)
+            .background(
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                RoundedCornerShape(14.dp),
+            )
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }
 
 private fun callSection(webView: WebView?, call: String) {
     webView?.evaluateJavascript("window.__section && window.__section.$call", null)
+}
+
+/** 等页面把桥挂出来再应用偏好，切档回来不会把上一次选的底色丢掉。 */
+private fun applyCanvasPrefs(webView: WebView?, bg: String, fps: String) {
+    webView?.evaluateJavascript(
+        """
+        (function () {
+          var n = 0;
+          (function tick() {
+            var o = window.__section || window.__anatomy;
+            if (o && o.setBackground && o.setFrameRate) {
+              o.setBackground('$bg'); o.setFrameRate('$fps'); return;
+            }
+            if (++n < 24) setTimeout(tick, 300);
+          })();
+        })();
+        """.trimIndent(),
+        null,
+    )
+}
+
+/** 剖面与穴位两档共用同一套底色、帧率、自转接口；全量档不硬改上游画布。 */
+private fun callBridge(webView: WebView?, mode: ViewMode, call: String) {
+    val obj = when (mode) {
+        ViewMode.SECTION -> "window.__section"
+        ViewMode.OFFLINE_ACU -> "window.__anatomy"
+        else -> return
+    }
+    webView?.evaluateJavascript("$obj && $obj.$call", null)
 }
 
 private fun hasNetwork(context: Context): Boolean {
