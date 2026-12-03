@@ -16,6 +16,7 @@ tools/.aoci_baseline.json
 secrets.properties
 *.keystore
 *.jks
+!signing/debug.keystore
 
 # 安装包由云端 CI 产出
 *.apk
