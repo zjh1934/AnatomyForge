@@ -148,6 +148,8 @@
 - `r0mai/streak-tracker`、`atoz03/TimeImprint`：Room 流水算连续天数
 - `milelee0/zhicuo`：本地优先错题 App 的首页统计卡布局
 - Android Developers「编写异步 DAO 查询」「使用 Room DAO 访问数据」：Room `Flow` 与自增流水
+- Android Developers `NavigationBarItem` API 说明：导航项默认显示文字标签，`alwaysShowLabel` 让选中项之外也带标签；官方导航栏布局指南建议所有项都显示标签
+- Android Developers `NavController` API 说明：`addOnDestinationChangedListener` 集中监听目的地变化，配 `removeOnDestinationChangedListener` 在页面退出时注销
 - 边界声明：只读实现思路，界面与业务代码在本工程自写
 
 ## A16 · 学习报告与换机备份的写法借鉴

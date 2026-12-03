@@ -20,6 +20,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -130,6 +131,22 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 @Composable
 private fun AppScaffold(onExportLog: () -> Unit) {
     val navController = rememberNavController()
+
+    // 官方 NavController 的集中监听：一处记下全部页面的进入轨迹，日志只写路由名。
+    DisposableEffect(navController) {
+        var previous = "启动"
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            val name = destination.route
+                ?.substringAfterLast('.')
+                ?.substringBefore('/')
+                ?: "未知页面"
+            AppLog.i("进入页面 · $name · 来自 $previous")
+            previous = name
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val tabs = Tab.entries.toList()
     val goTab: (Int) -> Unit = { index ->
@@ -146,7 +163,6 @@ private fun AppScaffold(onExportLog: () -> Unit) {
                         onClick = { goTab(index) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label) },
-                        alwaysShowLabel = false,
                     )
                 }
             }

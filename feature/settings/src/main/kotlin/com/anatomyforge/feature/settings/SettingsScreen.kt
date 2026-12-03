@@ -113,7 +113,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(8.dp))
             Text("日志自动上传", style = MaterialTheme.typography.titleMedium)
             Text(
-                if (enabled) "已开启：每 15 分钟把当天日志送进仓库 logs/，随时能翻看查问题"
+                if (enabled) "已开启：每 15 分钟把当天日志送进仓库 logs/，每次进入页面也记一行，随时能翻看查问题"
                 else "本机照常记日志，填令牌后开始自动上传",
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -160,11 +160,11 @@ fun SettingsScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("关于层见", style = MaterialTheme.typography.titleSmall)
-                    Text("0.9.0 · com.anatomyforge.app", style = MaterialTheme.typography.bodySmall)
+                    Text("0.9.1 · com.anatomyforge.app", style = MaterialTheme.typography.bodySmall)
                     Text("96 个结构、124 个常用穴、十二系统、三档 3D、练习、笔记、学习报告与换机备份", style = MaterialTheme.typography.bodySmall)
                     Text("离线全量把 2234 个结构、十五系统、搜索与爆炸图装进安装包，界面已翻成中文；离线穴位把十四经连线与 124 穴贴在人体表面", style = MaterialTheme.typography.bodySmall)
                     Text("全量几何 BodyParts3D 4.0 © DBCLS，CC BY 4.0；查看器 human-atlas MIT；人体网格 CC0，穴位数据来自 acupoints3D", style = MaterialTheme.typography.bodySmall)
-                    Text("每次出包用同一张签名证书，直接覆盖安装就升级；完整署名随安装包放在 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
+                    Text("0.9.0 起同一张证书，新版直接覆盖装；0.8.0 升级先卸一次，导出备份再恢复。完整署名随包放在 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
                     Text("本产品用于医学教育，不构成诊疗建议", style = MaterialTheme.typography.bodySmall)
                 }
             }

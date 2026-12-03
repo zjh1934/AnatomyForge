@@ -63,7 +63,7 @@ fun SearchScreen(
                     }
                 }
                 Text(
-                    "共 96 个结构，中文、英文、部位、系统都能搜到",
+                    "共 ${viewModel.totalCount()} 条，结构、穴位、中文名、英文名、编号、部位、系统都能搜到",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(16.dp),
                 )

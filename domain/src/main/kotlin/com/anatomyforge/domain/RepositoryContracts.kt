@@ -8,6 +8,7 @@ interface AnatomyRepository {
     fun systems(): List<BodySystem>
     fun listBySystem(system: String): List<Structure>
     fun search(query: String): List<Structure>
+    fun totalCount(): Int
     fun findByFma(fma: String): Structure?
 
     /** 十四经按 WHO 标准顺序，经络页按这个顺序分组。 */

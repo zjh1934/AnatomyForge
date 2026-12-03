@@ -1,0 +1,595 @@
+"""照着 Compose 源码把每个界面画成带手机外壳的示意图。
+
+画布上的标题、卡片、按钮、页签顺序逐条对着 feature/** 与 app/** 的源码写，
+配色用当前工程 MaterialTheme 的默认浅色方案，数据用 assets 里的真实词表条目。
+图是画出来的示意，不是真机截图；给评审看信息层级、文案与代码是否对得上。
+
+运行：python3 tools/draw_review_screens.py /data/workspace/层见界面评审
+"""
+
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+FONT = "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"
+_cache = {}
+
+
+def font(size):
+    if size not in _cache:
+        _cache[size] = ImageFont.truetype(FONT, size)
+    return _cache[size]
+
+
+W, H = 430, 930
+SX0, SX1, SY0, SY1 = 23, 407, 34, 886
+CX0, CX1 = 36, 394
+TOP_Y, CONTENT_Y, NAV_Y = 84, 142, 802
+
+INK = "#1D1B20"
+MUTED = "#625B71"
+PRIMARY = "#6750A4"
+ON_PRIMARY = "#FFFFFF"
+PRIMARY_CONTAINER = "#EADDFF"
+SECONDARY_CONTAINER = "#E8DEF8"
+SURFACE = "#FFFBFE"
+SURFACE_VARIANT = "#E7E0EC"
+OUTLINE = "#CAC4D0"
+CARD = "#FDF7FF"
+BG = "#EFF2F7"
+SHELL = "#20293A"
+SHELL_EDGE = "#0B1220"
+NAVY = "#0F2742"
+CYAN = "#35C4B5"
+ORANGE = "#F5A25D"
+
+
+def tw(d, s, f):
+    return d.textlength(s, font=f)
+
+
+def text(d, x, y, s, size=14, color=INK, bold=False, anchor=None):
+    d.text((x, y), s, font=font(size), fill=color, anchor=anchor)
+
+
+def wrap(d, x, y, s, size, max_w, color=INK, line_h=None, max_lines=4):
+    f = font(size)
+    line_h = line_h or size + 6
+    line, lines = "", []
+    for ch in s:
+        if tw(d, line + ch, f) > max_w and line:
+            lines.append(line)
+            line = ch
+            if len(lines) >= max_lines:
+                break
+        else:
+            line += ch
+    if line and len(lines) < max_lines:
+        lines.append(line)
+    for i, ln in enumerate(lines):
+        text(d, x, y + i * line_h, ln, size, color)
+    return y + len(lines) * line_h
+
+
+def rrect(d, box, r, fill, outline=None, width=1):
+    d.rounded_rectangle(box, radius=r, fill=fill, outline=outline, width=width)
+
+
+def card(d, x, y, w, h, fill=CARD, outline=None):
+    rrect(d, (x, y, x + w, y + h), 14, fill, outline)
+
+
+def button(d, x, y, w, h, label, filled=True, size=14):
+    fill = PRIMARY if filled else SURFACE
+    fg = ON_PRIMARY if filled else PRIMARY
+    rrect(d, (x, y, x + w, y + h), h // 2, fill, None if filled else OUTLINE)
+    f = font(size)
+    text(d, x + w / 2, y + h / 2 - size * 0.62, label, size, fg)
+
+
+def chip(d, x, y, label, selected=False, size=13):
+    f = font(size)
+    w = tw(d, label, f) + 30
+    h = 34
+    rrect(d, (x, y, x + w, y + h), 17,
+          SECONDARY_CONTAINER if selected else SURFACE,
+          PRIMARY if selected else OUTLINE)
+    text(d, x + w / 2, y + h / 2 - size * 0.62, label, size,
+         INK if selected else MUTED)
+    return w
+
+
+def field(d, x, y, w, label, value="", h=58, trailing=None):
+    rrect(d, (x, y, x + w, y + h), 6, SURFACE, OUTLINE)
+    text(d, x + 12, y + 6, label, 11, PRIMARY)
+    text(d, x + 12, y + 26, value or "············", 14, INK if value else MUTED)
+    if trailing:
+        text(d, x + w - 12, y + 26, trailing, 12, PRIMARY, anchor="ra")
+
+
+def topbar(d, title, back=False, star=False, actions=0):
+    text(d, CX0 + (34 if back else 0), TOP_Y + 14, title, 21, INK)
+    if back:
+        d.line((CX0 + 4, TOP_Y + 28, CX0 + 18, TOP_Y + 14, CX0 + 4, TOP_Y), fill=INK, width=2)
+    if star:
+        star_points(d, CX1 - 16, TOP_Y + 25, 10, PRIMARY)
+    if actions:
+        d.ellipse((CX1 - 46, TOP_Y + 14, CX1 - 30, TOP_Y + 30), outline=INK, width=2)
+        d.line((CX1 - 30, TOP_Y + 30, CX1 - 22, TOP_Y + 38), fill=INK, width=2)
+
+
+def star_points(d, cx, cy, r, color):
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    d.polygon(pts, fill=color)
+
+
+TABS = ["今天", "图谱", "3D", "练习", "收藏", "我的"]
+
+
+def navbar(d, selected, show_all_labels=True):
+    d.line((SX0, NAV_Y, SX1, NAV_Y), fill=SURFACE_VARIANT, width=2)
+    slot = (SX1 - SX0) / 6
+    for i, name in enumerate(TABS):
+        cx = SX0 + slot * (i + 0.5)
+        active = i == selected
+        col = PRIMARY if active else MUTED
+        rrect(d, (cx - 17, NAV_Y + 8, cx + 17, NAV_Y + 42), 16,
+              SECONDARY_CONTAINER if active else SURFACE)
+        glyph(d, cx, NAV_Y + 25, i, col)
+        # 源码按官方默认：六个页签都带文字，选中项另有底色指示
+        if active or show_all_labels:
+            text(d, cx, NAV_Y + 44, name, 11, col, anchor="ma")
+    rrect(d, (SX0 + 138, SY1 - 12, SX1 - 138, SY1 - 7), 3, INK)
+
+
+def glyph(d, cx, cy, i, col):
+    if i == 0:  # 家
+        d.polygon([(cx - 9, cy), (cx, cy - 9), (cx + 9, cy)], outline=col)
+        d.rectangle((cx - 7, cy, cx + 7, cy + 9), outline=col)
+    elif i == 1:  # 放大镜
+        d.ellipse((cx - 8, cy - 8, cx + 5, cy + 5), outline=col, width=2)
+        d.line((cx + 5, cy + 5, cx + 10, cy + 10), fill=col, width=2)
+    elif i == 2:  # 定位
+        d.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), outline=col, width=2)
+        d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=col)
+    elif i == 3:  # 笔
+        d.line((cx - 9, cy + 9, cx + 6, cy - 9), fill=col, width=3)
+        d.line((cx - 9, cy + 9, cx - 5, cy + 5), fill=col, width=2)
+    elif i == 4:
+        star_points(d, cx, cy, 10, col)
+    else:  # 齿轮
+        d.ellipse((cx - 8, cy - 8, cx + 8, cy + 8), outline=col, width=2)
+        d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=col)
+
+
+def phone(title, note=""):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    rrect(d, (15, 30, 415, 890), 46, SHELL, SHELL_EDGE, 2)
+    rrect(d, (SX0, SY0, SX1, SY1), 38, SURFACE)
+    text(d, 24, 8, title, 15, NAVY)
+    if note:
+        text(d, 406, 9, note, 11, MUTED, anchor="ra")
+    # 状态栏
+    text(d, SX0 + 18, SY0 + 12, "13:40", 13, INK)
+    text(d, SX1 - 18, SY0 + 12, "5G  ▮▮▮  87%", 11, INK, anchor="ra")
+    d.ellipse((W / 2 - 7, SY0 + 8, W / 2 + 7, SY0 + 22), fill=SHELL_EDGE)
+    d.line((SX0 + 10, TOP_Y - 4, SX1 - 10, TOP_Y - 4), fill="#F2EDF7", width=1)
+    return img, d
+
+
+def label_chip(d, x, y, s, size=11):
+    f = font(size)
+    w = tw(d, s, f) + 20
+    rrect(d, (x, y, x + w, y + 24), 12, SECONDARY_CONTAINER)
+    text(d, x + 10, y + 5, s, size, INK)
+    return w
+
+
+def body_figure(d, box, accent=CYAN, dots=False):
+    """按离线查看器的姿态画一个简化人体，标注这是示意图。"""
+    x0, y0, x1, y1 = box
+    cx = (x0 + x1) / 2
+    rrect(d, box, 12, "#0C1B2A")
+    head_r = (x1 - x0) * 0.085
+    d.ellipse((cx - head_r, y0 + 22, cx + head_r, y0 + 22 + head_r * 2.1),
+              outline="#D8E6EF", width=2)
+    neck = y0 + 22 + head_r * 2.1
+    d.line((cx, neck, cx, neck + 14), fill="#D8E6EF", width=2)
+    shoulder = neck + 16
+    d.line((cx - 52, shoulder, cx + 52, shoulder), fill=accent, width=3)
+    d.line((cx - 52, shoulder, cx - 40, shoulder + 92), fill="#D8E6EF", width=3)
+    d.line((cx + 52, shoulder, cx + 40, shoulder + 92), fill="#D8E6EF", width=3)
+    d.rounded_rectangle((cx - 38, shoulder, cx + 38, shoulder + 132), radius=22,
+                        outline="#D8E6EF", width=2)
+    d.line((cx - 38, shoulder + 132, cx - 30, y1 - 26), fill="#D8E6EF", width=3)
+    d.line((cx + 38, shoulder + 132, cx + 30, y1 - 26), fill="#D8E6EF", width=3)
+    d.ellipse((cx - 16, shoulder + 34, cx + 16, shoulder + 66), outline=ORANGE, width=2)
+    if dots:
+        for px, py in ((cx - 40, shoulder + 92), (cx + 40, shoulder + 92),
+                       (cx - 30, y1 - 40), (cx + 30, y1 - 40),
+                       (cx, shoulder + 20), (cx - 12, y0 + 22 + head_r)):
+            d.ellipse((px - 4, py - 4, px + 4, py + 4), fill=ORANGE)
+    text(d, x0 + 12, y1 - 20, "人体网格示意", 10, "#8FA6B8")
+
+
+def save(img, outdir, name):
+    p = Path(outdir) / name
+    img.save(p)
+    return p
+
+
+# ---------- 各界面 ----------
+
+def first_run(outdir):
+    img, d = phone("① 首启引导 · FirstRunScreen", "按源码绘制")
+    rrect(d, (W / 2 - 48, 220, W / 2 + 48, 316), 20, NAVY)
+    d.ellipse((W / 2 - 22, 240, W / 2 + 22, 284), outline=CYAN, width=3)
+    d.line((W / 2 - 34, 296, W / 2 + 34, 296), fill=ORANGE, width=3)
+    text(d, W / 2, 336, "层见", 30, INK, anchor="ma")
+    wrap(d, 64, 382,
+         "填一个 GitHub 令牌，运行日志会每 15 分钟自动送到仓库，随时能翻看、查问题、安排后面的开发。",
+         15, 300, INK, 24)
+    field(d, 56, 470, 318, "GitHub 令牌", trailing="显示")
+    button(d, 56, 548, 318, 48, "开启自动上传")
+    text(d, W / 2, 612, "先跳过，日志只存本机", 14, PRIMARY, anchor="ma")
+    wrap(d, 64, 650, "令牌保存在系统加密存储里，日志正文只记运行事件与设备信息。",
+         12, 300, MUTED, 18)
+    return save(img, outdir, "01_首启引导.png")
+
+
+def home(outdir):
+    img, d = phone("② 今天 · HomeScreen", "按源码绘制")
+    topbar(d, "今天 · 层见")
+    text(d, CX0, CONTENT_Y, "一层层看清楚人体，今天从哪儿开始都行", 13, MUTED)
+    y = CONTENT_Y + 28
+    for (a, b), (c, e) in [(("今天答题", "0 道"), ("连续学习", "0 天")),
+                            (("收藏", "0 个"), ("待复习", "0 题"))]:
+        for x, (lab, val) in ((CX0, (a, b)), (CX0 + 182, (c, e))):
+            card(d, x, y, 176, 74, SECONDARY_CONTAINER)
+            text(d, x + 14, y + 12, lab, 12, MUTED)
+            text(d, x + 14, y + 32, val, 24, INK)
+        y += 84
+    text(d, CX0, y, "一共看过 0 个条目", 12, MUTED)
+    y += 26
+    card(d, CX0, y, 358, 112, PRIMARY_CONTAINER)
+    text(d, CX0 + 16, y + 12, "今天认识一个", 12, MUTED)
+    text(d, CX0 + 16, y + 32, "颅骨", 22, INK)
+    text(d, CX0 + 16, y + 60, "Skull", 13, INK)
+    wrap(d, CX0 + 16, y + 80, "运动系统 · 点开看详情", 12, 320, MUTED, 18, 1)
+    y += 124
+    button(d, CX0, y, 175, 40, "随堂十题", True)
+    button(d, CX0 + 183, y, 175, 40, "错题重练", False)
+    y += 48
+    for i, lab in enumerate(("十二系统", "搜结构", "3D 人体")):
+        button(d, CX0 + i * 120, y, 112, 38, lab, False, 12)
+    y += 46
+    button(d, CX0, y, 358, 40, "看学习报告 · 三十天与十二系统", False, 13)
+    y += 52
+    text(d, CX0, y, "按系统练", 17, INK)
+    y += 30
+    x = CX0
+    for name in ("运动系统", "消化系统", "呼吸系统", "循环系统"):
+        w = tw(d, name, font(12)) + 24
+        if x + w > CX1:
+            break
+        card(d, x, y, w, 32, CARD, OUTLINE)
+        text(d, x + 12, y + 8, name, 12, INK)
+        x += w + 8
+    y += 44
+    text(d, CX0, y, "最近看过的", 17, INK)
+    wrap(d, CX0, y + 28, "点开一个结构，这里就会留下记录", 12, 320, MUTED, 18, 1)
+    navbar(d, 0)
+    return save(img, outdir, "02_今天.png")
+
+
+def atlas(outdir):
+    img, d = phone("③ 图谱 · AtlasScreen", "按源码绘制")
+    topbar(d, "图谱 · 十二系统", actions=2)
+    y = CONTENT_Y + 4
+    systems = ["运动系统", "消化系统", "呼吸系统", "循环系统",
+               "泌尿系统", "神经系统", "内分泌系统", "生殖系统",
+               "感觉器官", "淋巴与免疫", "皮肤与附属器", "腹膜与体腔"]
+    ens = ["Locomotor system", "Digestive system", "Respiratory system", "Circulatory system",
+           "Urinary system", "Nervous system", "Endocrine system", "Reproductive system",
+           "Sensory organs", "Lymphatic & immune", "Integumentary system", "Peritoneum & cavities"]
+    for i in range(6):
+        for j in range(2):
+            k = i * 2 + j
+            x = CX0 + j * 182
+            card(d, x, y, 176, 86, SECONDARY_CONTAINER)
+            text(d, x + 12, y + 10, systems[k], 15, INK)
+            wrap(d, x + 12, y + 34, ens[k], 10, 152, MUTED, 14, 1)
+            text(d, x + 12, y + 60, "8 个结构", 11, MUTED)
+        y += 94
+    card(d, CX0, y, 358, 92, PRIMARY_CONTAINER)
+    text(d, CX0 + 16, y + 12, "经络穴位", 17, INK)
+    text(d, CX0 + 16, y + 38, "十四经 · 124 个常用穴", 13, INK)
+    wrap(d, CX0 + 16, y + 60, "按经脉分组，搜穴名、国际代码或部位都能找到", 11, 326, MUTED, 16, 1)
+    navbar(d, 1)
+    return save(img, outdir, "03_图谱.png")
+
+
+def meridian(outdir):
+    img, d = phone("④ 经络穴位 · MeridianScreen", "按源码绘制")
+    topbar(d, "经络穴位 · 十四经")
+    field(d, CX0, CONTENT_Y, 358, "搜穴名、国际代码或经脉名", "足三里", h=56)
+    wrap(d, CX0, CONTENT_Y + 64,
+         "124 个常用穴，按 WHO 标准十四经分组；点开看归经与定位，也能收藏写笔记",
+         11, 340, MUTED, 16, 2)
+    y = CONTENT_Y + 104
+    rrect(d, (CX0, y, CX1, y + 28), 0, SURFACE)
+    text(d, CX0, y + 6, "手太阴肺经 · 11 穴", 14, INK)
+    y += 32
+    rows = [("中府", "LU1 Zhongfu", "手太阴肺经 · 胸前壁外上方"),
+            ("云门", "LU2 Yunmen", "手太阴肺经 · 锁骨下窝凹陷中"),
+            ("尺泽", "LU5 Chize", "手太阴肺经 · 肘横纹中")]
+    for zh, en, note in rows:
+        card(d, CX0, y, 358, 66, CARD, OUTLINE)
+        text(d, CX0 + 12, y + 8, zh, 17, INK)
+        text(d, CX1 - 12, y + 10, "LU1" if zh == "中府" else en.split()[0], 12, MUTED, anchor="ra")
+        text(d, CX0 + 12, y + 32, en, 11, MUTED)
+        text(d, CX0 + 12, y + 48, note, 11, MUTED)
+        y += 74
+    rrect(d, (CX0, y, CX1, y + 28), 0, SURFACE)
+    text(d, CX0, y + 6, "手阳明大肠经 · 20 穴", 14, INK)
+    navbar(d, 1)
+    return save(img, outdir, "04_经络穴位.png")
+
+
+def viewer(outdir, mode, name, note, dots=False, acu=False):
+    img, d = phone(name, "按源码绘制")
+    topbar(d, "3D 人体")
+    x = CX0 - 4
+    for lab in ("在线全量", "离线全量", "离线穴位"):
+        x += chip(d, x, CONTENT_Y, lab, selected=(lab == mode)) + 10
+    summary = {
+        "在线全量": "需联网 · 2234 个可点结构 · 最细",
+        "离线全量": "装包自带 · 飞行模式可用 · 中文界面",
+        "离线穴位": "124 穴 · 十四经连线 · 可转可点",
+    }[mode]
+    text(d, CX0, CONTENT_Y + 44, summary, 11, MUTED)
+    # 源码里说明文字 weight(1f) 与右侧「穴位」开关并排，文字按剩余宽度换行。
+    wrap(d, CX0, CONTENT_Y + 62, note, 11, 250 if acu else 320, MUTED, 16, 2)
+    y = CONTENT_Y + 100
+    if acu:
+        chip(d, CX1 - 76, CONTENT_Y + 62, "穴位", selected=True)
+    body_figure(d, (CX0, y, CX1, 760), accent=CYAN if not acu else ORANGE, dots=dots)
+    # 站点里的中文控件
+    rrect(d, (CX0 + 8, y + 10, CX0 + 116, y + 42), 8, "#13263B", "#2D4A63")
+    text(d, CX0 + 18, y + 18, "人体图谱 3D", 12, "#EAF4F8")
+    for i, sysname in enumerate(("骨骼", "肌肉", "心脏", "动脉", "神经系统")):
+        d.ellipse((CX0 + 12, y + 58 + i * 22, CX0 + 20, y + 66 + i * 22),
+                  fill=("#E2D9BA", "#A85B50", "#B96760", "#C05245", "#D8B565")[i])
+        text(d, CX0 + 26, y + 54 + i * 22, sysname, 11, "#DCEBF2")
+    rrect(d, (CX1 - 112, y + 10, CX1 - 8, y + 40), 8, "#13263B", "#2D4A63")
+    text(d, CX1 - 104, y + 18, "查找结构", 11, "#EAF4F8")
+    if not acu:
+        rrect(d, (CX0 + 8, 720, CX1 - 8, 752), 16, "#13263B", "#2D4A63")
+        text(d, CX0 + 20, 728, "展开人体", 11, "#EAF4F8")
+        d.line((CX0 + 100, 740, CX1 - 60, 740), fill="#3E6280", width=3)
+        d.ellipse((CX0 + 100, 735, CX0 + 112, 747), fill=CYAN)
+        text(d, CX1 - 52, 728, "0%", 11, "#EAF4F8")
+    else:
+        for i, lab in enumerate(("半透明", "自动旋转", "复位")):
+            button(d, CX0 + i * 120, 768, 112, 36, lab, False, 12)
+    if acu:
+        card(d, CX0 + 8, 700, 210, 62, "#13263B", "#2D4A63")
+        text(d, CX0 + 20, 708, "足三里 · ST36", 13, "#EAF4F8")
+        text(d, CX0 + 20, 730, "足阳明胃经 · 教学定位", 11, "#9FB6C6")
+    navbar(d, 2)
+    return save(img, outdir, f"05_3D_{mode}.png")
+
+
+def quiz(outdir):
+    img, d = phone("⑥ 练习 · QuizScreen", "按源码绘制")
+    topbar(d, "随堂练习")
+    x = CX0
+    for lab in ("随堂十题", "按系统练", "错题重练"):
+        x += chip(d, x, CONTENT_Y, lab, selected=(lab == "随堂十题")) + 8
+    text(d, CX0, CONTENT_Y + 48, "第 1 / 10 题 · 已得 0 分", 12, MUTED)
+    y = CONTENT_Y + 74
+    card(d, CX0, y, 358, 300, CARD, OUTLINE)
+    wrap(d, CX0 + 16, y + 16, "颅骨属于下列哪个系统？", 18, 326, INK, 26, 2)
+    for i, opt in enumerate(("运动系统", "消化系统", "呼吸系统", "循环系统")):
+        button(d, CX0 + 16, y + 66 + i * 54, 326, 44, opt, True, 14)
+    navbar(d, 3)
+    return save(img, outdir, "06_练习.png")
+
+
+def notes(outdir):
+    img, d = phone("⑦ 收藏 · NotesScreen（空态）", "按源码绘制")
+    topbar(d, "收藏与笔记")
+    text(d, W / 2, 420, "还没有收藏", 20, INK, anchor="ma")
+    wrap(d, 76, 456, "去图谱里点开一个结构，右上角点星星就收进来了",
+         14, 280, MUTED, 22, 2)
+    navbar(d, 4)
+    return save(img, outdir, "07_收藏空态.png")
+
+
+def settings(outdir):
+    img, d = phone("⑧ 我的 · SettingsScreen", "按源码绘制")
+    topbar(d, "我的 · 设置")
+    y = CONTENT_Y
+    text(d, CX0, y, "换机备份", 17, INK)
+    y += 26
+    wrap(d, CX0, y, "收藏、笔记、错题和学习记录打成一个文件，存到手机里或发给自己的新手机",
+         12, 340, MUTED, 18, 2)
+    y += 44
+    button(d, CX0, y, 358, 42, "导出备份", True)
+    y += 50
+    button(d, CX0, y, 358, 42, "从备份恢复", False)
+    y += 58
+    text(d, CX0, y, "日志自动上传", 17, INK)
+    y += 26
+    wrap(d, CX0, y, "已开启：每 15 分钟上传当天日志，进入页面也记一行",
+         12, 340, MUTED, 18, 1)
+    y += 28
+    field(d, CX0, y, 358, "GitHub 令牌", value="", h=54)
+    y += 62
+    button(d, CX0, y, 358, 42, "保存并开启上传", True)
+    y += 50
+    button(d, CX0, y, 358, 40, "导出完整日志（Markdown）", False, 13)
+    y += 48
+    text(d, CX0, y, "清除已保存的令牌", 13, PRIMARY)
+    y += 32
+    card(d, CX0, y, 358, 128, CARD, OUTLINE)
+    text(d, CX0 + 12, y + 8, "关于层见", 14, INK)
+    for i, line in enumerate((
+        "0.9.1 · com.anatomyforge.app",
+        "96 个结构、124 个常用穴、十二系统、三档 3D",
+        "离线全量 2234 个结构，界面已翻成中文",
+        "0.9.0 起同一证书，新版直接覆盖装",
+    )):
+        text(d, CX0 + 12, y + 30 + i * 19, line, 10, MUTED)
+    navbar(d, 5)
+    return save(img, outdir, "08_我的.png")
+
+
+def report(outdir):
+    img, d = phone("⑨ 学习报告 · ReportScreen", "按源码绘制")
+    topbar(d, "学习报告", back=True)
+    y = CONTENT_Y
+    for i, (lab, val) in enumerate((("看过结构", "0 个"), ("累计答题", "0 道"), ("连续学习", "0 天"))):
+        card(d, CX0 + i * 120, y, 112, 66, SECONDARY_CONTAINER)
+        text(d, CX0 + i * 120 + 10, y + 10, lab, 10, MUTED)
+        text(d, CX0 + i * 120 + 10, y + 30, val, 17, INK)
+    y += 82
+    text(d, CX0, y, "最近 30 天", 17, INK)
+    y += 30
+    card(d, CX0, y, 358, 132, CARD, OUTLINE)
+    for i in range(30):
+        col, row = i % 10, i // 10
+        rrect(d, (CX0 + 14 + col * 34, y + 14 + row * 34,
+                  CX0 + 14 + col * 34 + 26, y + 14 + row * 34 + 26), 5, SURFACE_VARIANT)
+    text(d, CX0 + 14, y + 116, "11-04", 10, MUTED)
+    text(d, CX1 - 14, y + 116, "今天", 10, MUTED, anchor="ra")
+    y += 142
+    text(d, CX0, y, "颜色越深，那天看的结构和答的题越多", 11, MUTED)
+    y += 24
+    text(d, CX0, y, "十二系统看了多少", 17, INK)
+    y += 30
+    for name in ("运动系统", "消化系统", "呼吸系统"):
+        card(d, CX0, y, 358, 52, CARD, OUTLINE)
+        text(d, CX0 + 12, y + 8, name, 12, INK)
+        text(d, CX1 - 12, y + 8, "0 / 8", 10, MUTED, anchor="ra")
+        rrect(d, (CX0 + 12, y + 34, CX1 - 12, y + 40), 3, SURFACE_VARIANT)
+        y += 60
+    text(d, CX0, y + 4, "点开一个结构，报告就热闹起来了", 12, MUTED)
+    navbar(d, 0)
+    return save(img, outdir, "09_学习报告.png")
+
+
+def search(outdir):
+    img, d = phone("⑩ 搜索 · SearchScreen（空态）", "按源码绘制")
+    topbar(d, "搜索结构")
+    field(d, CX0, CONTENT_Y, 358, "输中文名、英文名或 FMA 编号", h=56)
+    text(d, CX0, CONTENT_Y + 66, "试试这些，或直接输结构名", 11, MUTED)
+    x = CX0
+    for term in ("心脏", "股骨", "足三里", "胃"):
+        w = tw(d, term, font(12)) + 24
+        card(d, x, CONTENT_Y + 88, w, 32, CARD, OUTLINE)
+        text(d, x + 12, CONTENT_Y + 96, term, 12, INK)
+        x += w + 8
+    wrap(d, CX0, CONTENT_Y + 134, "共 220 条，结构、穴位、中文名、英文名、编号、部位、系统都能搜到",
+         11, 340, MUTED, 18, 2)
+    navbar(d, 1)
+    return save(img, outdir, "10_搜索空态.png")
+
+
+def detail(outdir):
+    img, d = phone("⑪ 详情 · DetailScreen", "按源码绘制")
+    topbar(d, "颅骨", back=True, star=True)
+    y = CONTENT_Y
+    text(d, CX0, y, "Skull", 17, INK)
+    y += 30
+    x = CX0
+    for s in ("运动系统", "头", "FMA:5018"):
+        x += label_chip(d, x, y, s) + 8
+    y += 36
+    card(d, CX0, y, 358, 92, CARD, OUTLINE)
+    text(d, CX0 + 12, y + 8, "功能", 12, MUTED)
+    wrap(d, CX0 + 12, y + 30, "构成头部骨性支架，保护脑与感觉器官，并为咀嚼肌提供附着点。",
+         12, 330, INK, 18, 3)
+    y += 102
+    card(d, CX0, y, 358, 78, CARD, OUTLINE)
+    text(d, CX0 + 12, y + 8, "临床联系", 12, MUTED)
+    wrap(d, CX0 + 12, y + 30, "颅骨骨折与颅内压评估常以骨性标志定位。", 12, 330, INK, 18, 2)
+    y += 88
+    text(d, CX0, y, "内容用于医学教育，不构成诊疗建议", 11, MUTED)
+    y += 24
+    field(d, CX0, y, 358, "我的笔记", h=92)
+    y += 104
+    button(d, CX0, y, 120, 42, "保存笔记", True)
+    button(d, CX0 + 132, y, 226, 42, "在 3D 中看", True)
+    navbar(d, 1)
+    return save(img, outdir, "11_详情.png")
+
+
+def system_list(outdir):
+    img, d = phone("⑫ 系统内页 · SystemScreen", "按源码绘制")
+    topbar(d, "运动系统", back=True)
+    rows = [("颅骨", "Skull", "头", "构成头部骨性支架，保护脑与感觉器官"),
+            ("下颌骨", "Mandible", "面", "构成下颌，承载下牙并参与咀嚼"),
+            ("脊柱", "Vertebral column", "躯干", "支撑躯干、保护脊髓并参与姿势维持")]
+    y = CONTENT_Y
+    for zh, en, region, fn in rows:
+        card(d, CX0, y, 358, 92, CARD, OUTLINE)
+        text(d, CX0 + 12, y + 8, zh, 16, INK)
+        text(d, CX1 - 12, y + 10, region, 11, MUTED, anchor="ra")
+        text(d, CX0 + 12, y + 32, en, 11, MUTED)
+        wrap(d, CX0 + 12, y + 52, fn, 11, 330, MUTED, 16, 2)
+        y += 100
+    navbar(d, 1)
+    return save(img, outdir, "12_系统内页.png")
+
+
+def contact_sheet(paths, outdir):
+    cols, rows = 4, 4
+    cellw, cellh = 215, 465
+    sheet = Image.new("RGB", (cols * cellw, rows * cellh + 40), "#FFFFFF")
+    d = ImageDraw.Draw(sheet)
+    text(d, 16, 10, "层见 · 按源码绘制的带壳界面一览（给研究员看图用）", 18, NAVY)
+    for i, p in enumerate(paths[:16]):
+        im = Image.open(p).convert("RGB").resize((cellw, cellh))
+        sheet.paste(im, ((i % cols) * cellw, 40 + (i // cols) * cellh))
+    out = Path(outdir) / "00_界面总览.png"
+    sheet.save(out)
+    return out
+
+
+def main():
+    outdir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/data/workspace/层见界面评审")
+    outdir.mkdir(parents=True, exist_ok=True)
+    root = Path(__file__).resolve().parents[1]
+    structures = json.loads((root / "app/src/main/assets/anatomy/structures.json").read_text(encoding="utf-8"))
+    print(f"词表核对：{len(structures['structures'])} 个解剖结构")
+
+    paths = [
+        first_run(outdir), home(outdir), atlas(outdir), meridian(outdir),
+        viewer(outdir, "在线全量", "⑤ 3D · 在线全量 ViewerScreen",
+               "2234 个可点结构、十五个系统层、按 FMA 检索，来自开源 human-atlas，联网时最全。"),
+        viewer(outdir, "离线全量", "⑤ 3D · 离线全量 ViewerScreen",
+               "2234 个结构、十五个系统层、搜索与爆炸图全在安装包里，断网也能点结构、切系统、拉开来细看。"),
+        viewer(outdir, "离线穴位", "⑤ 3D · 离线穴位 ViewerScreen",
+               "人体、十四经连线与 124 个常用穴都在安装包里，断网也能转、点亮穴位看中文定位。",
+               dots=True, acu=True),
+        quiz(outdir), notes(outdir), settings(outdir), report(outdir),
+        search(outdir), detail(outdir), system_list(outdir),
+    ]
+    sheet = contact_sheet(paths, outdir)
+    print(f"共 {len(paths)} 张单页 + 1 张总览")
+    for p in [sheet, *paths]:
+        print(p)
+
+
+if __name__ == "__main__":
+    main()

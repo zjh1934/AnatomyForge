@@ -66,6 +66,9 @@ class AnatomyRepositoryImpl @Inject constructor(
         }
     }
 
+    /** 合并后的词表条数：解剖结构 + 经络穴位，搜索页直接读这个数。 */
+    override fun totalCount(): Int = structures.size
+
     override fun findByFma(fma: String): Structure? = structures.firstOrNull { it.fma == fma }
 
     /** 十四经按 WHO 标准顺序，词表里每条穴位的 region 就是经脉中文名。 */

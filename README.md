@@ -8,7 +8,7 @@
 |---|---|
 | 软件名 | **层见**（英文 AnatomyForge） |
 | 包名 | `com.anatomyforge.app` |
-| 当前版本 | 0.9.0 |
+| 当前版本 | 0.9.1 |
 | LOGO | 三层错位人体 + 剖切线，深蓝配青橙白，SVG 源在 `assets/brand/logo.svg` |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
@@ -20,7 +20,7 @@
 
 0.9.0 起每个包都用 `signing/debug.keystore` 这一张证书签名，云端出包时 `apksigner verify --print-certs` 会跟 `signing/certificate.sha256` 对一次，指纹一致才发版。以后下载新版直接点覆盖安装，收藏、笔记、错题都留着。手上装的是 0.8.0 的话，这一版先卸一次旧版：老包是临时 runner 生成的证书，私钥随机器走了。升级前在「我的」里导出一次备份，装好再恢复，数据照样完整。
 
-0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB，0.9.0 体积基本一样。
+0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB；0.9.1 让六个页签都带文字、日志记页面轨迹，体积基本一样。
 
 ## 现在能用的
 
@@ -59,6 +59,7 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 ## 日志
 
 - 运行事件落到按天分片的本地 Markdown，「我的」里一键导出完整日志。
+- 每次进入页面按官方 `NavController` 的集中监听记一行路由名，日志里能还原「今天 → 图谱 → 详情」这样的路径；只写路由名，不写搜索词与结构编号。
 - 首次打开可填 GitHub 令牌，之后每 15 分钟自动把当天日志经 GitHub Contents API 送到仓库 `logs/` 目录。
 - 跳过也照常记本地日志；令牌存在系统加密存储里，日志正文只记运行事件与设备信息。
 - 云端每次构建都把编译记录刷新到 `logs/build/latest.md`，成功留 80 行，失败留 300 行。
@@ -71,7 +72,8 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 
 | 这块 | 借鉴 |
 |---|---|
-| 六个页签与页面跳转 | Android Developers 的 NavigationBar + Scaffold、Navigation Compose 2.8 类型安全路由 |
+| 六个页签与页面跳转 | Android Developers 的 NavigationBar + Scaffold、Navigation Compose 2.8 类型安全路由，`NavigationBarItem` 官方默认让六项都带文字标签 |
+| 页面轨迹日志 | Android Developers `NavController` 的 `addOnDestinationChangedListener` 集中监听与 `removeOnDestinationChangedListener` 注销，配 `DisposableEffect` |
 | 今天首页与学习报告 | Now in Android 的 ForYou 卡片流、TimeImprint 与 Compose-HeatMap 的格子思路、Canvas 自绘 |
 | 换机备份 | Room-DB-Export-Import 的 CreateDocument / OpenDocument 写法，RideLogApp 的 JSON 合并恢复 |
 | 经络穴位词表 | WHO《Standard Acupuncture Nomenclature》第二版的十四经代码、FHIR 中医穴位代码系统、Compose 官方 `stickyHeader` |
@@ -88,7 +90,7 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 
 ## 接手
 
-每次开工读根目录 [项目记忆.md](项目记忆.md)，那一页讲完整个项目；每次交付前重写那一页。`aoci.code.txt` 是逐文件的认知索引，改完源码跑 `python3 tools/aoci_index.py --fingerprint` 与 `--drift` 刷新。开发做法写在 [CONTRIBUTING.md](CONTRIBUTING.md)。
+每次开工读根目录 [项目记忆.md](项目记忆.md)，那一页讲完整个项目；每次交付前重写那一页。`aoci.code.txt` 是逐文件的认知索引，改完源码跑 `python3 tools/aoci_index.py --fingerprint` 与 `--drift` 刷新。开发做法写在 [CONTRIBUTING.md](CONTRIBUTING.md)。`python3 tools/draw_review_screens.py /data/workspace/层见界面评审` 按当前源码重画一套带手机外壳的界面示意图，改了界面就重画一次，给评审看图用。
 
 ## 下一步
 
