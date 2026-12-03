@@ -154,6 +154,14 @@
 - Android Developers `PackageInfo.versionName`：关于卡片从系统读版本号
 - `Thread.setDefaultUncaughtExceptionHandler` 的成熟写法：先保留系统原处理器，记完崩溃原样交还
 - Android Developers `WorkerParameters.getRunAttemptCount`：上传失败日志带重试次数，配合 HTTP 码区分令牌失效与网络波动
+- Android Developers「在 Compose 中封装 WebView」：Compose `AndroidView` 里 WebView 显式给 `MATCH_PARENT` 布局尺寸，避免部分机型量出 0 高
+- Android Developers「拦截 JavaScript 控制台消息」：`WebChromeClient.onConsoleMessage` 把网页控制台消息转进运行日志
+- Android Developers `WebViewAssetLoader` / `WebResourceResponse`：本机资产按同源 HTTPS 站点分发，gzip 分片在 Android 侧用 `GZIPInputStream` 解开后交给页面
+- Android Developers「使用 JavaScript 控制台日志进行调试」：页面装载完成后注入渲染探针，回传画布与 WebGL 状态
+- Three.js 官方 `webgl_clipping_stencil` 示例：背面递增、正面递减写模板，`NotEqualStencilFunc` 在切面位置渲染封盖平面，每个切面单独一组并清一次模板
+- Three.js 官方 `webgl_clipping` 示例：`THREE.Plane`、`renderer.localClippingEnabled`、`material.clippingPlanes`，只改 `constant` 即时切且无需重编着色器
+- `human-atlas` 上游 `atlas.json` 与 gzip 分片字节布局：`Float32` 顶点、`Int16` 法线、`Uint32` 索引，`DecompressionStream('gzip')` 解开；剖面页只读同一份资产，产物一行不动
+- 3DBody 断层功能公开资料：横、矢、冠三个方向拖动虚拟切面，二维断面与三维结构同步定位，作为剖面档的功能口径
 - 边界声明：只读实现思路，界面与业务代码在本工程自写
 
 ## A16 · 学习报告与换机备份的写法借鉴

@@ -346,16 +346,17 @@ def meridian(outdir):
     return save(img, outdir, "04_经络穴位.png")
 
 
-def viewer(outdir, mode, name, note, dots=False, acu=False, offline_warning=False):
+def viewer(outdir, mode, name, note, dots=False, acu=False, offline_warning=False, fallback_note=False):
     img, d = phone(name, "按源码绘制")
     topbar(d, "3D 人体")
     x = CX0 - 4
-    for lab in ("在线全量", "离线全量", "离线穴位"):
-        x += chip(d, x, CONTENT_Y, lab, selected=(lab == mode)) + 10
+    for lab in ("在线全量", "离线全量", "离线穴位", "三轴剖面"):
+        x += chip(d, x, CONTENT_Y, lab, selected=(lab == mode), size=11) + 6
     summary = {
-        "在线全量": "需联网 · 2234 个可点结构 · 最细",
+        "在线全量": "上游演示站 · 连不上自动回落离线全量",
         "离线全量": "装包自带 · 飞行模式可用 · 中文界面",
         "离线穴位": "124 穴 · 十四经连线 · 可转可点",
+        "三轴剖面": "横矢冠三根切面 · 实心断面 · 点结构定位",
     }[mode]
     text(d, CX0, CONTENT_Y + 44, summary, 11, MUTED)
     # 源码里说明文字 weight(1f) 与右侧「穴位」开关并排，文字按剩余宽度换行。
@@ -368,6 +369,11 @@ def viewer(outdir, mode, name, note, dots=False, acu=False, offline_warning=Fals
         card(d, CX0 + 8, y + 8, 342, 62, TERTIARY_CONTAINER, ORANGE)
         wrap(d, CX0 + 20, y + 16,
              "现在没网，在线全量打不开；点上面的「离线全量」，装包里那套照样能点",
+             11, 318, INK, 16, 2)
+    if fallback_note:
+        card(d, CX0 + 8, y + 8, 342, 62, TERTIARY_CONTAINER, ORANGE)
+        wrap(d, CX0 + 20, y + 16,
+             "上游演示站这次没连上，已切到装包里的离线全量，2234 个结构照样能点",
              11, 318, INK, 16, 2)
     # 站点里的中文控件
     rrect(d, (CX0 + 8, y + 10, CX0 + 116, y + 42), 8, "#13263B", "#2D4A63")
@@ -392,8 +398,57 @@ def viewer(outdir, mode, name, note, dots=False, acu=False, offline_warning=Fals
         text(d, CX0 + 20, 708, "足三里 · ST36", 13, "#EAF4F8")
         text(d, CX0 + 20, 730, "足阳明胃经 · 教学定位", 11, "#9FB6C6")
     navbar(d, 2)
-    suffix = "_断网" if offline_warning else ""
+    suffix = "_断网" if offline_warning else ("_自动回落" if fallback_note else "")
     return save(img, outdir, f"05_3D_{mode}{suffix}.png")
+
+
+def section_screen(outdir):
+    img, d = phone("⑤ 3D · 三轴剖面 ViewerScreen", "按源码绘制")
+    topbar(d, "3D 人体")
+    x = CX0 - 4
+    for lab in ("在线全量", "离线全量", "离线穴位", "三轴剖面"):
+        x += chip(d, x, CONTENT_Y, lab, selected=(lab == "三轴剖面"), size=11) + 6
+    text(d, CX0, CONTENT_Y + 44, "横矢冠三根切面 · 实心断面 · 点结构定位", 11, MUTED)
+    wrap(d, CX0, CONTENT_Y + 62,
+         "横、矢、冠三根切面 · 2234 个结构一起切，切口补成实心断面，点断面上的结构三维里同步框出来。",
+         11, 330, MUTED, 16, 2)
+
+    y = CONTENT_Y + 100
+    body_figure(d, (CX0, y, CX1, 628), accent=CYAN)
+    # 横断面：一条水平切线，切口补成暖橙实心面
+    cut_y = y + 176
+    d.line((CX0 + 16, cut_y, CX1 - 16, cut_y), fill=ORANGE, width=3)
+    d.ellipse((W / 2 - 54, cut_y - 16, W / 2 + 54, cut_y + 16), fill=ORANGE, outline="#FFD9AE", width=2)
+    d.ellipse((W / 2 - 18, cut_y - 8, W / 2 + 18, cut_y + 8), fill="#B75D1F")
+    text(d, CX0 + 12, y + 12, "层见 · 三轴剖面", 12, "#EAF4F8")
+    text(d, CX0 + 12, y + 34, "2234 个结构", 10, "#9FB6C6")
+    card(d, CX0 + 12, 574, 210, 48, "#13263B", "#2D4A63")
+    text(d, CX0 + 22, 580, "颅骨 · Skull", 12, "#EAF4F8")
+    text(d, CX0 + 22, 600, "骨骼系统 · 点结构定位", 10, "#9FB6C6")
+
+    y = 640
+    text(d, CX0, y, "拖切面看里头 · 推回 0 就收起", 11, MUTED)
+    y += 20
+    for label, pct in (("横断面", 46), ("矢状面", 0), ("冠状面", 30)):
+        text(d, CX0, y + 2, label, 11, INK)
+        bx, ex = CX0 + 62, CX1 - 46
+        d.line((bx, y + 9, ex, y + 9), fill=OUTLINE, width=4)
+        px = bx + (ex - bx) * pct / 100
+        if pct:
+            d.line((bx, y + 9, px, y + 9), fill=PRIMARY, width=4)
+        d.ellipse((px - 7, y + 2, px + 7, y + 16), fill=PRIMARY)
+        text(d, CX1, y + 2, f"{pct}%", 10, MUTED, anchor="ra")
+        y += 24
+    y += 2
+    x = CX0
+    for lab in ("正面", "俯视", "侧面"):
+        x += chip(d, x, y, lab, selected=(lab == "正面"), size=11) + 8
+    y += 40
+    button(d, CX0, y, 104, 34, "三面复位", True, 12)
+    chip(d, CX0 + 112, y, "透视", selected=False, size=11)
+    text(d, CX1, y + 8, "切口补成实心断面", 10, MUTED, anchor="ra")
+    navbar(d, 2)
+    return save(img, outdir, "05_3D_三轴剖面.png")
 
 
 def quiz(outdir):
@@ -480,7 +535,7 @@ def settings(outdir):
     card(d, CX0, y, 358, 128, CARD, OUTLINE)
     text(d, CX0 + 12, y + 8, "关于层见", 14, INK)
     for i, line in enumerate((
-        "0.9.2 · com.anatomyforge.app",
+        "0.9.3 · com.anatomyforge.app",
         "96 个结构、124 个常用穴、十二系统、三档 3D",
         "离线全量 2234 个结构，界面已翻成中文",
         "0.9.0 起同一证书，新版直接覆盖装",
@@ -589,8 +644,9 @@ def system_list(outdir):
 
 
 def contact_sheet(paths, outdir):
-    cols, rows = 4, 4
+    cols = 4
     cellw, cellh = 215, 465
+    rows = (min(len(paths), 20) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * cellw, rows * cellh + 40), "#FFFFFF")
     d = ImageDraw.Draw(sheet)
     text(d, 16, 10, "层见 · 按源码绘制的带壳界面一览（给研究员看图用）", 18, NAVY)
@@ -612,15 +668,19 @@ def main():
     paths = [
         first_run(outdir), home(outdir), atlas(outdir), meridian(outdir),
         viewer(outdir, "在线全量", "⑤ 3D · 在线全量 ViewerScreen",
-               "需联网 · 2234 个可点结构、十五个系统层、按 FMA 检索，来自开源 human-atlas，联网时最全。"),
+               "上游演示站 · 2234 个可点结构、十五个系统层；站点连不上会自动切到装包里的离线全量。"),
+        viewer(outdir, "在线全量", "⑤ 3D · 在线站连不上自动回落",
+               "上游演示站返回 403，自动切到装包里的离线全量并给一条橙色说明。",
+               fallback_note=True),
         viewer(outdir, "在线全量", "⑤ 3D · 在线全量断网提示",
-               "需联网 · 断网时给一条橙色提示，指路装包自带的离线全量。",
+               "没网时给一条橙色提示，指路装包自带的离线全量。",
                offline_warning=True),
         viewer(outdir, "离线全量", "⑤ 3D · 离线全量 ViewerScreen",
                "装包自带 · 2234 个结构、十五个系统层、搜索与爆炸图全在安装包里，飞行模式也能点。"),
         viewer(outdir, "离线穴位", "⑤ 3D · 离线穴位 ViewerScreen",
                "穴位专用 · 人体、十四经连线与 124 个常用穴都在安装包里，断网也能转、点亮穴位看中文定位。",
                dots=True, acu=True),
+        section_screen(outdir),
         quiz(outdir), quiz_answered(outdir), notes(outdir), settings(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),
     ]

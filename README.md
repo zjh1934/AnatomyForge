@@ -8,7 +8,7 @@
 |---|---|
 | 软件名 | **层见**（英文 AnatomyForge） |
 | 包名 | `com.anatomyforge.app` |
-| 当前版本 | 0.9.2 |
+| 当前版本 | 0.9.3 |
 | LOGO | 三层错位人体 + 剖切线，深蓝配青橙白，SVG 源在 `assets/brand/logo.svg` |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
@@ -20,7 +20,7 @@
 
 0.9.0 起每个包都用 `signing/debug.keystore` 这一张证书签名，云端出包时 `apksigner verify --print-certs` 会跟 `signing/certificate.sha256` 对一次，指纹一致才发版。以后下载新版直接点覆盖安装，收藏、笔记、错题都留着。手上装的是 0.8.0 的话，这一版先卸一次旧版：老包是临时 runner 生成的证书，私钥随机器走了。升级前在「我的」里导出一次备份，装好再恢复，数据照样完整。
 
-0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB；0.9.1 让六个页签都带文字、日志记页面轨迹；0.9.2 把品牌配色、上传失败分级与崩溃记录补齐，体积基本一样。
+0.8.0 把 33 MB 几何数据装进安装包，APK 约 51 MB；0.9.1 让六个页签都带文字、日志记页面轨迹；0.9.2 把品牌配色、上传分级与崩溃记录补齐；0.9.3 添了第四档三轴剖面，复用同一份几何，体积基本一样。
 
 ## 现在能用的
 
@@ -54,6 +54,32 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 
 按源码画出十六张带壳界面图请研究员看图之后，几处反馈也跟着落地：在线全量档断网时给一条橙色提示并指路离线全量；三档说明开头分别点明「需联网」「装包自带」「穴位专用」；收藏空态多一个「逛逛图谱」按钮，搜索空态点明快捷词可点，报告全零时给一句下一步；练习答完立刻写一句对错并展开解析，详情小标题用主色拉开层级；关于卡片版本改从系统 `PackageInfo.versionName` 读，出新版不用手抄。
 
+## 模型显示不出来，这轮怎么修的
+
+真机反馈「线上的模型还是本地的模型都显示不出来」。先在桌面 Chromium 里把三套本机页都跑一遍：canvas 有内容、WebGL 可用、控制台零错误，说明页面和资产本身没问题，问题在在线站可达性与 WebView 侧。查出来三处：
+
+1. **在线演示站返回 403**（`Request denied / No policy rule matched the request`），真机连不上，在线档一进去就是白的。
+2. **安装包里只有 15 个 `.bin.gz`，没有裸 `.bin`**。上游页面在 `DecompressionStream` 不可用时，会回退去请求 `chunk.url` 也就是 `/models/body-0.bin`，`WebViewAssetLoader` 找不到这个文件就放行成一次真联网请求，结果 404，几何分片装不进来 —— 这是本地模型白屏的确凿根因。
+3. **Compose 的 `AndroidView` 里 WebView 没显式给 `MATCH_PARENT` 布局尺寸**，部分机型量出 0 高，页面加载完也是一片空白。
+
+对应改法：
+
+- `AnatomyWebView.shouldInterceptRequest` 把 `/models/*.bin` 和 `/models/*.bin.gz` 两条路径都映射到同一份 gzip，用 `GZIPInputStream` 解开后以 `application/octet-stream` 返回。页面拿到的始终是解压后的字节，`atlas.json` 里的 `bytes` 校验天然通过，跟 WebView 支不支持 `DecompressionStream`、服务器带不带 `Content-Encoding` 全无关。
+- 3D 页默认落到**离线全量**（装包里那份永远能开）。在线档主帧遇到 4xx、网络错误或证书问题，自动切回离线全量并给一条橙色说明，用户不用手动找开关。
+- WebView 显式设 `layoutParams = MATCH_PARENT`，Manifest 写明 `hardwareAccelerated="true"`，补全 `domStorage` / `database` / `loadsImagesAutomatically` 等设置。
+- 按 Android Developers「拦截 JavaScript 控制台消息」接 `onConsoleMessage`，再把 `onPageStarted` / `onPageFinished` / `onReceivedError` / `onReceivedHttpError` 全部写进运行日志。页面装载完成后注入一段渲染探针，隔几秒回看画布，把 `canvas / gl / 宽高 / 状态文字` 经 `__diag` 回传日志 —— 以后真机上看不到模型，翻日志就知道卡在哪一步。
+- 自写的两套页面在 `WebGLRenderer` 创建失败时显示中文错误条并回报日志，不再默默白屏。
+
+验证：`tools/check_gzip_bridge.py` 把 `DecompressionStream` 置空、模拟 Android 侧解压，三套页面全部零 404、canvas 有内容；`tools/check_all_viewers.py` 在同一台 Chromium 里逐页实测，三页控制台零错误。装上新包后，日志里应能看到 `网页 · 离线全量 · render-ready · canvas=true gl=true …` 与 `ready · 2234 个结构 · 15 个分片` 这样的行。
+
+## 三轴剖面怎么切的
+
+3D 页第四档「三轴剖面」复用装包里同一份 2234 结构几何：`viewer/section.js` 把十五个 gzip 分片按 `atlas.json` 的字节偏移读出来，按系统配解剖色合并成一整块几何；三个 `THREE.Plane` 常挂材质，横断面从上往下、矢状面从右往左、冠状面从前往后，滑杆推回 0 就把该平面的 `constant` 推远收起，只改数值不重编着色器。
+
+切口按 Three.js 官方 `webgl_clipping_stencil` 补成实心断面：每个切面一组背面递增、正面递减的模板网格，再用 `NotEqualStencilFunc` 在切面位置渲染暖橙封盖平面，渲染完清一次模板；封盖用其余切面裁剪，三面同切也对齐。横断面是水平面，「俯视」一键把相机转到上方并拉近，「侧视」看矢状面，「透视」让皮肤半透露出内部器官。点断面上的结构，用 `faceIndex` 反查到具体结构，按 `conceptId` 对齐中文词表，卡片给中文名与系统，三维里用橙色包围盒同步框出位置。
+
+静止时跳过整帧渲染，模板那几遍几何不白跑。`tools/check_section_view.py` 用 Chromium 起本地服务实测：十五个分片全命中、2234 结构装好、切面百分比与俯视断面都对、控制台零错误。
+
 ## 中文界面怎么接的
 
 按 Vite 构建期静态替换的成熟做法，自己手写一份逐条对账的文案字典：`tools/localize_atlas.py` 把上游 `app/page.tsx`、`app/anatomy.ts`、`app/scene.tsx`、`app/model-download.ts` 与 `web/index.html` 里的 117 处界面文案换成中文，十五个系统名、系统说明、九个常见结构说明、搜索面板、详情面板、关于面板、加载与报错提示都覆盖，上游哪句改了脚本会当场报出来。结构名与 FMA 编号保留解剖学标准英文术语，检索与在线全量同一套叫法。产物是原生中文页面，React 怎么重渲染都不会把中文冲掉。实测过：本地静态服务器加无头浏览器跑一遍，十五个 gzip 分片全部命中，页面渲染出完整人体、`2,229 个结构可见`、十五个中文系统开关、`展开人体` 滑杆、中文搜索框与「来源与署名」，控制台没有加载错误。
@@ -84,6 +110,10 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 | 品牌主题 | Android Developers `MaterialTheme` + `lightColorScheme` 语义色写法，功能界面只读 `MaterialTheme.colorScheme` |
 | 崩溃与上传分级 | `Thread.setDefaultUncaughtExceptionHandler` 先留原处理器再交还，WorkManager `WorkerParameters.getRunAttemptCount`，`PackageInfo.versionName` 读版本 |
 | 界面评审图 | `tools/draw_review_screens.py` 用 PIL 按源码画带壳示意图，改了界面就重画 |
+| 三轴剖面与实心封盖 | Three.js 官方 `webgl_clipping_stencil`（模板缓冲）与 `webgl_clipping`（`Plane` + `localClippingEnabled`），几何复用 human-atlas 的分片字节布局，功能口径参考 3DBody 公开断层资料 |
+| 剖面页浏览器实测 | `tools/check_section_view.py` 起本地静态服务，Playwright 驱动系统 Chromium 等分片装完、拖切面、切俯视 |
+| 模型显示的 WebView 修复 | Android Developers「在 Compose 中封装 WebView」「加载应用内的内容」「拦截 JavaScript 控制台消息」；`GZIPInputStream` 在 Android 侧解开几何分片，`.bin` 与 `.bin.gz` 双路径兜底 |
+| 三套页面与 gzip 桥自检 | `tools/check_all_viewers.py`、`tools/check_gzip_bridge.py`，Playwright 驱动系统 Chromium |
 | 今天首页与学习报告 | Now in Android 的 ForYou 卡片流、TimeImprint 与 Compose-HeatMap 的格子思路、Canvas 自绘 |
 | 换机备份 | Room-DB-Export-Import 的 CreateDocument / OpenDocument 写法，RideLogApp 的 JSON 合并恢复 |
 | 经络穴位词表 | WHO《Standard Acupuncture Nomenclature》第二版的十四经代码、FHIR 中医穴位代码系统、Compose 官方 `stickyHeader` |

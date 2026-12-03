@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>层见 · 离线人体与穴位</title>
+<link rel="icon" href="/favicon.svg"/>
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0F2742;touch-action:none}
   canvas{display:block;touch-action:none}
@@ -56,7 +57,16 @@
   scene.add(fill);
 
   var camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 1000);
-  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  } catch (e) {
+    status.textContent = '这台手机的 WebView 没能开 3D 渲染';
+    hint.textContent = '去「我的」导出日志发我，或者重启一次 App 再进来';
+    if (window.__diag) window.__diag.report('webgl-error', String(e));
+    return;
+  }
+  if (window.__diag) window.__diag.report('webgl-ready', '离线穴位页');
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -276,9 +286,11 @@
     ready = true;
     status.textContent = '人体和 ' + list.length + ' 个常用穴已装好 · 断网也能点';
     hint.textContent = '单指转 · 双指缩放 · 点亮穴位看名字与定位';
+    if (window.__diag) window.__diag.report('ready', '人体与 ' + list.length + ' 个常用穴');
     window.setTimeout(function () { status.style.opacity = '0'; }, 2800);
   }).catch(function (err) {
     status.textContent = '模型或词表没读出来，点上面的重新加载再试';
+    if (window.__diag) window.__diag.report('asset-error', String(err));
     console.error('viewer', err);
   });
 

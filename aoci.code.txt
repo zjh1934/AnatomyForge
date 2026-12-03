@@ -2,11 +2,11 @@
 # 一行一个对象；标签见 aoci.meta.txt；S 写正向的一句「这样改最稳」。
 
 === / ===
-README.md[GG9M]: F:讲清软件名、包名、六页签、三档3D、品牌配色、界面反馈、固定签名、失败分级与崩溃日志、全量几何流水线、离线穴位与接手路径 | R:code:项目记忆.md,code:docs/index.html | A:仓库主页与外链 | S:功能说到哪一版就写到哪一版，README 与官网同一套说法最稳
+README.md[GG9M]: F:讲清软件名、包名、六页签、四档3D、三轴剖面、模型显示修复的三处根因、品牌配色、固定签名、日志分级、全量几何流水线与接手路径 | R:code:项目记忆.md,code:docs/index.html | A:仓库主页与外链 | S:功能说到哪一版就写到哪一版，README 与官网同一套说法最稳
 项目记忆.md[GG9L]: F:一千字内讲完整个项目，失忆读一页就能接上 | R:code:aoci.code.txt,code:docs/开发路线图.md | A:现状、进度、下一步、接手方式 | S:每轮交付前整篇重写，跟着项目现在的样子走
 AGENTS.md[GG9S]: F:给出新会话的接手入口 | R:code:项目记忆.md,code:CONTRIBUTING.md | A:三步接手说明 | S:保持一页能读完的长度，细节都沉到项目记忆里
-CONTRIBUTING.md[GG7S]: F:写清动一块代码的做法，含两条流水线、带壳评审图、品牌主题色值位置、日志分目录与脱敏、中文文案字典、固定签名 | R:code:ATTRIBUTION.md,code:tools/aoci_index.py | A:借鉴流程、署名登记、收尾动作 | S:每轮收尾重写项目记忆，索引与源码同一次提交最稳
-ATTRIBUTION.md[GL9L]: F:登记第三方代码、模型与穴位标准的十字段署名，A1–A18，A15 补官方导航、lightColorScheme、PackageInfo、崩溃处理器、runAttemptCount 借鉴，A10 写自产签名证书 | R:code:tools/check_assets_license.py,code:gradle/libs.versions.toml | A:条目与校验命令 | S:每加一份资产或一个依赖就补一条，来源与版本一起写最稳
+CONTRIBUTING.md[GG7S]: F:写清动一块代码的做法，含两条流水线、带壳评审图、主题色值位置、gzip 双路径解压约定、三套页面与解压桥自检、日志分目录与脱敏、中文文案字典、固定签名 | R:code:ATTRIBUTION.md,code:tools/aoci_index.py | A:借鉴流程、署名登记、收尾动作 | S:每轮收尾重写项目记忆，索引与源码同一次提交最稳
+ATTRIBUTION.md[GL9L]: F:登记第三方代码、模型与穴位标准的十字段署名，A1–A18，A15 补官方导航、主题、崩溃处理器、Three.js 剖面示例、WebView 控制台拦截与渲染探针借鉴，A10 写自产签名证书 | R:code:tools/check_assets_license.py,code:gradle/libs.versions.toml | A:条目与校验命令 | S:每加一份资产或一个依赖就补一条，来源与版本一起写最稳
 aoci.txt[GG9S]: F:声明索引组成、受管范围与会话启动顺序 | R:code:aoci.meta.txt,code:aoci.code.txt,code:aoci.database.txt | A:Volumes v4 与 Managed Scope | S:站点产物、签名证书与第三方运行库放观察区，索引只管文本源码最稳
 aoci.meta.txt[GG9M]: F:定义紧凑标签字典与 FRAS 写法 | R:code:aoci.code.txt,code:AGENTS.md | A:四位标签、漂移状态、九工具落点 | S:标签取值跟着字典走，S 写成正向一句话最稳
 aoci.code.txt[GG9L]: F:承载逐对象的认知地图 | R:code:aoci.meta.txt,code:tools/aoci_index.py | A:目录段加一行的 F/R/A/S | S:跟着当前源码整篇重写，索引与源码同提交，换会话直接接上
@@ -20,16 +20,16 @@ gradle.properties[TG3S]: F:放构建参数与 35981 KB 离线资产体积说明 
 libs.versions.toml[TG7M]: F:集中管理依赖坐标与版本，含 androidx.webkit 1.17.1 | R:code:ATTRIBUTION.md,code:render/build.gradle.kts | A:全部 library 与 plugin 别名 | S:版本改动同步署名登记，整仓依赖解析一致最稳
 
 === docs/ ===
-功能矩阵.md[GA9L]: F:按当前能用的与接着做的两栏写功能与落点模块，品牌配色、失败分级、崩溃日志、断网提示、空态出口、页面轨迹、带壳评审图、签名各占一行 | R:code:README.md,code:缝合清单.md | A:功能、模块、数据来源 | S:表格跟着已经装上的版本写，读者一眼看清进度最稳
+功能矩阵.md[GA9L]: F:按当前能用的与接着做的两栏写功能与落点模块，三轴剖面、模型显示修复、三套页面自检、品牌配色、失败分级、崩溃日志、断网提示、空态出口、页面轨迹、带壳评审图、签名各占一行 | R:code:README.md,code:缝合清单.md | A:功能、模块、数据来源 | S:表格跟着已经装上的版本写，读者一眼看清进度最稳
 缝合清单.md[GI9L]: F:登记每块功能的上游仓库与接入方式 | R:code:ATTRIBUTION.md,code:integration/README.md | A:模块→仓库→许可→接入方式 | S:来源用 gh repo view 回填后再接最稳
 调研纪要.md[GG7M]: F:汇总来源、结论与核实出来的纠偏 | R:code:合规与许可.md | A:来源清单与纠偏记录 | S:dwv 为 GPL-3.0、human-atlas 为 MIT 这两处按核实结果写最稳
 项目导图.md[GG7M]: F:用 Mermaid 画分层、主链路、治理环与资产管线 | R:code:docs/项目导图.html,code:接口契约.md | A:五张图与验收记录 | S:HTML 版由规格生成，改图先改规格最稳
 合规与许可.md[GL9L]: F:写清各许可的义务与上架前动作 | R:code:ATTRIBUTION.md,code:tools/check_assets_license.py | A:义务速查与商用清单 | S:模型以 CC BY 4.0 为主并保留署名，法务路径最短
 接口契约.md[CG9L]: F:定义 SceneContract、事件与消息桥 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt | A:SceneBackend、SceneEvent、NavCommand | S:界面只看契约、状态放在 ViewModel，换渲染实现原地不动最稳
-开发路线图.md[GG7M]: F:写清已经装上的、两轮评审落地的全部条目、接着做的次序、每轮怎么走与验收看什么 | R:code:缝合清单.md,code:风险登记册.md | A:现状、次序表、验收口径 | S:每轮跟着当前版本整篇重写，读者接上现在的进度最稳
+开发路线图.md[GG7M]: F:写清已经装上的、两轮评审与模型显示修复落地的全部条目、接着做的次序、每轮怎么走与验收看什么 | R:code:缝合清单.md,code:风险登记册.md | A:现状、次序表、验收口径 | S:每轮跟着当前版本整篇重写，读者接上现在的进度最稳
 风险登记册.md[GG7M]: F:登记风险与应对 | R:code:合规与许可.md | A:等级与处置 | S:左右轴单测与许可校验排在前面最稳
 工程管理.md[GG9L]: F:落地 AOCI 九工具治理环与任务面板 | R:code:aoci.txt,code:tools/aoci_index.py | A:工具映射与增量维护流程 | S:索引跟着当前源码整篇重写，认知和代码一起走最稳
-index.html[GC7M]: F:项目官网主页，展示六页签、三档3D、中文界面、品牌配色、失败分级与崩溃日志、固定签名覆盖安装、换机备份与下载入口 | R:code:docs/history.html,code:README.md | A:主页与外链 | S:页面文字跟着当前版本写，版本数据从 releases.json 读最稳
+index.html[GC7M]: F:项目官网主页，展示六页签、四档3D、三轴剖面、模型显示修复、中文界面、品牌配色、日志、固定签名覆盖安装、换机备份与下载入口 | R:code:docs/history.html,code:README.md | A:主页与外链 | S:页面文字跟着当前版本写，版本数据从 releases.json 读最稳
 history.html[GC7M]: F:历史版本页，列出历次 APK 下载 | R:code:docs/releases.json,code:site/build_history.py | A:版本卡片与下载按钮 | S:数据由 CI 生成，页面只负责渲染最稳
 
 === docs/decisions/ ===
@@ -41,7 +41,10 @@ check_assets_license.py[TL9M]: F:校验资产清单的许可白名单 | R:code:A
 gen_manifest.py[TS7M]: F:把 FMA 映射与模型目录合成资产清单 | R:code:assets/schemas/fma_map.csv,code:ATTRIBUTION.md | A:fma_id / license / sha256 等字段 | S:构建期一次生成、运行时读本地最稳
 install_atlas_assets.py[TS9M]: F:把上游 dist 的页面、图标、脚本样式、索引与 gzip 分片铺进 assets 根目录，并带上 CC BY 署名文件 | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/index.html | A:install(dist, assets) | S:站点按根路径发布，产物只搬内容铺进 assets，页面源码一行不动最稳
 localize_atlas.py[TS9M]: F:构建期把上游五个文件里的 117 处界面文案换成中文，逐条对账，系统名、说明、面板与报错都覆盖 | R:code:.github/workflows/atlas-assets.yml,code:app/src/main/assets/index.html | A:PAGE / ANATOMY / SCENE / DOWNLOAD / HTML 字典与 localize(root) | S:精确片段替换产出原生中文页面，上游改了哪句当场报出来最稳
-draw_review_screens.py[TS9M]: F:按 Compose 源码把十六个界面状态画成带手机外壳的示意图，配色跟品牌主题一致，含断网提示与答题反馈两态，输出单页与总览拼图 | R:code:README.md,code:CONTRIBUTING.md,code:feature/ | A:phone / topbar / navbar / 各界面绘制函数 / contact_sheet | S:图上的文案与控件逐条对着源码写，改了界面就重画一次最稳
+draw_review_screens.py[TS9M]: F:按 Compose 源码把十八个界面状态画成带手机外壳的示意图，配色跟品牌主题一致，含三轴剖面、在线站自动回落、断网提示与答题反馈，输出单页与总览拼图 | R:code:README.md,code:CONTRIBUTING.md,code:feature/ | A:phone / topbar / navbar / 各界面绘制函数 / contact_sheet | S:图上的文案与控件逐条对着源码写，改了界面就重画一次最稳
+check_all_viewers.py[TS9M]: F:在同一台 Chromium 里逐页实测离线全量、离线穴位与三轴剖面，核对 canvas、WebGL、非背景像素与控制台错误 | R:code:tools/check_gzip_bridge.py,code:app/src/main/assets/viewer/section.html | A:serve / PAGES / 逐页自检 | S:页面本身与 WebView 侧分开验，先确认资产没问题最稳
+check_gzip_bridge.py[TS9M]: F:模拟 Android 侧的 gzip 分片处理，把 .bin 与 .bin.gz 都解压返回并置空 DecompressionStream，验三套页面照样装好模型 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:tools/check_all_viewers.py | A:BridgeHandler.do_GET / 老 WebView 模拟 | S:连旧 WebView 一起测，真机白屏的根因当场现形最稳
+check_section_view.py[TS9M]: F:起本地静态服务用 Chromium 实测剖面页，等十五个分片装完，拖切面、切俯视、开透视，核对控制台与暖橙断面像素 | R:code:app/src/main/assets/viewer/section.js,code:CONTRIBUTING.md | A:serve / 切面百分比 / 断面像素 / 实测图 | S:几何和模板封盖都在浏览器里跑过再交付最稳
 scaffold.py[TG7M]: F:生成功能模块与各层契约文件的骨架 | R:code:settings.gradle.kts,code:docs/功能矩阵.md | A:--apply 写出骨架 | S:骨架生成后跑一次漂移检测补齐条目最稳
 
 === assets/schemas/ ===
@@ -75,13 +78,13 @@ AnatomyRepositoryImpl.kt[DA9L]: F:合并两份词表、给出合并条数、十�
 DiModule.kt[DA7S]: F:Hilt 装配数据库、DAO 与仓库实现 | R:code:AnatomyDatabase.kt,code:AnatomyRepositoryImpl.kt | A:@Provides / @Binds | S:第三方类型用 Provides，自有实现用 Binds 最稳
 
 === render/ ===
-build.gradle.kts[RA7S]: F:装配渲染层，Compose WebView、Filament 与 androidx.webkit | R:code:gradle/libs.versions.toml | A:Filament、webkit、Compose 与 :domain 依赖 | S:引擎版本锁在版本目录最稳
+build.gradle.kts[RA7S]: F:装配渲染层，Compose WebView、Filament、androidx.webkit 与统一日志模块 | R:code:gradle/libs.versions.toml | A:Filament、webkit、Compose 与 :domain 依赖 | S:引擎版本锁在版本目录最稳
 
 === render/src/main/kotlin/com/anatomyforge/render/ ===
 FilamentBackendContract.kt[RA9S]: F:声明主场景后端边界 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneContract.kt | A:裁剪 / 材质 / 截图 / Draco 注册 | S:渲染循环随 Activity 生命周期启停，回来重接上下文最稳
 WebBackendContract.kt[RI7S]: F:声明 WebView 兜底后端边界 | R:code:JsBridge.kt | A:离线页加载与事件回传 | S:同一时刻只显示一个渲染后端，国产 ROM 表现最稳
 JsBridge.kt[RI9S]: F:定义白名单消息桥 | R:code:domain/src/main/kotlin/com/anatomyforge/domain/SceneEvent.kt | A:postMessage 与类型白名单 | S:DICOM 切片、经络取穴、AI 指令共用一条协议最稳
-AnatomyWebView.kt[RI9M]: F:在线全量、离线全量、离线穴位三档共用一个 WebView，三档说明开头分别点明需联网、装包自带、穴位专用，整个 assets 由根路径映射成同源 HTTPS 站点 | R:code:app/src/main/assets/index.html,code:app/src/main/assets/viewer/offline.html,code:feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt | A:ViewMode / OFFLINE_FULL_URL / OFFLINE_ACU_URL / AndroidView / shouldInterceptRequest | S:根映射让页面、脚本、索引与 gzip 分片走同一站点，在线站域名各自独立最稳
+AnatomyWebView.kt[RI9M]: F:四档共用一个 WebView，显式给足布局尺寸；gzip 分片在 Android 侧按 .bin 与 .bin.gz 双路径解开；控制台、HTTP 错误与渲染探针全进运行日志；在线站出错自动回落离线全量 | R:code:app/src/main/assets/index.html,code:app/src/main/assets/viewer/offline.html,code:feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt | A:ViewMode / OFFLINE_FULL_URL / OFFLINE_ACU_URL / AndroidView / shouldInterceptRequest | S:根映射让页面、脚本、索引与 gzip 分片走同一站点，在线站域名各自独立最稳
 
 === logging/ ===
 build.gradle.kts[LA7S]: F:装配日志模块 | R:code:gradle/libs.versions.toml,code:ATTRIBUTION.md | A:timber / okhttp / work / security-crypto | S:依赖来源与许可一起登记最稳
@@ -97,10 +100,10 @@ LogUploadWorker.kt[LA9S]: F:有网时把最近两天日志推到仓库，失败�
 LogScheduler.kt[LA9S]: F:按 15 分钟节奏持续上传 | R:code:LogUploadWorker.kt | A:enable / disable | S:系统最小周期配联网约束，省电又稳定最稳
 
 === app/ ===
-build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.2 版本与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包，签名指向仓库里同一张证书，覆盖安装一直顺最稳
+build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.3 版本与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包，签名指向仓库里同一张证书，覆盖安装一直顺最稳
 
 === app/src/main/ ===
-AndroidManifest.xml[AG7S]: F:声明联网与网络状态权限、图标与唯一 Activity | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:ic_launcher / MainActivity | S:图标走 mipmap，加密偏好排除出备份最稳
+AndroidManifest.xml[AG7S]: F:声明联网与网络状态权限、硬件加速、图标与唯一 Activity | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:ic_launcher / MainActivity | S:图标走 mipmap，加密偏好排除出备份最稳
 
 === app/src/main/assets/ ===
 index.html[RI9M]: F:随 APK 分发的中文全量解剖站入口，页面语言 zh-CN、标题层见，按站点根路径引用脚本样式与 favicon | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/models/atlas.json | A:/assets/index-*.js、/assets/index-*.css、/favicon.svg | S:产物原样铺进 assets 根目录，WebViewAssetLoader 根映射把每条路径送回对应文件最稳
@@ -114,7 +117,9 @@ structures.json[SA9L]: F:96 个解剖结构的中英词表，含部位、功能�
 acupoints.json[SA9L]: F:124 个常用穴位，含 WHO 字母代码、十四经归经、部位与教学定位 | R:code:app/src/main/assets/viewer/offline.html,code:app/src/main/assets/viewer/data.js | A:source / version / structures | S:穴名代码依 WHO 标准自录，ACU 前缀与 FMA 并列作主键，页面按 ACU:LU1→LU-1 对齐三维坐标最稳
 
 === app/src/main/assets/viewer/ ===
-offline.html[RI9L]: F:随 APK 分发的离线人体与穴位页，姿态烘焙、贴面吸附、十四经连线、点穴中文卡片、半透明旋转复位与显隐开关 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:ATTRIBUTION.md | A:AcuModel.prepare / buildAcupoints / Raycaster / window.__anatomy | S:词表与 glb 一起 fetch 成功后再建场景，按包围盒居中适配相机，点选用位移阈值隔开拖动最稳
+offline.html[RI9L]: F:随 APK 分发的离线人体与穴位页，姿态烘焙、贴面吸附、十四经连线、点穴中文卡片、半透明旋转复位与显隐开关，WebGL 起不来给中文错误并回报日志 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:ATTRIBUTION.md | A:AcuModel.prepare / buildAcupoints / Raycaster / window.__anatomy | S:词表与 glb 一起 fetch 成功后再建场景，按包围盒居中适配相机，点选用位移阈值隔开拖动最稳
+
+section.html[RI9L]: F:三轴剖面本机页与同目录的 section.js 业务脚本：深蓝底中文界面，按官方模板缓冲与裁剪平面写法把 2234 结构合成一块几何，三轴切面补暖橙实心封盖，俯视侧视透视、点断面出中文名并框出位置，静止跳过整帧渲染 | R:code:app/src/main/assets/models/atlas.json,code:app/src/main/assets/anatomy/structures.json,code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt | A:makeStencilGroup / makeCap / setSlice / setView / readChunk / __section 桥 | S:三个 Plane 常挂材质只改 constant，页面只暴露单向小函数最稳
 
 === app/src/main/res/values/ ===
 strings.xml[AG5S]: F:放界面文案与教育说明 | R:code:docs/合规与许可.md | A:app_name / disclaimer_education | S:教育说明全站共用这一条最稳
@@ -153,7 +158,7 @@ AtlasScreen.kt[FA9M]: F:十二系统卡片、经络穴位入口与系统内结�
 AtlasViewModel.kt[FA7S]: F:图谱页取系统清单、每系统结构数与穴位总数 | R:code:AtlasScreen.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:systems / countOf / meridianCount | S:只读仓库不持有界面状态，旋转屏幕也稳最稳
 MeridianScreen.kt[FA9M]: F:十四经分组页，表头吸顶、穴名代码检索与点开详情 | R:code:MeridianViewModel.kt,code:ATTRIBUTION.md | A:stickyHeader / OutlinedTextField / PointRow | S:经脉顺序跟着仓库的 WHO 顺序走，表头给纯色背景最稳
 MeridianViewModel.kt[FA7S]: F:经络页按十四经分组并转发穴名检索 | R:code:MeridianScreen.kt,code:app/src/main/assets/anatomy/acupoints.json | A:groups / total | S:穴名、代码、经脉、部位都走同一份匹配，页面只管输入最稳
-ViewerScreen.kt[FA9M]: F:3D 页三档来源横滑切换，没网自动落离线全量，在线档断网给一条橙色提示指路离线全量，离线穴位档给显隐开关与半透明旋转复位四个操作 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/viewer/offline.html | A:ViewMode / horizontalScroll / FilterChip / evaluateJavascript | S:按钮单向调页面里的小函数，切来源时把按钮状态一起归位最稳
+ViewerScreen.kt[FA9M]: F:3D 页四档来源横滑切换，默认落离线全量，在线站连不上自动回落并给橙色说明，断面档三滑杆加俯视侧视与透视，离线穴位档给显隐开关与半透明旋转复位 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/viewer/offline.html | A:ViewMode / horizontalScroll / FilterChip / evaluateJavascript | S:按钮单向调页面里的小函数，切来源时把按钮状态一起归位最稳
 DetailScreen.kt[FA9M]: F:结构与穴位共用详情、收藏与笔记，信息卡小标题用主色拉开层级 | R:code:DetailViewModel.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/Structure.kt | A:InfoCard / 笔记框 / 按内容类型换标题 | S:穴位页显示定位与教学说明，收藏学习流水零改动复用最稳
 DetailViewModel.kt[FA7S]: F:详情页取条目、收藏状态与笔记 | R:code:DetailScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:bookmarked / note / markViewed | S:Flow 用生命周期感知收集，页面退出就停最稳
 SearchScreen.kt[FA7S]: F:中英混搜，解剖结构与穴位一起搜，空态按合并词表显示共多少条并点明快捷词可点 | R:code:SearchViewModel.kt,code:domain/src/main/kotlin/com/anatomyforge/domain/RepositoryContracts.kt | A:OutlinedTextField / ResultRow / totalCount | S:条数从仓库读，词表加了内容界面自己跟着变最稳
