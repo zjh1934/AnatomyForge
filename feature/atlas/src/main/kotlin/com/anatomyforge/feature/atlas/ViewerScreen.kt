@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -335,7 +337,7 @@ private fun ModeSegments(current: ViewMode, onPick: (ViewMode) -> Unit) {
 
 /** 一条半透明窄带贴在视口下缘，模型和它之间留出呼吸带。 */
 @Composable
-private fun ToolBand(
+private fun BoxScope.ToolBand(
     mode: ViewMode,
     pointsOn: Boolean,
     xray: Boolean,
@@ -381,7 +383,7 @@ private fun ToolBand(
 
 /** 选中态用实色填充加反色文字，跟模型高亮一眼分得开。 */
 @Composable
-private fun ToolChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.ToolChip(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -396,7 +398,7 @@ private fun ToolChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** 三根滑杆点开才出现，贴工具带上方，收起后画布完整。 */
 @Composable
-private fun SlicePanel(
+private fun BoxScope.SlicePanel(
     y: Float, x: Float, z: Float,
     onY: (Float) -> Unit, onX: (Float) -> Unit, onZ: (Float) -> Unit,
     onReset: () -> Unit,
@@ -428,7 +430,7 @@ private fun SlicePanel(
 }
 
 @Composable
-private fun ViewPanel(current: String, onPick: (String) -> Unit) {
+private fun BoxScope.ViewPanel(current: String, onPick: (String) -> Unit) {
     Row(
         Modifier
             .align(Alignment.BottomCenter)
@@ -452,7 +454,7 @@ private fun ViewPanel(current: String, onPick: (String) -> Unit) {
 
 /** 错误只有这一张卡：一句人话、两个明确出路，不出现英文异常名。 */
 @Composable
-private fun ProblemCard(onRetry: () -> Unit, onFallback: () -> Unit) {
+private fun BoxScope.ProblemCard(onRetry: () -> Unit, onFallback: () -> Unit) {
     Card(
         Modifier
             .align(Alignment.Center)
@@ -486,7 +488,7 @@ private fun ProblemCard(onRetry: () -> Unit, onFallback: () -> Unit) {
 
 /** 顶部胶囊带「不再提醒」，点一次就永久收起，错误卡不受影响。 */
 @Composable
-private fun NoticePill(text: String, onDismissForever: () -> Unit) {
+private fun BoxScope.NoticePill(text: String, onDismissForever: () -> Unit) {
     Row(
         Modifier
             .align(Alignment.TopCenter)
@@ -516,7 +518,7 @@ private fun NoticePill(text: String, onDismissForever: () -> Unit) {
 
 /** 首次进 3D 教一次高级手势，卡片浮在画布上、下方留呼吸带。 */
 @Composable
-private fun TipsCard(onClose: () -> Unit) {
+private fun BoxScope.TipsCard(onClose: () -> Unit) {
     Card(
         Modifier
             .align(Alignment.BottomCenter)
