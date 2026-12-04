@@ -50,7 +50,7 @@ check_section_view.py[TS9M]: F:起本地静态服务用 Chromium 实测剖面页
 check_canvas_controls.py[TS9M]: F:起本地静态服务用 Chromium 实测剖面与穴位两档的三段底色、30-60-自动帧率与自转桥，并从 Kotlin 常量提取同一段注入 JS 验离线全量的默认骨骼锚与递增加法 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/viewer/section.js | A:serve / getState / data-bg / 14→1→2→15 / 纸底截图 | S:注入脚本只留一份源码，自检直接从常量里取最稳
 scaffold.py[TG7M]: F:生成功能模块与各层契约文件的骨架 | R:code:settings.gradle.kts,code:docs/功能矩阵.md | A:--apply 写出骨架 | S:骨架生成后跑一次漂移检测补齐条目最稳
 check_imaging.py[TI8M]: F:起本地静态服务用 Chromium 验影像页装载、96 层切层、窗位预设、反色十字线、逐层世界高度与剖面公式一致、断网零外部请求，留两张实测图 | R:code:app/src/main/assets/viewer/imaging.js,code:app/src/main/assets/imaging/manifest.json | A:python3 tools/check_imaging.py <输出目录> | S:层位比对拿 section.js 的 hi/lo 当唯一真值，改剖面公式自检立刻显出来最稳
-check_release_gate.py[TK7M]: F:把许可、资产、署名、包体、签名与诊断日志规矩合成一次发布校验：旧自动上报件清零、trigger=user_manual、路径首段写死，RULES v1.2 的单次读 Uri、静默丢图、无张数硬拦、逐图注释、选图反馈、attachments/ 与 action_id 九条同验 | R:code:.github/workflows/android-release.yml | A:source_checks / apk_checks / MAX_APK_BYTES | S:CI 编出包先跑一次，闸口全绿才发 Release 最稳
+check_release_gate.py[TK7M]: F:把许可、资产、署名、包体、签名与日志规矩合成一次发布校验：旧自动上报清零、trigger=user_manual、路径写死，RULES v1.2 单次读 Uri、静默丢图、无张数硬拦、逐图注释、选图反馈、attachments/ 与 action_id，另加默认构造防闪退与有界读取防 OOM 两条防回归断言，共 29 项 | R:code:.github/workflows/android-release.yml | A:source_checks / apk_checks | S:CI 编出包先跑一次，闸口全绿才发 Release 最稳
 
 === assets/schemas/ ===
 fma_map.csv[SA9L]: F:把上游语义名对齐到 FMA 主键 | R:code:tools/gen_manifest.py,code:接口契约.md | A:source_id / fma_id / zh_cn / en / system | S:全工程共用一个主键，成对骨左右轴单测跟着这张表最稳
@@ -101,11 +101,11 @@ VaultConfig.kt[VL9S]: F:诊断日志仓编译期常量，schema 3、附图不设
 VaultPrefs.kt[VL9S]: F:令牌用 AndroidKeystore 的 AES-256/GCM 加密后落私有偏好，IV 与密文同存；另记说明页、上传频率、配额缓存、未传完会话与同分钟序号 | R:code:VaultUploader.kt,code:app/src/main/res/xml/backup_rules.xml | A:saveToken / token / canUpload / pendingSession | S:不启用锁屏认证，换机解密失败就走重配最稳
 Sanitizer.kt[VL9S]: F:文本五步流水线：裁剪、正则替换、业务红线、复验、算 sha256；留言与逐图注释走 note 只抹敏感片段不丢长中文行，sha12Bytes 给二进制附图算指纹 | R:code:VaultUploader.kt,code:PhotoEncoder.kt | A:run / note / clip / sha12 / sha12Bytes | S:替换不替空串，压缩在脱敏之后最稳
 VaultUploader.kt[VL9M]: F:只在用户亲手点上传时工作：文本五步脱敏、图进 attachments/img_{nn}_{sha8}.jpg、_session.json 带 attachments[].caption 与 action_id / attachment_consent / ocr_skipped / schema 3，最后传并以 201 为准；成功后覆盖 manifest / quota 自己那行 / README 最近上传行，回一份含逐图注释的 UploadOutcome 回执；16MiB 装不下的图按体积续传 | R:code:VaultConfig.kt,code:Sanitizer.kt,code:PhotoEncoder.kt | A:verify / upload / putFile / SessionFile / sessionJson / mapFailure | S:409 重取 sha 重试一次，失败按附录 B 固定中文模板提示最稳
-PhotoEncoder.kt[VL9S]: F:一个相册 Uri 只开一次流读成 ByteArray，Bitmap 与 ExifInterface 都从这份字节来；RGB_565 采样、长边 1080、JPEG q82 重编码，EXIF/GPS 全丢，目标 320KB，压不下也收下最终那份，绝不抛掉整张图 | R:code:VaultUploader.kt,code:VaultConfig.kt | A:encode / Photo | S:全部本地准备完才发第一个 PUT，选了就一定在列表里最稳
+PhotoEncoder.kt[VL9S]: F:一个相册 Uri 只开一次流、有界读取 32 MiB 封顶防 OOM，Bitmap 与 ExifInterface 都从这份字节来；RGB_565 采样、长边 1080、JPEG q82 重编码，EXIF/GPS 全丢，目标 320KB，压不下也收下，绝不抛掉整张图 | R:code:VaultUploader.kt,code:VaultConfig.kt | A:encode / Photo | S:全部本地准备完才发第一个 PUT，选了就一定在列表里最稳
 LogExporter.kt[VL9S]: F:把本机 24 小时窗口的 .log 合成一份纯文本，供主动上传与零令牌导出共用 | R:code:FileLogTree.kt,code:DiagnosticScreen.kt | A:files / fullLog | S:导出与上传共用同一份合成逻辑最稳
 
 === app/ ===
-build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.10 版本（versionCode 19）与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionCode / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包最稳
+build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.11 版本（versionCode 20）与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionCode / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包最稳
 
 === app/src/main/ ===
 AndroidManifest.xml[AG7S]: F:声明联网与网络状态权限、硬件加速、图标与唯一 Activity | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:ic_launcher / MainActivity | S:图标走 mipmap，加密偏好排除出备份最稳
@@ -173,7 +173,7 @@ QuizViewModel.kt[FA9M]: F:出题、判分、错题还原与再来一组 | R:code
 NotesScreen.kt[FA7M]: F:收藏与笔记列表，结构与穴位一起收，空态给一个去图谱的按钮；SEC: 前缀那行是剖面书签，显示结构名、切面、层位与留的话，点一下带着八字段串回到 3D 剖面档 | R:code:NotesViewModel.kt | A:BookmarkRow / SectionBookmarkRow / 空态提示 | S:列表直接读 Room Flow，收藏一改界面就跟着变最稳
 NotesViewModel.kt[FA5S]: F:收藏页取标题、英文名与取消收藏 | R:code:NotesScreen.kt | A:bookmarks / title / remove | S:标题按主键现查词表，词表更新后列表跟着变最稳
 SettingsScreen.kt[FA9M]: F:换机备份、从系统读的版本号、导出诊断日志与「关于层见」里的诊断上传入口；不再填令牌、不再有自动上传开关 | R:code:SettingsViewModel.kt,code:DiagnosticScreen.kt | A:exportBackup / importBackup / onOpenDiagnostic | S:三级页入口默认不显眼、不做红点最稳
-DiagnosticScreen.kt[FA9M]: F:三级页上传诊断日志：独立说明页、隐私文案、令牌校验后 Keystore 加密落盘、留言、不设张数的 Photo Picker、一排一张图（左缩略图右注释右去掉）、选完先占位逐张换图失败留红字、状态 rememberSaveable、压好的 JPEG 放 cacheDir、确认勾选、上传与导出两个出口、传完给带逐图注释的完整回执 | R:code:VaultUploader.kt,code:PhotoEncoder.kt,code:VaultPrefs.kt | A:PhotoRow / rowsToJson / PhotoThumb / doUpload / receipt | S:选哪张才读哪张，相册取消也闪一句，转屏重建列表不丢最稳
+DiagnosticScreen.kt[FA9M]: F:三级页上传诊断日志：说明页、令牌校验后 Keystore 加密、留言、Photo Picker 用官方默认构造（0.9.11 修掉自定义超大 maxItems 导致的 IllegalArgumentException 闪退）、启动 runCatching 兜底记 LOG_PICK_OPEN、一排一张图左缩略右注释、选完占位逐张换图失败留红字、rememberSaveable、确认勾选、传完带逐图注释的回执 | R:code:VaultUploader.kt,code:PhotoEncoder.kt | A:PhotoRow / rowsToJson / PhotoThumb / doUpload | S:不传自定义 maxItems，系统上限交给 getMaxItems 最稳
 SettingsViewModel.kt[FA7S]: F:设置页承接备份导出文本与导入合并 | R:code:SettingsScreen.kt,code:data/src/main/kotlin/com/anatomyforge/data/AnatomyRepositoryImpl.kt | A:exportText / importText | S:格式读不出来时回一个负数值，界面直接说人话最稳
 === app/src/main/assets/imaging/ ===
 SHA256SUMS.txt[SI8S]: F:登记 96 张抽层 PNG 的逐文件 SHA-256；同目录 manifest.json 给每层写源层号、部位、t、worldY 与文件名，并记来源、条款、署名与改编 | R:code:app/src/main/assets/imaging/manifest.json,code:tools/pack_imaging/fetch_vhp_ct.py,code:tools/check_imaging.py | A:96 行 哈希 文件名 / sliceCount / worldTop / worldBottom / slices[] | S:清单条目数等于 manifest 的 sliceCount，worldY 与 section.js 横断公式同一套最稳

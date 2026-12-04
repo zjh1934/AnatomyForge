@@ -154,7 +154,7 @@
 - Android Developers `PackageInfo.versionName`：关于卡片从系统读版本号
 - `Thread.setDefaultUncaughtExceptionHandler` 的成熟写法：先保留系统原处理器，记完崩溃原样交还
 - Android Developers `KeyGenParameterSpec` / `Cipher` 与 GitHub 官方「创建或更新文件内容」端点：令牌用系统 Keystore 的 AES/GCM 加密落盘，会话文件经 Contents API 逐个写进私有仓
-- Android Developers `ActivityResultContracts.PickMultipleVisualMedia()`（Photo Picker，androidx.activity 1.9.3）：不传张数上限、用系统自己的上限，机主主动选图，不申请全量相册权限，选哪张才读哪张；`ContentResolver.openInputStream` 一次读成字节再喂给 `BitmapFactory` 与 `ExifInterface`，避免云相册 Uri 二次打开失效
+- Android Developers `ActivityResultContracts.PickMultipleVisualMedia()`（Photo Picker，androidx.activity 1.9.3）：用默认构造由 `getMaxItems()` 取系统上限，不传自定义 `maxItems`（0.9.11 修掉了自定义超大数导致的 `IllegalArgumentException` 闪退），机主主动选图，不申请全量相册权限，选哪张才读哪张；`ContentResolver.openInputStream` 一次读成字节再喂给 `BitmapFactory` 与 `ExifInterface`，避免云相册 Uri 二次打开失效
 - Android Developers `ExifInterface`（androidx.exifinterface 1.3.7，Apache-2.0）与 `BitmapFactory` / `Bitmap.compress`：读旋转角度后重编码成长边 1080 的 JPEG，EXIF/GPS/设备型号随编码丢弃；社区稳态写法见 Stack Overflow「Bitmap 重编码不带 EXIF」与汉华信安的 GPS 剥离实践
 - Android Developers「在 Compose 中封装 WebView」：Compose `AndroidView` 里 WebView 显式给 `MATCH_PARENT` 布局尺寸，避免部分机型量出 0 高
 - Android Developers「拦截 JavaScript 控制台消息」：`WebChromeClient.onConsoleMessage` 把网页控制台消息转进运行日志

@@ -100,10 +100,10 @@ Android 侧按 Android Developers「加载应用内的内容」的写法，用 `
 - 每次进入页面按官方 `NavController` 的集中监听记一行路由名，日志里能还原「今天 → 图谱 → 详情」这样的路径；只写路由名，不写搜索词与结构编号。
 - 事件行只记枚举、数值、档位、域名与版本；收藏笔记、搜索词、说名字定位的输入、断面书签留言和用户目录路径一律不进日志。
 - 全局未捕获异常先记一行「崩溃 · 最后页面＝某某」，再原样交还系统处理器；开机回读上次进程退出原因码。
-- 只有用户在三级页「我的 → 关于层见 → 上传诊断日志」亲手点上传，脱敏后的日志才经 GitHub Contents API 写进本人私有仓 `diagnostic-vault` 的 `anatomyforge/` 目录。同一页可写一句留言，从系统 Photo Picker 选图——不设张数，一排一张图：左边缩略图、右边写这张图要说的话，加一张续下一排。
+- 只有用户在三级页「我的 → 关于层见 → 上传诊断日志」亲手点上传，脱敏后的日志才经 GitHub Contents API 写进本人私有仓 `diagnostic-vault` 的 `anatomyforge/` 目录。同一页可写一句留言，从系统 Photo Picker 选图——App 不拦张数，上限交给系统的 `MediaStore.getPickImagesMaxLimit()`（自定义超大数会被官方 contract 直接判非法并闪退，0.9.11 已修）；一排一张图：左边缩略图、右边写这张图要说的话，加一张续下一排。
 - 一次上传一个会话目录：根目录文本、`attachments/img_{nn}_{sha8}.jpg` 逐张图、`_session.json` 最后传并以其成功为准；成功后才覆盖 manifest、配额里自己那一行与 README 的最近上传行，界面给一张完整回执（会话号、时间、逐文件清单、每张图的注释、体积、仓内目录）。一次 16 MiB 装不下的图留在列表里，再点一次接着传。失败按固定中文模板提示。
 - 令牌是只勾这一个私有仓的 fine-grained PAT，校验通过后用系统 Keystore 的 AES/GCM 加密落盘；备份规则排除令牌偏好与本机日志。零令牌时把 `.log` 导出到本机，由机主在电脑上自行上传。
-- 相册 Uri 只读一次流，官方 `ExifInterface` 读旋转角度、`Bitmap` 解码、长边 1080、JPEG q82 重编码，EXIF/GPS 随编码丢掉，单张目标 320 KB、压不下也收下；读不出来的那排在 App 里原地留红字。张数不设上限，会话 16 MiB 按体积续传，31–90 天瘦身时 `attachments/` 随会话删掉。逐图注释过同源脱敏后写进 `_session.json` 的 `attachments[].caption`。仓规矩见 `diagnostic-vault` 的 RULES v1.2 与第 17 章 R422。
+- 相册 Uri 只开一次流、有界读取（原图 32 MiB 封顶，超了给一句人话，不让超大图把进程 OOM 掉），官方 `ExifInterface` 读旋转角度、`Bitmap` 解码、长边 1080、JPEG q82 重编码，EXIF/GPS 随编码丢掉，单张目标 320 KB、压不下也收下；读不出来的那排在 App 里原地留红字。张数不设上限，会话 16 MiB 按体积续传，31–90 天瘦身时 `attachments/` 随会话删掉。逐图注释过同源脱敏后写进 `_session.json` 的 `attachments[].caption`。仓规矩见 `diagnostic-vault` 的 RULES v1.2 与第 17 章 R422。
 - 3D 页额外记网页控制台、HTTP 错误、资源出错与渲染探针结果，真机上看不到模型时翻日志就能定位。
 
 相关代码在 `logging/`，界面在 `feature/settings/`。

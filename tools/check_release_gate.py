@@ -97,7 +97,8 @@ def source_checks() -> None:
     check(
         "相册 Uri 只读一次流",
         (log_dir / "PhotoEncoder.kt").exists()
-        and "openInputStream(uri)?.use { it.readBytes() }" in encoder
+        and "openInputStream(uri)?.use { input ->" in encoder
+        and "ByteArrayOutputStream()" in encoder
         and "BitmapFactory.decodeByteArray(source" in encoder
         and "ExifInterface(ByteArrayInputStream(source))" in encoder
         and encoder.count("openInputStream") == 1,
@@ -122,7 +123,8 @@ def source_checks() -> None:
     ui_text = ui.read_text(encoding="utf-8")
     check(
         "选图走系统 Photo Picker 且不传张数上限",
-        "PickMultipleVisualMedia(Int.MAX_VALUE)" in ui_text
+        "PickMultipleVisualMedia()" in ui_text
+        and "PickMultipleVisualMedia(Int.MAX_VALUE)" not in ui_text
         and "READ_MEDIA_IMAGES" not in ui_text
         and "READ_EXTERNAL_STORAGE" not in ui_text
         and "一次最多带" not in ui_text,
@@ -160,6 +162,23 @@ def source_checks() -> None:
         and 'put("attachment_consent", consent)' in uploader
         and 'put("ocr_skipped", true)' in uploader,
         "img_nn_sha8 / attachments[] / action_id / consent",
+    )
+    check(
+        "选图入口不会因 maxItems 越界闪退",
+        "PickMultipleVisualMedia()" in ui_text
+        and "getPickImagesMaxLimit" in ui_text
+        and "Int.MAX_VALUE" not in ui_text
+        and "PickMultipleVisualMedia(Int.MAX_VALUE)" not in ui_text
+        and "runCatching {" in ui_text
+        and "LOG_PICK_OPEN" in ui_text,
+        "默认构造取系统上限 + 启动兜底记日志",
+    )
+    check(
+        "原图有界读取，不让超大图 OOM 掉整进程",
+        "IMAGE_SOURCE_MAX_BYTES" in encoder
+        and "it.readBytes()" not in encoder
+        and "openInputStream" in encoder,
+        "32 MiB 上限，超了给一句人话",
     )
     check(
         "逐图注释过同源脱敏且不留原图路径",

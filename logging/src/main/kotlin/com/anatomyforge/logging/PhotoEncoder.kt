@@ -33,8 +33,22 @@ object PhotoEncoder {
 
     fun encode(context: Context, uri: Uri): Result<Photo> = runCatching {
         val resolver = context.applicationContext.contentResolver
-        val source = resolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IllegalStateException("打不开这张图")
+        // 只开一次流，但有界读取：超大原图一次性 readBytes 会把整个进程 OOM 掉。
+        val source = resolver.openInputStream(uri)?.use { input ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(64 * 1024)
+            var total = 0
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > VaultConfig.IMAGE_SOURCE_MAX_BYTES) {
+                    throw IllegalStateException("原图太大，换一张小点的")
+                }
+                out.write(buf, 0, n)
+            }
+            out.toByteArray()
+        } ?: throw IllegalStateException("打不开这张图")
         if (source.isEmpty()) throw IllegalStateException("这张图是空的")
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

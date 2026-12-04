@@ -19,6 +19,7 @@ object VaultConfig {
     const val SANITIZE_VERSION = "cengjian-sanitize-1.2"
     const val SCHEMA_VERSION = 3
     const val IMAGE_TARGET_BYTES = 320 * 1024
+    const val IMAGE_SOURCE_MAX_BYTES = 32 * 1024 * 1024
     const val IMAGE_LONG_EDGE = 1080
     const val IMAGE_JPEG_QUALITY = 82
     const val SHOT_CAPTION_MAX_CHARS = 200

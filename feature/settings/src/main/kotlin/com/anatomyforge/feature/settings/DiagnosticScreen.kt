@@ -186,10 +186,12 @@ fun DiagnosticScreen(onBack: () -> Unit) {
         AppLog.event("LOG_EXPORT_OK", "OK", "n/a", "上传页", "")
     }
 
-    // 只给系统上限，App 自己不拦张数；机主选哪张才读哪张，不申请全量相册权限。
-    // 官方取 min(传入值, getPickImagesMaxLimit())，旧机型回退文档选择器时忽略上限。
+    // App 不拦张数：用官方默认构造，maxItems 由 getMaxItems() 取系统上限
+    // MediaStore.getPickImagesMaxLimit()；自己塞一个超大数会触发 createIntent 里的
+    // require(maxItems <= getPickImagesMaxLimit()) 直接抛 IllegalArgumentException 闪退。
+    // 旧机型回退 ACTION_OPEN_DOCUMENT 时本来就不限制张数。机主选哪张才读哪张，不申请全量相册权限。
     val pickLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(Int.MAX_VALUE),
+        ActivityResultContracts.PickMultipleVisualMedia(),
     ) { uris ->
         if (uris.isEmpty()) {
             message = "相册已取消，列表里的图都还在"
@@ -500,10 +502,14 @@ fun DiagnosticScreen(onBack: () -> Unit) {
 
             OutlinedButton(
                 onClick = {
-                    message = "正在打开相册…"
-                    pickLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    )
+                    // 系统选择器万一拉不起来，也不让整页崩掉，给一句人话。
+                    val opened = runCatching {
+                        pickLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    }.isSuccess
+                    message = if (opened) "正在打开相册…" else "这台手机没打开相册，可点「导出 .log 到本机」自己传"
+                    AppLog.event("LOG_PICK_OPEN", if (opened) "OK" else "FAIL", "n/a", "上传页", "")
                 },
                 Modifier.fillMaxWidth(),
             ) { Text("＋ 从相册选附图") }
