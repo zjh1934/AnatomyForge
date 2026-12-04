@@ -1,17 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect x="0" y="0" width="512" height="512" rx="112" fill="#0F2742"/>
-  <!-- 三层错位的人体轮廓，从左到右依次可见 -->
-  <g>
-    <circle cx="256" cy="132" r="46" fill="#F2F7FB"/>
-    <path d="M256 186 C214 186 186 206 178 248 L166 340 C164 356 176 368 190 368 L200 368 L200 430 C200 442 210 452 222 452 C234 452 244 442 244 430 L244 368 L268 368 L268 430 C268 442 278 452 290 452 C302 452 312 442 312 430 L312 368 L322 368 C336 368 348 356 346 340 L334 248 C326 206 298 186 256 186 Z" fill="#F2F7FB"/>
+  <rect width="512" height="512" rx="112" fill="#0F2742"/>
+  <g transform="scale(1.185185)">
+    <path d="M108 103.0 L240 103.0 L288 127.0 L156 127.0 Z" fill="#F2F7FB"/>
+    <path d="M108 103.0 L156 127.0 L156 143.0 L108 119.0 Z" fill="#35C4B5"/>
+    <path d="M156 127.0 L288 127.0 L288 143.0 L156 143.0 Z" fill="#35C4B5"/>
+    <path d="M156 127.0 L288 127.0 L288 143.0 L156 143.0 Z" fill="#0F2742" fill-opacity="0.28"/>
+    <path d="M120 165.0 L252 165.0 L300 189.0 L168 189.0 Z" fill="#F2F7FB"/>
+    <path d="M120 165.0 L168 189.0 L168 205.0 L120 181.0 Z" fill="#35C4B5"/>
+    <path d="M168 189.0 L300 189.0 L300 205.0 L168 205.0 Z" fill="#35C4B5"/>
+    <path d="M168 189.0 L300 189.0 L300 205.0 L168 205.0 Z" fill="#0F2742" fill-opacity="0.28"/>
+    <path d="M132 227.0 L264 227.0 L312 251.0 L180 251.0 Z" fill="#F2F7FB"/>
+    <path d="M132 227.0 L180 251.0 L180 267.0 L132 243.0 Z" fill="#35C4B5"/>
+    <path d="M180 251.0 L312 251.0 L312 267.0 L180 267.0 Z" fill="#35C4B5"/>
+    <path d="M180 251.0 L312 251.0 L312 267.0 L180 267.0 Z" fill="#0F2742" fill-opacity="0.28"/>
+    <path d="M144 289.0 L276 289.0 L324 313.0 L192 313.0 Z" fill="#F2F7FB"/>
+    <path d="M144 289.0 L192 313.0 L192 329.0 L144 305.0 Z" fill="#F5A25D"/>
+    <path d="M192 313.0 L324 313.0 L324 329.0 L192 329.0 Z" fill="#F5A25D"/>
+    <path d="M192 313.0 L324 313.0 L324 329.0 L192 329.0 Z" fill="#0F2742" fill-opacity="0.28"/>
   </g>
-  <clipPath id="body"><circle cx="256" cy="132" r="46"/><path d="M256 186 C214 186 186 206 178 248 L166 340 C164 356 176 368 190 368 L200 368 L200 430 C200 442 210 452 222 452 C234 452 244 442 244 430 L244 368 L268 368 L268 430 C268 442 278 452 290 452 C302 452 312 442 312 430 L312 368 L322 368 C336 368 348 356 346 340 L334 248 C326 206 298 186 256 186 Z"/></clipPath>
-  <g clip-path="url(#body)">
-    <rect x="150" y="80" width="72" height="390" fill="#35C4B5"/>
-    <rect x="222" y="80" width="68" height="390" fill="#F2F7FB"/>
-    <rect x="290" y="80" width="72" height="390" fill="#F5A25D"/>
-  </g>
-  <!-- 剖切线 -->
-  <line x1="318" y1="96" x2="318" y2="452" stroke="#F2F7FB" stroke-opacity="0.72" stroke-width="5" stroke-dasharray="16 14"/>
-  <line x1="150" y1="466" x2="362" y2="466" stroke="#35C4B5" stroke-opacity="0.9" stroke-width="7" stroke-linecap="round"/>
 </svg>

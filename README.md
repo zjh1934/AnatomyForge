@@ -9,7 +9,7 @@
 | 软件名 | **层见**（英文 AnatomyForge） |
 | 包名 | `com.anatomyforge.app` |
 | 当前版本 | 0.9.6 |
-| LOGO | 三层错位人体 + 剖切线，深蓝配青橙白，SVG 源在 `assets/brand/logo.svg` |
+| LOGO | 四片轴测切片逐层掀开，顶面近白、侧厚青、最底一片橙，深蓝作底与层缝；主体锁在自适应图标 66dp 安全区，SVG 源在 `assets/brand/logo.svg`，全套资产由 `tools/gen_brand.py` 生成 |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
 | 仓库 | https://github.com/zjh1934/AnatomyForge |

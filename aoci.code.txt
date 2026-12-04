@@ -50,7 +50,7 @@ check_section_view.py[TS9M]: F:起本地静态服务用 Chromium 实测剖面页
 check_canvas_controls.py[TS9M]: F:起本地静态服务用 Chromium 实测剖面与穴位两档的三段底色、30-60-自动帧率与自转桥，并从 Kotlin 常量提取同一段注入 JS 验离线全量的默认骨骼锚与递增加法 | R:code:render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt,code:app/src/main/assets/viewer/section.js | A:serve / getState / data-bg / 14→1→2→15 / 纸底截图 | S:注入脚本只留一份源码，自检直接从常量里取最稳
 scaffold.py[TG7M]: F:生成功能模块与各层契约文件的骨架 | R:code:settings.gradle.kts,code:docs/功能矩阵.md | A:--apply 写出骨架 | S:骨架生成后跑一次漂移检测补齐条目最稳
 check_imaging.py[TI8M]: F:起本地静态服务用 Chromium 验影像页装载、96 层切层、窗位预设、反色十字线、逐层世界高度与剖面公式一致、断网零外部请求，留两张实测图 | R:code:app/src/main/assets/viewer/imaging.js,code:app/src/main/assets/imaging/manifest.json | A:python3 tools/check_imaging.py <输出目录> | S:层位比对拿 section.js 的 hi/lo 当唯一真值，改剖面公式自检立刻显出来最稳
-check_release_gate.py[TK7M]: F:把许可、资产、署名、包体、签名与日志规矩合成一次发布校验：旧自动上报清零、trigger=user_manual、路径写死，RULES v1.2 单次读 Uri、静默丢图、无张数硬拦、逐图注释、选图反馈、attachments/ 与 action_id，另加默认构造防闪退与有界读取防 OOM 两条防回归断言，共 29 项 | R:code:.github/workflows/android-release.yml | A:source_checks / apk_checks | S:CI 编出包先跑一次，闸口全绿才发 Release 最稳
+check_release_gate.py[TK7M]: F:把许可、资产、署名、包体、签名与日志规矩合成一次发布校验：RULES v1.2 单次读 Uri、静默丢图、逐图注释、attachments/ 与 action_id，默认构造防闪退、有界读取防 OOM，再加四片轴测切片、favicon 同源、五档 mipmap、自适应三件套、验收板五条品牌断言，共 34 项 | R:code:.github/workflows/android-release.yml,code:tools/gen_brand.py | A:source_checks / apk_checks | S:CI 编出包先跑一次，闸口全绿才发 Release 最稳
 
 === assets/schemas/ ===
 fma_map.csv[SA9L]: F:把上游语义名对齐到 FMA 主键 | R:code:tools/gen_manifest.py,code:接口契约.md | A:source_id / fma_id / zh_cn / en / system | S:全工程共用一个主键，成对骨左右轴单测跟着这张表最稳
@@ -105,7 +105,7 @@ PhotoEncoder.kt[VL9S]: F:一个相册 Uri 只开一次流、有界读取 32 MiB 
 LogExporter.kt[VL9S]: F:把本机 24 小时窗口的 .log 合成一份纯文本，供主动上传与零令牌导出共用 | R:code:FileLogTree.kt,code:DiagnosticScreen.kt | A:files / fullLog | S:导出与上传共用同一份合成逻辑最稳
 
 === app/ ===
-build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.11 版本（versionCode 20）与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionCode / versionName / signingConfigs / assembleDomesticDebug | S:云端按这个任务名出包最稳
+build.gradle.kts[AG7S]: F:装配应用、双 flavor、0.9.12 版本（versionCode 21）与 fixed 签名配置，本地云端同一张证书 | R:code:settings.gradle.kts,code:gradle/libs.versions.toml,code:signing/ | A:applicationId / versionCode / versionName / signingConfigs | S:云端按这个任务名出包最稳
 
 === app/src/main/ ===
 AndroidManifest.xml[AG7S]: F:声明联网与网络状态权限、硬件加速、图标与唯一 Activity | R:code:app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt | A:ic_launcher / MainActivity | S:图标走 mipmap，加密偏好排除出备份最稳
@@ -185,3 +185,7 @@ VERSION.txt[GI7S]: F:登记随包携带的五个 MIT 阅片库的版本与官方
 fetch_vhp_ct.py[TI8M]: F:从 NLM 官方镜像抽 96 层全身 CT，12bit 灰度按全局窗映射成 8bit PNG，写 manifest 与 SHA256 清单 | R:code:app/src/main/assets/imaging/manifest.json,code:tools/pack_imaging/DEID_CHECKLIST.md | A:python3 tools/pack_imaging/fetch_vhp_ct.py | S:原始整包留在 .cache，仓库只收抽层成果最稳
 DEID_CHECKLIST.md[GI7S]: F:按顺序列出抽层流水线七步、影像内容核对与发版前复看动作 | R:code:tools/pack_imaging/fetch_vhp_ct.py,code:ATTRIBUTION_IMAGING.md | A:流水线步骤、核对项 | S:每层只保留灰度像素，署名与教学声明跟着数据一起走最稳
 
+gen_brand.py[GB9M]: F:生成层见品牌全套资产：四片轴测切片（2:1 斜边、22px 层缝、顶面白、侧厚青、底片橙），品牌 SVG 与五档 PNG、favicon、五档 mipmap 方形/圆形、自适应前景与单色层、八格验收板；主体锁在 108dp 画布中央 66dp 安全区 | R:code:README.md,code:ATTRIBUTION.md,code:tools/check_release_gate.py | A:slices / foreground / brand_svg / compose / build_brand / build_launcher / build_acceptance_board | S:改图形只动这一个脚本，一次重出全套最稳
+ic_launcher.xml[AG7S]: F:自适应图标装配，背景取纯色、前景取 108dp 透明 PNG、单色层供系统主题着色，方形与圆形入口同读一份定义 | R:code:tools/gen_brand.py,code:app/src/main/res/values/colors.xml | A:background / foreground / monochrome | S:三件套由 gen_brand.py 一次重出最稳    # app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+ic_launcher_round.xml[AG7S]: F:圆形入口复用同一套自适应图层，Launcher 裁圆后主体仍落在 66dp 安全区 | R:code:app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml,code:tools/gen_brand.py | A:android:roundIcon | S:与方形入口保持一致最稳    # app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+colors.xml[AG7S]: F:自适应图标背景色定义，深蓝铺满 108dp 不带圆角不带阴影 | R:code:app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml,code:tools/gen_brand.py | A:ic_launcher_background | S:颜色只在这一个文件里改最稳    # app/src/main/res/values/colors.xml

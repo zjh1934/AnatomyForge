@@ -180,6 +180,57 @@ def source_checks() -> None:
         and "openInputStream" in encoder,
         "32 MiB 上限，超了给一句人话",
     )
+    # 品牌图形：四片轴测切片 + 自适应图标三件套，按资产本身核对。
+    brand = ROOT / "assets/brand"
+    logo_svg = (brand / "logo.svg").read_text(encoding="utf-8")
+    fav_svg = (ROOT / "app/src/main/assets/favicon.svg").read_text(encoding="utf-8")
+    check(
+        "LOGO 是四片轴测切片，顶面与层缝都在",
+        logo_svg.count('fill="#F2F7FB"') == 4
+        and 'fill="#35C4B5"' in logo_svg
+        and 'fill="#F5A25D"' in logo_svg
+        and 'transform="scale(' in logo_svg
+        and 'circle cx="256"' not in logo_svg
+        and "三层错位的人体轮廓" not in logo_svg,
+        "四片顶面 / 青侧厚 / 橙底片 / 圆角深蓝底",
+    )
+    check(
+        "favicon 与品牌主图同图形",
+        fav_svg.count('fill="#F2F7FB"') == 4
+        and 'fill="#35C4B5"' in fav_svg
+        and 'fill="#F5A25D"' in fav_svg,
+        "网页小图标跟桌面同源",
+    )
+    densities = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96,
+                 "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192}
+    import struct
+    def png_size(path):
+        with path.open("rb") as f:
+            head = f.read(24)
+        return struct.unpack(">II", head[16:24]) if head[:8] == b"\x89PNG\r\n\x1a\n" else (0, 0)
+    res = ROOT / "app/src/main/res"
+    sizes_ok = all(
+        png_size(res / folder / "ic_launcher.png") == (dp, dp)
+        and png_size(res / folder / "ic_launcher_round.png") == (dp, dp)
+        for folder, dp in densities.items()
+    )
+    check("五档桌面图标尺寸齐全", sizes_ok, "48/72/96/144/192，方形与圆形各一套")
+    adaptive = res / "mipmap-anydpi-v26"
+    check(
+        "自适应图标前景 / 单色 / 背景色齐备",
+        (adaptive / "ic_launcher.xml").is_file()
+        and (adaptive / "ic_launcher_round.xml").is_file()
+        and (res / "drawable-nodpi/ic_launcher_foreground.png").is_file()
+        and (res / "drawable-nodpi/ic_launcher_monochrome.png").is_file()
+        and "ic_launcher_background" in (res / "values/colors.xml").read_text(encoding="utf-8"),
+        "108dp 图层 / 66dp 安全区 / 系统主题着色",
+    )
+    check(
+        "验收板随工程交付",
+        (brand / "logo-acceptance.png").is_file(),
+        "大图 / 48dp / 四种遮罩 / 灰度 / 单色层",
+    )
+
     check(
         "逐图注释过同源脱敏且不留原图路径",
         "Sanitizer.note(shot.caption" in uploader
