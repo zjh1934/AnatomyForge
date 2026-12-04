@@ -96,7 +96,7 @@ fun ViewerScreen(sectionBookmark: String = "") {
     var slicesOpen by rememberSaveable { mutableStateOf(false) }
     var viewOpen by rememberSaveable { mutableStateOf(false) }
     var canvasOpen by rememberSaveable { mutableStateOf(false) }
-    var bgKey by rememberSaveable { mutableStateOf("ink") }
+    var bgKey by rememberSaveable { mutableStateOf("paper") }
     var frameRate by rememberSaveable { mutableStateOf("auto") }
     var aiHint by remember { mutableStateOf("") }
     var aiOpen by rememberSaveable { mutableStateOf(false) }
@@ -122,6 +122,8 @@ fun ViewerScreen(sectionBookmark: String = "") {
     var invertOn by rememberSaveable { mutableStateOf(false) }
     var sourceOpen by rememberSaveable { mutableStateOf(false) }
     var imagingNotice by remember { mutableStateOf(!prefs.imagingNoticeDismissed) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchText by rememberSaveable { mutableStateOf("") }
     val canvasTunable = mode == ViewMode.SECTION || mode == ViewMode.OFFLINE_ACU
 
     LaunchedEffect(mode) {
@@ -256,6 +258,30 @@ fun ViewerScreen(sectionBookmark: String = "") {
                         if (kind == "section-bookmark") {
                             bookmarkDraft = payload
                             bookmarkWords = ""
+                        } else if (kind == "favorite" || kind == "acu-favorite" ||
+                            kind == "img-favorite"
+                        ) {
+                            val text = runCatching {
+                                val j = org.json.JSONObject(payload)
+                                val label = when (kind) {
+                                    "favorite" -> j.optString("title").ifBlank { "结构" } +
+                                        " " + j.optString("en")
+                                    "img-favorite" -> {
+                                        val layer = j.optInt("index", -1) + 1
+                                        "第 $layer/96 层影像"
+                                    }
+                                    else -> j.optString("text").lineSequence().firstOrNull().orEmpty()
+                                }
+                                label.ifBlank { "收藏" }
+                            }.getOrDefault("收藏")
+                            scope.launch {
+                                atlasViewModel.saveSectionBookmark(
+                                    "FAV:${System.currentTimeMillis()}", text,
+                                )
+                            }
+                            notice = "$text 存进收藏了"
+                        } else if (kind == "search-miss") {
+                            notice = "没找到这个名字，换个叫法试试；穴位名去「穴位」档"
                         }
                     },
                 )
@@ -478,6 +504,43 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     )
                 }
 
+                // 全量档接回上游自己的搜索：Compose 给入口，网页做匹配与飞镜头。
+                if (!immersive && mode == ViewMode.OFFLINE_FULL) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 10.dp, end = 12.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                RoundedCornerShape(14.dp),
+                            )
+                            .clickable(onClickLabel = "查找结构") { searchOpen = true }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            "查找",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                }
+
+                if (searchOpen && !immersive) {
+                    SearchPanel(
+                        text = searchText,
+                        onText = { searchText = it },
+                        onClose = { searchOpen = false },
+                        onGo = { q ->
+                            searchOpen = false
+                            webView?.evaluateJavascript(
+                                "window.__afSearch && window.__afSearch(" +
+                                    org.json.JSONObject.quote(q) + ")",
+                                null,
+                            )
+                        },
+                    )
+                }
+
                 // 档位贴在视口顶端，画在模型上面；不再单独占一行把画布压矮。
                 if (!immersive) {
                     Box(
@@ -501,6 +564,8 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     RailButtons(
                         imaging = mode == ViewMode.IMAGING,
                         spin = if (mode == ViewMode.IMAGING) crosshairOn else spin,
+                        gestureEnabled = canvasTunable || mode == ViewMode.SECTION ||
+                            mode == ViewMode.IMAGING,
                         immersive = immersive,
                         canvasOpen = if (mode == ViewMode.IMAGING) sourceOpen else canvasOpen,
                         onReset = {
@@ -515,7 +580,7 @@ fun ViewerScreen(sectionBookmark: String = "") {
                                 ViewMode.OFFLINE_ACU -> webView?.evaluateJavascript(
                                     "window.__anatomy && window.__anatomy.reset()", null,
                                 )
-                                else -> aiHint = "在线档的旋转由页面手势控制"
+                                else -> Unit
                             }
                         },
                         onSpin = {
@@ -529,8 +594,6 @@ fun ViewerScreen(sectionBookmark: String = "") {
                                 val next = !spin
                                 spin = next
                                 callBridge(webView, mode, "setSpin($next)")
-                            } else {
-                                aiHint = "在线与全量档用手指转，点结构看名字"
                             }
                         },
                         onImmersive = {
@@ -561,8 +624,17 @@ fun ViewerScreen(sectionBookmark: String = "") {
                         onClose = { aiOpen = false },
                         onGo = { q ->
                             aiOpen = false
-                            modeName = ViewMode.SECTION.name
-                            pendingAiQuery = q
+                            when (mode) {
+                                ViewMode.SECTION -> {
+                                    pendingAiQuery = q
+                                }
+                                ViewMode.OFFLINE_FULL -> webView?.evaluateJavascript(
+                                    "window.__afSearch && window.__afSearch(" +
+                                        org.json.JSONObject.quote(q) + ")", null,
+                                )
+                                else -> aiHint =
+                                    "说名字定位在剖面档；穴位名直接在「穴位」档点"
+                            }
                         },
                     )
                 }
@@ -767,6 +839,7 @@ private fun RowScope.ToolChip(label: String, selected: Boolean, onClick: () -> U
 private fun BoxScope.RailButtons(
     imaging: Boolean,
     spin: Boolean,
+    gestureEnabled: Boolean,
     immersive: Boolean,
     canvasOpen: Boolean,
     onReset: () -> Unit,
@@ -788,24 +861,35 @@ private fun BoxScope.RailButtons(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        RailButton(labels[0], false, onReset)
-        RailButton(labels[1], spin, onSpin)
-        RailButton(labels[2], immersive, onImmersive)
-        RailButton(labels[3], canvasOpen, onCanvas)
+        RailButton(labels[0], false, gestureEnabled, onReset)
+        RailButton(labels[1], spin, gestureEnabled, onSpin)
+        RailButton(labels[2], immersive, true, onImmersive)
+        RailButton(labels[3], canvasOpen, true, onCanvas)
     }
 }
 
 @Composable
-private fun RailButton(label: String, selected: Boolean, onClick: () -> Unit) {
-    val bg = if (selected) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary
-    else MaterialTheme.colorScheme.onSurface
+private fun RailButton(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg = when {
+        !enabled -> MaterialTheme.colorScheme.surfaceVariant
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+    }
+    val fg = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+        selected -> MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     Box(
         Modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .background(bg, CircleShape)
-            .clickable(onClickLabel = label, onClick = onClick),
+            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
@@ -1465,4 +1549,46 @@ private fun buildSectionBookmark(payload: String, words: String): String {
         triple("camera"),
         j.optString("fma"),
     ).joinToString("|")
+}
+
+/** 全量档的查找入口：文字交给上游搜索，匹配、选中、飞镜头、详情卡都在网页里。 */
+@Composable
+private fun BoxScope.SearchPanel(
+    text: String,
+    onText: (String) -> Unit,
+    onClose: () -> Unit,
+    onGo: (String) -> Unit,
+) {
+    Box(
+        Modifier
+            .align(Alignment.Center)
+            .fillMaxWidth(0.88f)
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("查找结构", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "中文名、英文名、口语叫法都行，例如「股骨」「大胯骨」「heart」",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = text,
+                onValueChange = onText,
+                singleLine = true,
+                placeholder = { Text("输入结构名") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    onClick = { if (text.isNotBlank()) onGo(text.trim()) },
+                    modifier = Modifier.weight(1f),
+                ) { Text("定位") }
+                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) {
+                    Text("收起")
+                }
+            }
+        }
+    }
 }

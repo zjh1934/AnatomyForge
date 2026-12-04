@@ -50,7 +50,7 @@
   ];
 
   // 画布三段底色：中性墨、灰、纸。默认取真机量到的中性墨。
-  var BG = { ink: 0x212121, gray: 0x4A4A4A, paper: 0xF2F0EB };
+  var BG = { ink: 0xEDE8DC, gray: 0xD6D0C4, paper: 0xFFFDF8 };
   var bgKey = 'ink';
   var frameRate = 'auto';
   var lastRender = 0;

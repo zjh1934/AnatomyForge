@@ -59,6 +59,8 @@ fun NotesScreen(
             items(bookmarks, key = { it.fma }) { item ->
                 if (item.fma.startsWith("SEC:")) {
                     SectionBookmarkRow(item, onOpenSection, viewModel)
+                } else if (item.fma.startsWith("FAV:")) {
+                    FavoriteRow(item, viewModel)
                 } else {
                     BookmarkRow(item, viewModel, onOpenDetail)
                 }
@@ -111,6 +113,19 @@ private fun SectionBookmarkRow(
                 TextButton(onClick = { viewModel.remove(item.fma) }) { Text("取消") }
             }
             Text(words, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** 3D 五档存下来的收藏：标题就是当时写下的那句人话，能看、能删。 */
+@Composable
+private fun FavoriteRow(item: Bookmark, viewModel: NotesViewModel) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(item.note, style = MaterialTheme.typography.titleMedium)
+            Text("3D 里存的", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { viewModel.remove(item.fma) }) { Text("取消收藏") }
         }
     }
 }

@@ -7,8 +7,8 @@
 <link rel="icon" href="/favicon.svg"/>
 <link rel="stylesheet" href="/design-tokens.css">
 <style>
-  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#212121;touch-action:none}
-  html[data-bg="gray"] body{background:#4A4A4A}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#EDE8DC;touch-action:none}
+  html[data-bg="gray"] body{background:#D6D0C4}
   html[data-bg="paper"] body{background:#FFFDF8}
   canvas{display:block;touch-action:none}
   #status{position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:86%;
@@ -56,7 +56,7 @@
   var cardBody = document.getElementById('card-body');
 
   // 画布三段底色与帧率策略，跟剖面页同一套桥接口。
-  var BG = { ink: 0x212121, gray: 0x4A4A4A, paper: 0xF2F0EB };
+  var BG = { ink: 0xEDE8DC, gray: 0xD6D0C4, paper: 0xFFFDF8 };
   var bgKey = 'ink';
   var frameRate = 'auto';
   var lastRender = 0;

@@ -89,11 +89,15 @@ private class WebDiagnostics(
             "slice-change" -> onSliceChanged(message)
             // 下面这组有专门的事件行，别再走兜底叠一条同义 web-event。
             "section-bookmark", "ai-locate", "ai-miss",
-            "bookmark-restored", "skeleton-anchor" -> Unit
+            "bookmark-restored", "skeleton-anchor",
+            "structure-detail", "favorite", "acu-favorite",
+            "img-favorite", "search-miss" -> Unit
             else -> AppLog.event("web-event", "OK", page = page, detail = "kind=$kind")
         }
         if (kind == "section-bookmark" || kind == "ai-locate" ||
-            kind == "ai-miss" || kind == "bookmark-restored" || kind == "skeleton-anchor"
+            kind == "ai-miss" || kind == "bookmark-restored" || kind == "skeleton-anchor" ||
+            kind == "structure-detail" || kind == "favorite" ||
+            kind == "acu-favorite" || kind == "img-favorite" || kind == "search-miss"
         ) {
             AppLog.event(kind, "OK", page = page, detail = "len=${message.length}")
             onSectionEvent(kind, message)
@@ -186,6 +190,249 @@ private const val ATLAS_BOOTSTRAP = """<script>
 })();
 </script>"""
 
+/**
+ * 离线全量档的「查找结构」。上游 human-atlas 自己就有搜索框、匹配、选中、
+ * 飞镜头和中文详情卡（.detail-sheet），0.9.16 藏 HUD 时把入口一起收掉了。
+ * 这里不重写搜索，只把上游那条链重新接通：点它自己的按钮、用原生 setter
+ * 改受控 input 的值、派发 input 事件、点第一个候选项。中文名先过别名表，
+ * 因为上游 3432 个概念按英文 FMA 名过滤，输「股骨」它一个都不认。
+ * 详情卡出现时挂一枚收藏钮，事件经 __diag 回界面层写 Room。
+ */
+private const val ATLAS_SEARCH_JS = """
+(function () {
+  if (window.__afSearch) return;
+  var ZH = {
+    "颅骨": "Skull",
+    "下颌骨": "Mandible",
+    "脊柱": "Vertebral column",
+    "肱骨": "Humerus",
+    "桡骨": "Radius",
+    "股骨": "Femur",
+    "三角肌": "Deltoid",
+    "股四头肌": "Quadriceps femoris",
+    "口腔": "Oral cavity",
+    "食管": "Esophagus",
+    "胃": "Stomach",
+    "肝": "Liver",
+    "胆囊": "Gallbladder",
+    "胰腺": "Pancreas",
+    "小肠": "Small intestine",
+    "大肠": "Large intestine",
+    "鼻腔": "Nasal cavity",
+    "咽": "Pharynx",
+    "喉": "Larynx",
+    "气管": "Trachea",
+    "支气管": "Bronchus",
+    "肺": "Lung",
+    "肺泡": "Pulmonary alveolus",
+    "胸膜": "Pleura",
+    "心脏": "Heart",
+    "左心室": "Left ventricle",
+    "主动脉": "Aorta",
+    "冠状动脉": "Coronary artery",
+    "上腔静脉": "Superior vena cava",
+    "颈动脉": "Carotid artery",
+    "脾": "Spleen",
+    "毛细血管": "Capillary",
+    "肾": "Kidney",
+    "肾单位": "Nephron",
+    "输尿管": "Ureter",
+    "膀胱": "Urinary bladder",
+    "尿道": "Urethra",
+    "肾盂": "Renal pelvis",
+    "肾上腺": "Adrenal gland",
+    "肾动脉": "Renal artery",
+    "大脑": "Cerebrum",
+    "小脑": "Cerebellum",
+    "脑干": "Brainstem",
+    "脊髓": "Spinal cord",
+    "脊神经": "Spinal nerve",
+    "坐骨神经": "Sciatic nerve",
+    "迷走神经": "Vagus nerve",
+    "脑脊膜": "Meninges",
+    "垂体": "Pituitary gland",
+    "甲状腺": "Thyroid gland",
+    "甲状旁腺": "Parathyroid gland",
+    "胰岛": "Pancreatic islet",
+    "肾上腺皮质": "Adrenal cortex",
+    "松果体": "Pineal gland",
+    "胸腺": "Thymus",
+    "下丘脑": "Hypothalamus",
+    "睾丸": "Testis",
+    "卵巢": "Ovary",
+    "子宫": "Uterus",
+    "输卵管": "Uterine tube",
+    "前列腺": "Prostate",
+    "阴道": "Vagina",
+    "乳腺": "Mammary gland",
+    "阴囊": "Scrotum",
+    "眼球": "Eyeball",
+    "视网膜": "Retina",
+    "耳": "Ear",
+    "耳蜗": "Cochlea",
+    "前庭": "Vestibule",
+    "嗅上皮": "Olfactory epithelium",
+    "味蕾": "Taste bud",
+    "视神经": "Optic nerve",
+    "淋巴结": "Lymph node",
+    "胸导管": "Thoracic duct",
+    "扁桃体": "Tonsil",
+    "骨髓": "Bone marrow",
+    "阑尾": "Vermiform appendix",
+    "派尔集合淋巴结": "Peyer's patches",
+    "乳糜池": "Cisterna chyli",
+    "淋巴管": "Lymphatic vessel",
+    "皮肤": "Skin",
+    "表皮": "Epidermis",
+    "真皮": "Dermis",
+    "汗腺": "Sweat gland",
+    "毛囊": "Hair follicle",
+    "皮脂腺": "Sebaceous gland",
+    "指甲": "Nail",
+    "皮下组织": "Subcutaneous tissue",
+    "腹膜": "Peritoneum",
+    "大网膜": "Greater omentum",
+    "小网膜": "Lesser omentum",
+    "肠系膜": "Mesentery",
+    "网膜囊": "Omental bursa",
+    "直肠子宫陷凹": "Rectouterine pouch",
+    "纵隔": "Mediastinum",
+    "腹膜后隙": "Retroperitoneal space",
+    "大胯骨": "Femur",
+    "大腿骨": "Femur",
+    "膝盖骨": "Patella",
+    "脑子": "Brain",
+    "脑": "Brain",
+    "心": "Heart",
+    "骨头": "Skeleton",
+    "脊椎": "Vertebral column",
+  };;
+  var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  function report(kind, obj) {
+    if (window.__diag) window.__diag.report(kind, JSON.stringify(obj));
+  }
+  // 详情卡正文是连在一起的，按 DOM 取三段：系统中文名、结构英文名、教学说明。
+  function summarize(sheet) {
+    var t = (sheet.textContent || '').trim();
+    var zh = sheet.querySelector('.detail-header .eyebrow');
+    var en = sheet.querySelector('.detail-header h2, [data-slot="sheet-title"]');
+    var desc = sheet.querySelector('.structure-description');
+    var fma = t.match(/FMA[0-9]{3,8}/);
+    var q = window.__afLastQuery || '';
+    var typed = /[^\x00-\x7F]/.test(q) ? q : '';
+    return {
+      title: typed || (zh ? zh.textContent.trim() : '') || (en ? en.textContent.trim() : '结构'),
+      en: en ? en.textContent.trim() : '',
+      body: desc ? desc.textContent.trim().slice(0, 220) : '',
+      fma: fma ? fma[0] : '',
+      raw: t.slice(0, 500)
+    };
+  }
+  function favoriteButton(sheet) {
+    if (!sheet || sheet.querySelector('#__afFav')) return;
+    var info = summarize(sheet);
+    var b = document.createElement('button');
+    b.id = '__afFav';
+    b.type = 'button';
+    b.textContent = '☆ 收藏这个结构';
+    b.setAttribute('style', 'display:block;width:100%;min-height:44px;margin-top:14px;'
+      + 'border:0;border-radius:14px;background:#0E4C92;color:#FFFDF8;'
+      + 'font-size:15px;font-family:inherit;cursor:pointer');
+    b.onclick = function (e) {
+      e.stopPropagation();
+      report('favorite', info);
+      b.textContent = '★ 已存进收藏';
+      b.disabled = true;
+    };
+    sheet.appendChild(b);
+  }
+  // 搜索与手指点模型都会弹出详情卡，一律挂上收藏钮；已有钮就跳过，不做轮询。
+  var mo = new MutationObserver(function () {
+    var s = document.querySelector('.detail-sheet');
+    if (s && s.offsetParent !== null && !s.querySelector('#__afFav')) favoriteButton(s);
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+
+  window.__afSearch = function (q) {
+    q = (q || '').trim();
+    if (!q) return 'EMPTY';
+    window.__afLastQuery = q;
+    var btn = document.querySelector('button[aria-label="搜索解剖结构"]');
+    if (!btn) { report('search-miss', { q: q, why: 'NO_BUTTON' }); return 'NO_BUTTON'; }
+    btn.click();
+    setTimeout(function () {
+      var inp = document.querySelector('input[aria-label="搜索已命名解剖结构"]');
+      if (!inp) { report('search-miss', { q: q, why: 'NO_INPUT' }); return; }
+      function type(v) {
+        setter.call(inp, v);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      function opts() { return document.querySelectorAll('[role="option"]'); }
+      type(q);
+      setTimeout(function () {
+        if (!opts().length && ZH[q]) type(ZH[q]);
+        // 上游飞镜头与详情卡重绘都异步，慢机型要等；两处都留重试，不做轮询。
+        function grabDetail(tries) {
+          var s = document.querySelector('.detail-sheet');
+          if (!s) {
+            if (tries < 6) setTimeout(function () { grabDetail(tries + 1); }, 700);
+            else report('search-miss', { q: q, why: 'NO_DETAIL' });
+            return;
+          }
+          var info = summarize(s);
+          info.q = q;
+          report('structure-detail', info);
+          favoriteButton(s);
+        }
+        function pickFirst(tries) {
+          var first = opts()[0];
+          if (!first) {
+            if (tries < 5) setTimeout(function () { pickFirst(tries + 1); }, 400);
+            else report('search-miss', { q: q, why: 'NO_OPTION' });
+            return;
+          }
+          first.click();
+          setTimeout(function () { grabDetail(0); }, 500);
+        }
+        setTimeout(function () { pickFirst(0); }, 300);
+      }, 300);
+    }, 280);
+    return 'PENDING';
+  };
+})();
+"""
+
+/**
+ * 穴位与影像两档原先点完卡片什么也留不下。这里只加一枚浮动按钮，
+ * 读当前卡片文字或影像层号，经同一个 __diag 出口回界面层写 Room。
+ * 剖面档已有「存这一层」与书签面板，不重复挂。
+ */
+private const val VIEWER_FAVORITE_JS = """
+(function () {
+  if (window.__afFavFloat) return;
+  window.__afFavFloat = 1;
+  var b = document.createElement('button');
+  b.id = '__afFavFloat';
+  b.type = 'button';
+  b.textContent = '☆ 存进收藏';
+  b.setAttribute('style', 'position:fixed;left:12px;top:64px;z-index:60;'
+    + 'min-height:44px;padding:8px 16px;border:0;border-radius:14px;'
+    + 'background:#0E4C92;color:#FFFDF8;font-size:15px;font-family:inherit;cursor:pointer');
+  b.onclick = function () {
+    var card = document.querySelector('#card');
+    var text = card ? (card.textContent || '').trim().slice(0, 240) : '';
+    var state = (window.__imaging && window.__imaging.getState)
+      ? window.__imaging.getState() : null;
+    var index = state && typeof state.index === 'number' ? state.index : -1;
+    if (window.__diag) window.__diag.report(state ? 'img-favorite' : 'acu-favorite',
+      JSON.stringify({ text: text, index: index }));
+    b.textContent = '★ 已存进收藏';
+    setTimeout(function () { b.textContent = '☆ 存进收藏'; }, 1800);
+  };
+  (document.body || document.documentElement).appendChild(b);
+})();
+"""
+
 /** 穴位 / 剖面 / 影像三档只收掉手势提示，状态文字留着报加载结果。 */
 private const val VIEWER_HIDE_HINT_CSS = """
 (function () {
@@ -258,8 +505,10 @@ private const val ATLAS_CONTROL_JS = """
 
 private const val RENDER_PROBE = """
 (function () {
+  var c0 = null;
   function probe() {
     var c = document.querySelector('canvas'), gl = null, err = '';
+    c0 = c;
     try { gl = c && (c.getContext('webgl2') || c.getContext('webgl')); }
     catch (e) { err = ' exc=' + e.name; }
     var info = 'canvas=' + !!c + ' gl=' + !!gl +
@@ -273,7 +522,7 @@ private const val RENDER_PROBE = """
     tries += 1;
     if (tries < 4) setTimeout(tick, 2500);
     else window.__diag && window.__diag.report('webgl-error',
-      'canvas=' + !!c + ' gl=false tries=' + tries);
+      'canvas=' + !!c0 + ' gl=false tries=' + tries);
   })();
 })();
 """
@@ -446,8 +695,14 @@ fun AnatomyWebView(
                             if (currentMode == ViewMode.OFFLINE_FULL) {
                                 view?.evaluateJavascript(ATLAS_HIDE_CSS, null)
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
+                                view?.evaluateJavascript(ATLAS_SEARCH_JS, null)
                             } else if (currentMode != ViewMode.ONLINE) {
                                 view?.evaluateJavascript(VIEWER_HIDE_HINT_CSS, null)
+                                if (currentMode == ViewMode.OFFLINE_ACU ||
+                                    currentMode == ViewMode.IMAGING
+                                ) {
+                                    view?.evaluateJavascript(VIEWER_FAVORITE_JS, null)
+                                }
                             }
                         }
 

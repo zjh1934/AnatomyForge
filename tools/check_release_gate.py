@@ -444,6 +444,42 @@ def runtime_checks() -> None:
         and "AppLog.newView(reason" in web,
         "Compose 重组与重复 onPageFinished 都收敛",
     )
+    webview_kt = web
+    notes = (ROOT / "feature/notes/src/main/kotlin/com/anatomyforge/feature/notes/NotesScreen.kt").read_text(encoding="utf-8")
+    offline_html = (ROOT / "app/src/main/assets/viewer/offline.html").read_text(encoding="utf-8")
+    section_html = (ROOT / "app/src/main/assets/viewer/section.html").read_text(encoding="utf-8")
+    imaging_html = (ROOT / "app/src/main/assets/viewer/imaging.html").read_text(encoding="utf-8")
+    check(
+        "全量档接回上游搜索与详情卡收藏，中文名有别名表",
+        all(k in webview_kt for k in (
+            "ATLAS_SEARCH_JS", "搜索已命名解剖结构", "detail-sheet",
+            "MutationObserver", "__afFav", "structure-detail",
+            "acu-favorite", "img-favorite", "search-miss"))
+        and "Femur" in webview_kt and "大胯骨" in webview_kt
+        and webview_kt.count("private const val ATLAS_SEARCH_JS") == 1,
+        "查找走上游自己的匹配与飞镜头，详情卡挂收藏，中文词过别名表",
+    )
+    check(
+        "五档都能存、收藏页看得见、假按钮置灰、AI 球不偷切档",
+        "FAV:" in viewer and "FavoriteRow" in notes
+        and "gestureEnabled" in viewer and "SearchPanel" in viewer
+        and "when (mode)" in viewer,
+        "收藏写 Room、FAV 行能读能删、在线全量手势钮置灰、AI 按档分派",
+    )
+    check(
+        "三档网页底色并进纸书色板，旧青绿零残留",
+        all(k in offline_html for k in ("#EDE8DC", "0xEDE8DC"))
+        and "0x7C93B8" in (ROOT / "app/src/main/assets/viewer/data.js").read_text(encoding="utf-8")
+        and "#08756E" not in (offline_html + section_html + imaging_html).upper()
+        and "53,196,181" not in (offline_html + section_html + imaging_html).upper()
+        and 'mutableStateOf("paper")' in viewer,
+        "默认落纸底、经脉线压暗、剖面与影像的旧青绿清干净",
+    )
+    check(
+        "RENDER_PROBE 不再引用局部变量越界",
+        "var c0 = null" in webview_kt and "'canvas=' + !!c0" in webview_kt,
+        "真出 WebGL 故障时日志本身不抛错",
+    )
     check(
         "渲染探针只报数值，网页正文不进日志",
         "innerText" not in web and "页面没有可用的 WebGL 画布" not in web
@@ -538,7 +574,8 @@ def runtime_checks() -> None:
     )
     check(
         "有专门事件行的网页回调不再叠一条 web-event",
-        '"bookmark-restored", "skeleton-anchor" -> Unit' in web,
+        '"bookmark-restored", "skeleton-anchor",' in web
+        and '"structure-detail", "favorite", "acu-favorite",' in web,
         "真机日志里 web-event 与 skeleton-anchor 成对那两行合成一条",
     )
 

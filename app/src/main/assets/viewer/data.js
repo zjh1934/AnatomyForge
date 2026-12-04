@@ -16,7 +16,7 @@ const MERIDIANS = [
     name: "Lung",
     fullName: "Lung Meridian of Hand Taiyin",
     element: "Metal",
-    color: 0xf2f4f7,
+    color: 0x7C93B8,
     totalPoints: 11,
     bilateral: true,
     description:
