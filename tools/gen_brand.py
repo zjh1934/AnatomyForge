@@ -23,10 +23,10 @@ WEB = ROOT / "app/src/main/assets"
 DOCS = ROOT / "docs"
 REVIEW = Path("/data/workspace/层见界面评审")
 
-NAVY = "#0F2742"
-CYAN = "#35C4B5"
-WHITE = "#F2F7FB"
-ORANGE = "#F5A25D"
+NAVY = "#0E4C92"
+CYAN = "#4F93E8"
+WHITE = "#F7F4EC"
+ORANGE = "#F5A94E"
 
 # 108dp 画布按 4px/dp 出图；中央 66dp 安全区 = 84 → 348。
 CANVAS = 432
@@ -162,11 +162,11 @@ def build_acceptance_board():
     """一张图看全：大图 / 48dp / 四种遮罩 / 灰度 / 单色层。"""
     REVIEW.mkdir(parents=True, exist_ok=True)
     W = 1200
-    board = Image.new("RGB", (W, 900), "#E8EDF2")
+    board = Image.new("RGB", (W, 900), "#F7F4EC")
     d = ImageDraw.Draw(board)
     title = ImageFont.truetype(FONT_PATH, 26)
     label_font = ImageFont.truetype(FONT_PATH, 18)
-    d.text((40, 22), "层见 LOGO · 四片轴测切片 · 验收板", fill="#0F2742", font=title)
+    d.text((40, 22), "层见 LOGO · 四片轴测切片 · 验收板", fill="#0E4C92", font=title)
     cells = [
         ("品牌主图 512", lambda: svg_to_png(brand_svg(), 300)),
         ("桌面 48dp（原始像素放大）", lambda: compose(48).resize((192, 192), Image.LANCZOS)),
@@ -180,7 +180,7 @@ def build_acceptance_board():
     ]
     xs = (40, 340, 640, 940)
     ys = (80, 470)
-    paper = Image.new("RGB", (280, 280), "#E8EDF2")
+    paper = Image.new("RGB", (280, 280), "#F7F4EC")
     for i, (label, fn) in enumerate(cells):
         x, y = xs[i % 4], ys[i // 4]
         img = fn().convert("RGBA")
@@ -188,7 +188,7 @@ def build_acceptance_board():
         tile = paper.copy()
         tile.paste(img, ((280 - img.width) // 2, (280 - img.height) // 2), img)
         board.paste(tile, (x, y + 30))
-        d.text((x, y + 315), label, fill="#0F2742", font=label_font)
+        d.text((x, y + 315), label, fill="#0E4C92", font=label_font)
     for out in (BRAND / "logo-acceptance.png", REVIEW / "LOGO重设计_验收板.png"):
         out.parent.mkdir(parents=True, exist_ok=True)
         board.save(out, optimize=True)

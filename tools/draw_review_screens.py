@@ -30,23 +30,23 @@ SX0, SX1, SY0, SY1 = 23, 407, 34, 886
 CX0, CX1 = 36, 394
 TOP_Y, CONTENT_Y, NAV_Y = 84, 142, 802
 
-INK = "#16324F"
-MUTED = "#5A6B7D"
-PRIMARY = "#0F2742"
+INK = "#0E4C92"
+MUTED = "#5A616B"
+PRIMARY = "#0E4C92"
 ON_PRIMARY = "#FFFFFF"
-PRIMARY_CONTAINER = "#D7E8F2"
-SECONDARY_CONTAINER = "#E7ECF1"
-TERTIARY_CONTAINER = "#FBE4CF"
+PRIMARY_CONTAINER = "#E4ECF7"
+SECONDARY_CONTAINER = "#EDE8DC"
+TERTIARY_CONTAINER = "#F7E6D2"
 SURFACE = "#FFFFFF"
-SURFACE_VARIANT = "#E7ECF1"
-OUTLINE = "#5A6B7D"
+SURFACE_VARIANT = "#EDE8DC"
+OUTLINE = "#5A616B"
 CARD = "#FFFFFF"
-BG = "#F2F7FB"
+BG = "#F7F4EC"
 SHELL = "#20293A"
 SHELL_EDGE = "#0B1220"
-NAVY = "#0F2742"
-CYAN = "#097A71"
-ORANGE = "#A8540A"
+NAVY = "#0E4C92"
+CYAN = "#1F5FA8"
+ORANGE = "#CE7518"
 
 
 def tw(d, s, f):
@@ -382,7 +382,7 @@ def hud_pill(d, cx, y, label):
     """画布内文字统一走半透明胶囊背板，不再裸压模型。"""
     w = tw(d, label, font(11)) + 24
     rrect(d, (cx - w / 2, y, cx + w / 2, y + 28), 14, "#12263D", "#2D4A63")
-    text(d, cx - w / 2 + 12, y + 7, label, 11, "#EAF4FA")
+    text(d, cx - w / 2 + 12, y + 7, label, 11, "#F7F4EC")
 
 
 def tool_band(d, labels, selected=-1):
@@ -621,7 +621,7 @@ def canvas_screen(outdir):
     topbar(d, "3D 人体")
     mode_segments(d, "三轴剖面")
     body_figure(d, (CX0, VIEW_TOP, CX1, VIEW_BOTTOM), accent=CYAN,
-                bg="#F2F0EB", line="#5A5548")
+                bg="#FFFDF8", line="#5A5548")
     cx = (CX0 + CX1) / 2
     brief_pill(d, BRIEFS["三轴剖面"])
     rail_buttons(d, selected=3)
@@ -695,10 +695,10 @@ def imaging_base(d, index=40, region="腹", height="1.07"):
     """影像档通用骨架：五档分段、状态条、CT、署名、序列条、工具带。"""
     topbar(d, "3D 人体")
     mode_segments(d, "影像对照")
-    rrect(d, (CX0, VIEW_TOP, CX1, VIEW_TOP + 30), 0, "#16222C", "#2A3B49")
+    rrect(d, (CX0, VIEW_TOP, CX1, VIEW_TOP + 30), 0, "#12151C", "#1B202A")
     text(d, CX0 + 14, VIEW_TOP + 8,
-         f"CT · 轴位 · 第 {index + 1} / 96 层", 11, "#EAF4FA", bold=True)
-    text(d, CX1 - 108, VIEW_TOP + 9, f"{region} · 高度 {height} m", 10, "#8FB0C7")
+         f"CT · 轴位 · 第 {index + 1} / 96 层", 11, "#F7F4EC", bold=True)
+    text(d, CX1 - 108, VIEW_TOP + 9, f"{region} · 高度 {height} m", 10, "#8FB6E8")
     ct_slice(d, (CX0, VIEW_TOP + 30, CX1, 688), abdominal=(region == "腹"))
     cx, cy = (CX0 + CX1) / 2, (VIEW_TOP + 30 + 688) / 2
     d.line((cx, VIEW_TOP + 30, cx, 688), fill="#2C706B", width=1)
@@ -706,19 +706,19 @@ def imaging_base(d, index=40, region="腹", height="1.07"):
     d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), outline=CYAN, width=1)
     rrect(d, (CX0 + 10, 650, CX0 + 250, 676), 10, "#12263D", "#2D4A63")
     text(d, CX0 + 18, 658, "Courtesy of the U.S. National Library of Medicine", 8,
-         "#C9D9E8")
+         "#D6D0C4")
     rrect(d, (CX1 - 140, 640, CX1 - 10, 678), 10, "#12263D", "#2D4A63")
-    text(d, CX1 - 132, 646, "教学示意，不作诊断依据", 9, "#C9D9E8")
-    text(d, CX1 - 132, 661, "For educational use only", 8, "#8FB0C7")
+    text(d, CX1 - 132, 646, "教学示意，不作诊断依据", 9, "#D6D0C4")
+    text(d, CX1 - 132, 661, "For educational use only", 8, "#8FB6E8")
 
-    rrect(d, (CX0, 690, CX1, 738), 0, "#16222C", "#2A3B49")
-    text(d, CX0 + 14, 706, f"{index:03d}", 10, "#8FB0C7")
-    d.line((CX0 + 48, 713, CX1 - 60, 713), fill="#3A5060", width=4)
+    rrect(d, (CX0, 690, CX1, 738), 0, "#12151C", "#1B202A")
+    text(d, CX0 + 14, 706, f"{index:03d}", 10, "#8FB6E8")
+    d.line((CX0 + 48, 713, CX1 - 60, 713), fill="#243A56", width=4)
     px = CX0 + 48 + (CX1 - 108) * index / 95
     d.line((CX0 + 48, 713, px, 713), fill=CYAN, width=4)
-    d.ellipse((px - 8, 705, px + 8, 721), fill=CYAN, outline="#EAF4FA", width=2)
-    text(d, CX1 - 50, 706, "095", 10, "#8FB0C7")
-    text(d, CX1 - 92, 706, region, 10, "#7FD8CC")
+    d.ellipse((px - 8, 705, px + 8, 721), fill=CYAN, outline="#F7F4EC", width=2)
+    text(d, CX1 - 50, 706, "095", 10, "#8FB6E8")
+    text(d, CX1 - 92, 706, region, 10, "#E8A44C")
 
     rail_buttons(d, labels=IMAGING_LABELS)
     ai_ball(d)

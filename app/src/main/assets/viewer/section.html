@@ -9,40 +9,40 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#212121;touch-action:none}
   html[data-bg="gray"] body{background:#4A4A4A}
-  html[data-bg="paper"] body{background:#F2F0EB}
+  html[data-bg="paper"] body{background:#FFFDF8}
   canvas{display:block;touch-action:none}
   #status,#hint{backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4)}
   #status{position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:86%;
-    padding:8px 14px;color:#EAF4FA;background:rgba(8,20,36,.78);border-radius:14px;
+    padding:8px 14px;color:#F7F4EC;background:rgba(8,20,36,.78);border-radius:14px;
     font:.75rem/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     text-align:center;pointer-events:none;transition:opacity .4s}
   #hint{position:absolute;top:60px;left:50%;transform:translateX(-50%);max-width:86%;
-    padding:7px 12px;color:#C9D9E8;background:rgba(8,20,36,.72);border-radius:12px;
+    padding:7px 12px;color:#D6D0C4;background:rgba(8,20,36,.72);border-radius:12px;
     font:.75rem/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     text-align:center;pointer-events:none;transition:opacity .5s}
   #axis-legend{position:absolute;left:12px;top:12px;display:flex;gap:10px;
     padding:6px 10px;border-radius:10px;background:rgba(8,20,36,.78);
-    color:#EAF4FA;font-size:.75rem;pointer-events:none}
-  #axis-legend b{color:#7FD8CC}
+    color:#F7F4EC;font-size:.75rem;pointer-events:none}
+  #axis-legend b{color:#E8A44C}
   #card{position:absolute;left:12px;right:12px;bottom:76px;background:rgba(9,32,54,.94);
-    border:1px solid #3A6A85;border-radius:16px;padding:14px 16px;color:#EAF4FA;display:none;
+    border:1px solid #3A6A85;border-radius:16px;padding:14px 16px;color:#F7F4EC;display:none;
     font:.875rem/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     box-shadow:0 8px 28px rgba(0,0,0,.35)}
   #card .t{font-size:1.1875rem;font-weight:600;color:#fff}
-  #card .t small{font-size:.8125rem;font-weight:400;color:#7FD8CC;margin-left:8px}
-  #card .s{color:#7FD8CC;margin:2px 0 8px;font-size:.8125rem}
+  #card .t small{font-size:.8125rem;font-weight:400;color:#E8A44C;margin-left:8px}
+  #card .s{color:#E8A44C;margin:2px 0 8px;font-size:.8125rem}
   #card .d{color:#D6E6F0}
   #card .n{color:#89A7BA;font-size:.75rem;margin-top:10px}
-  #close{position:absolute;right:4px;top:4px;color:#8FB0C7;font-size:1.25rem;
+  #close{position:absolute;right:4px;top:4px;color:#8FB6E8;font-size:1.25rem;
     min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
   #card button{display:block;margin:10px 0 2px;padding:9px 16px;min-height:44px;border:0;border-radius:10px;
     background:var(--accent);color:var(--on-accent);font:.8125rem/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
     cursor:pointer;-webkit-tap-highlight-color:transparent}
   #card button:active{background:#08756E}
-  html[data-bg="paper"] #status,html[data-bg="paper"] #hint{color:#17212B;background:rgba(255,255,255,.84)}
-  html[data-bg="paper"] #card{background:rgba(255,255,255,.95);border-color:#C9C4B8;color:#17212B;
+  html[data-bg="paper"] #status,html[data-bg="paper"] #hint{color:#12151C;background:rgba(255,255,255,.84)}
+  html[data-bg="paper"] #card{background:rgba(255,255,255,.95);border-color:#C9C4B8;color:#12151C;
     box-shadow:0 8px 28px rgba(60,50,35,.18)}
-  html[data-bg="paper"] #card .t{color:#17212B}
+  html[data-bg="paper"] #card .t{color:#12151C}
   html[data-bg="paper"] #card .s,html[data-bg="paper"] #card .d{color:#5A5548}
   html[data-bg="paper"] #card .n{color:#5A5548}
   html[data-bg="paper"] #close{color:#5A5548}

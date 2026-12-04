@@ -1,11 +1,12 @@
-/* 层见设计令牌 · 取自 apple-design-skill 的 HIG 落地参数。
-   Android-only 工程取原则与基础；玻璃只给画布上的浮动功能层，内容层一律实色。 */
+/* 层见设计令牌 · 纸书色板。
+   Android-only 工程取 HIG 的原则与基础；玻璃只给画布上的浮动功能层，内容层一律实色。
+   色相锁钴蓝 212° 与赭橙 28°：米白纸底配铜版墨蓝，橙只点在选中环与角标上。 */
 :root{
-  --surface:#F2F7FB; --surface-2:#FFFFFF; --on-surface:#16324F;
-  --surface-variant:#E7ECF1; --on-surface-variant:#5A6B7D;
-  --accent:#097A71; --on-accent:#FFFFFF;
-  --structure:#0F2742; --signal:#A8540A; --danger:#C8372C;
-  --outline:#5A6B7D; --outline-variant:#C4CFD9;
+  --surface:#F7F4EC; --surface-2:#FFFDF8; --on-surface:#0E4C92;
+  --surface-variant:#EDE8DC; --on-surface-variant:#5A616B;
+  --accent:#0E4C92; --on-accent:#FFFFFF;
+  --structure:#1F5FA8; --signal:#CE7518; --danger:#9E2B23; --success:#1F5E3D;
+  --outline:#5A616B; --outline-variant:#D6D0C4;
   --r-small:10px; --r-medium:14px; --r-large:16px; --r-pill:50px;
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
   --space-5:24px; --space-6:32px;
@@ -22,15 +23,15 @@
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --surface:#141C26; --surface-2:#1E2A38; --on-surface:#F2F7FB;
-    --surface-variant:#1E2A38; --on-surface-variant:#B9C7D4;
-    --accent:#35C4B5; --on-accent:#0F2742;
-    --structure:#8FB6D4; --signal:#F5A25D; --danger:#FF8A7A;
-    --outline:#B9C7D4; --outline-variant:#46586A;
+    --surface:#12151C; --surface-2:#1B202A; --on-surface:#F7F4EC;
+    --surface-variant:#1B202A; --on-surface-variant:#98A3B3;
+    --accent:#4F93E8; --on-accent:#08101C;
+    --structure:#8FB6E8; --signal:#F5A94E; --danger:#FF9C90; --success:#57C48C;
+    --outline:#98A3B3; --outline-variant:#3A4557;
   }
 }
 @media (prefers-contrast:more){
-  :root{--outline:#16324F;--on-surface-variant:#16324F}
+  :root{--outline:#0E4C92;--on-surface-variant:#0E4C92}
 }
 @media (prefers-reduced-transparency:reduce){
   .floating-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;

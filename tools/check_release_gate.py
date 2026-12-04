@@ -187,9 +187,9 @@ def source_checks() -> None:
     fav_svg = (ROOT / "app/src/main/assets/favicon.svg").read_text(encoding="utf-8")
     check(
         "LOGO 是四片轴测切片，顶面与层缝都在",
-        logo_svg.count('fill="#F2F7FB"') == 4
-        and 'fill="#35C4B5"' in logo_svg
-        and 'fill="#F5A25D"' in logo_svg
+        logo_svg.count('fill="#F7F4EC"') == 4
+        and 'fill="#4F93E8"' in logo_svg
+        and 'fill="#F5A94E"' in logo_svg
         and 'transform="scale(' in logo_svg
         and 'circle cx="256"' not in logo_svg
         and "三层错位的人体轮廓" not in logo_svg,
@@ -197,9 +197,9 @@ def source_checks() -> None:
     )
     check(
         "favicon 与品牌主图同图形",
-        fav_svg.count('fill="#F2F7FB"') == 4
-        and 'fill="#35C4B5"' in fav_svg
-        and 'fill="#F5A25D"' in fav_svg,
+        fav_svg.count('fill="#F7F4EC"') == 4
+        and 'fill="#4F93E8"' in fav_svg
+        and 'fill="#F5A94E"' in fav_svg,
         "网页小图标跟桌面同源",
     )
     densities = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96,
@@ -274,11 +274,32 @@ def hig_checks() -> None:
         and "FontWeight.Light" not in theme and "FontWeight.Thin" not in theme,
         "Apple 字阶翻成 sp，小字不用轻字重",
     )
+    import colorsys
+
+    def hue(hex6: str) -> float:
+        r, g, b = (int(hex6[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        return colorsys.rgb_to_hls(r, g, b)[0] * 360
+
+    paper = "F7F4EC"
     check(
-        "对比度合规色值进主题与 CSS",
+        "纸书色板落在钴蓝与赭橙两段，底色是暖白",
         all(c in theme and c in css for c in
-            ("097A71", "A8540A", "C8372C", "5A6B7D", "35C4B5")),
-        "浅色主操作 5.21:1、提示 4.95:1、次要文字 5.08:1",
+            ("0E4C92", "F7F4EC", "FFFDF8", "CE7518", "9E2B23", "1F5E3D"))
+        and 200 <= hue("0E4C92") <= 220
+        and 20 <= hue("CE7518") <= 40
+        and int(paper[0:2], 16) > int(paper[2:4], 16) > int(paper[4:6], 16),
+        "主色 7.74:1 过 AAA、次要文字 5.69:1、米白纸底 R>G>B",
+    )
+    render_kt = (ROOT / "render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt").read_text(encoding="utf-8")
+    viewer_html = "".join(
+        (ROOT / f"app/src/main/assets/viewer/{name}.html").read_text(encoding="utf-8")
+        for name in ("offline", "section", "imaging")
+    )
+    check(
+        "色板全量同步，旧青绿与藕紫零残留",
+        not any(old in (theme + css + viewer + render_kt + viewer_html).upper() for old in
+                ("097A71", "35C4B5", "A8540A", "16324F", "F2F7FB", "7FD8CC")),
+        "主题、网页令牌、3D 页、注入层与三档网页同一套色值",
     )
     radii = set()
     for kt in ROOT.rglob("*.kt"):
@@ -378,7 +399,7 @@ def hig_checks() -> None:
     check(
         "带壳图按合规参数重画",
         "r = min((10, 14, 16, 50)" in draw and "h = max(h, 44)" in draw
-        and 'CYAN = "#097A71"' in draw,
+        and 'CYAN = "#1F5FA8"' in draw,
         "配色、圆角、按钮高度同步",
     )
 
