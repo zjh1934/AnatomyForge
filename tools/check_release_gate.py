@@ -294,6 +294,15 @@ def hig_checks() -> None:
         "真机截图里三套同屏的控件合成一套，画布不再被流式档位压矮",
     )
     check(
+        "上游整屏说明层与大标题真藏掉，模型用上游自己的滚轮拉近",
+        all(k in webview_kt for k in (
+            'div[data-slot="sheet-overlay"]', '.about-sheet', 'header.identity',
+            'footer.studio-footer', 'ATLAS_ZOOM_JS', 'WheelEvent', '.postDelayed'))
+        and "opacity" not in webview_kt.split("ATLAS_HIDE_CSS")[1].split('"""')[1]
+        and webview_kt.count("private const val ATLAS_ZOOM_JS") == 1,
+        "0.9.16 真机图里满屏字和挡触摸的遮罩都收掉，画布里的人体拉近一档",
+    )
+    check(
         "注入常量只定义一次，Compose 布局导入齐",
         webview_kt.count("private const val ATLAS_HIDE_CSS") == 1
         and webview_kt.count("private const val VIEWER_HIDE_HINT_CSS") == 1

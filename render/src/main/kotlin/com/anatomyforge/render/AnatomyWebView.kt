@@ -110,10 +110,12 @@ private fun hostOf(url: String?): String = runCatching {
  * 上游页面异步挂载，所以查四轮；结果经 __diag 写进运行日志。
  */
 /**
- * 上游站自带三套 HUD（左侧系统竖列、顶部 F/S/B、底部 dock）和几行标题，
- * 跟 App 自绘的工具带做同一件事。这里只加一层样式把节点藏起来，不删 DOM：
+ * 上游站自带三套 HUD、一进来就弹的整屏「来源与范围」说明层和左上角
+ * 大标题。只加一层 display:none，不删 DOM、不用 opacity/visibility——
+ * 那两种写法遮罩看不见却还吃全屏触摸，3D 能转不能点。
  * ATLAS_CONTROL_JS 靠文字查节点再 click，display:none 之后照样点得到。
- * 类名逐个在 app/src/main/assets/assets/index-CJL16EO1.css 里核过。
+ * 选择器逐个在 app/src/main/assets/assets/index-CJL16EO1.css 与
+ * index-BiGiH7CN.js 里核过；.scene 本身 inset:0 铺满，不动它。
  */
 private const val ATLAS_HIDE_CSS = """
 (function () {
@@ -121,9 +123,28 @@ private const val ATLAS_HIDE_CSS = """
   var s = document.createElement('style');
   s.id = '__af_hide';
   s.textContent = '.layers-panel,.view-controls,.bottom-dock,.scene-caption,'
-    + '.layer-presets,.dock-layers,.dock-reset,.caption-bottom,.status-dot'
-    + '{display:none !important}';
+    + '.layer-presets,.dock-layers,.dock-reset,.status-dot,'
+    + 'div[data-slot="sheet-overlay"],.about-sheet,.about-copy,'
+    + 'header.identity,footer.studio-footer{display:none !important}';
   (document.head || document.documentElement).appendChild(s);
+})();
+"""
+
+/**
+ * 上游是原生 Three r159，PerspectiveCamera 与 OrbitControls 都关在组件闭包里，
+ * window 上没有句柄；直改 camera.position 会被每帧读到的 reset 冲掉，CSS scale
+ * 又会让它自维护的屏幕拾取坐标偏 8%–15%。改给 canvas 派一个合成滚轮，
+ * 走它自己的 dolly，带 damping、可被「复位」自然撤销，点选坐标零影响。
+ */
+private const val ATLAS_ZOOM_JS = """
+(function () {
+  if (window.__af_zoom) return;
+  var c = document.querySelector('.scene canvas') || document.querySelector('canvas');
+  if (!c) return;
+  window.__af_zoom = 1;
+  c.dispatchEvent(new WheelEvent('wheel', {
+    deltaY: -240, bubbles: true, cancelable: true
+  }));
 })();
 """
 
@@ -355,6 +376,10 @@ fun AnatomyWebView(
                             if (currentMode == ViewMode.OFFLINE_FULL) {
                                 view?.evaluateJavascript(ATLAS_HIDE_CSS, null)
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
+                                // onPageFinished 早于 React 挂载，滚轮得等 Three 起来。
+                                view?.postDelayed({
+                                    view?.evaluateJavascript(ATLAS_ZOOM_JS, null)
+                                }, 2200L)
                             } else if (currentMode != ViewMode.ONLINE) {
                                 view?.evaluateJavascript(VIEWER_HIDE_HINT_CSS, null)
                             }
