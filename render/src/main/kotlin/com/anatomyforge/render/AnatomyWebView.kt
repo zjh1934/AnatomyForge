@@ -110,29 +110,6 @@ private fun hostOf(url: String?): String = runCatching {
  * 上游页面异步挂载，所以查四轮；结果经 __diag 写进运行日志。
  */
 /**
- * 离线全量页是上游站产物，业务代码一行不动，只在装载完成后注入一层控制桥：
- * 等 React 把系统按钮挂出来，先「全部隐藏」再只勾骨骼，首帧就落在最强空间锚上；
- * 之后工具带的「+肌肉 / +血管 / 全部」按按钮名称点回去。
- */
-/**
- * 上游站自带三套 HUD（左侧系统竖列、顶部 F/S/B、底部 dock）和几行标题，
- * 跟 App 自绘的工具带做同一件事。这里只加一层样式把节点藏起来，不删 DOM：
- * ATLAS_CONTROL_JS 靠文字查节点再 click，display:none 之后照样点得到。
- * 类名逐个在 app/src/main/assets/assets/index-CJL16EO1.css 里核过。
- */
-private const val ATLAS_HIDE_CSS = """
-(function () {
-  if (document.getElementById('__af_hide')) return;
-  var s = document.createElement('style');
-  s.id = '__af_hide';
-  s.textContent = '.layers-panel,.view-controls,.bottom-dock,.scene-caption,'
-    + '.layer-presets,.dock-layers,.dock-reset,.caption-bottom,.status-dot,'
-    + '#status,#hint{display:none !important}';
-  (document.head || document.documentElement).appendChild(s);
-})();
-"""
-
-/**
  * 上游站自带三套 HUD（左侧系统竖列、顶部 F/S/B、底部 dock）和几行标题，
  * 跟 App 自绘的工具带做同一件事。这里只加一层样式把节点藏起来，不删 DOM：
  * ATLAS_CONTROL_JS 靠文字查节点再 click，display:none 之后照样点得到。
@@ -161,7 +138,13 @@ private const val VIEWER_HIDE_HINT_CSS = """
 })();
 """
 
+/**
+ * 离线全量页是上游站产物，业务代码一行不动，只在装载完成后注入一层控制桥：
+ * 等 React 把系统按钮挂出来，先「全部隐藏」再只勾骨骼，首帧就落在最强空间锚上；
+ * 之后工具带的「+肌肉 / +血管 / 全部」按按钮名称点回去。
+ */
 private const val ATLAS_CONTROL_JS = """
+
 (function () {
   if (window.__atlasControl) return;
   function all() { return Array.prototype.slice.call(document.querySelectorAll('button')); }
@@ -368,10 +351,6 @@ fun AnatomyWebView(
                                     detail = "host=${hostOf(url)}")
                             }
                             view?.evaluateJavascript(RENDER_PROBE, null)
-                            // 上游站产物不动，只把自带 HUD 藏掉；离线三档的 #status/#hint 一并收走。
-                            if (currentMode != ViewMode.ONLINE) {
-                                view?.evaluateJavascript(ATLAS_HIDE_CSS, null)
-                            }
                             // 上游站产物一行不动，分档收掉自带 HUD；在线档是外部站，不注入。
                             if (currentMode == ViewMode.OFFLINE_FULL) {
                                 view?.evaluateJavascript(ATLAS_HIDE_CSS, null)

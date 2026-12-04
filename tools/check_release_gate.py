@@ -294,6 +294,15 @@ def hig_checks() -> None:
         "真机截图里三套同屏的控件合成一套，画布不再被流式档位压矮",
     )
     check(
+        "注入常量只定义一次，Compose 布局导入齐",
+        webview_kt.count("private const val ATLAS_HIDE_CSS") == 1
+        and webview_kt.count("private const val VIEWER_HIDE_HINT_CSS") == 1
+        and "import androidx.compose.foundation.layout.Spacer" in
+        (ROOT / "feature/settings/src/main/kotlin/com/anatomyforge/feature/settings/DiagnosticScreen.kt")
+        .read_text(encoding="utf-8"),
+        "上一版云端编译挂在重复声明与漏导入，这条挡回归",
+    )
+    check(
         "关于页不写升级史与打包黑话",
         all(k not in (ROOT / "feature/settings/src/main/kotlin/com/anatomyforge/feature/settings/SettingsScreen.kt")
             .read_text(encoding="utf-8")
