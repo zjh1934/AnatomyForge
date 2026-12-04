@@ -20,6 +20,12 @@ import java.util.concurrent.TimeUnit
 
 private class UploadHttpException(val status: Int) : Exception("HTTP $status")
 
+/** 一张附图：压好的 JPEG 字节，加上机主在它右边输入框里写的那句话。 */
+data class ShotItem(
+    val bytes: ByteArray,
+    val caption: String = "",
+)
+
 data class UploadOutcome(
     val ok: Boolean,
     val message: String,
@@ -28,16 +34,19 @@ data class UploadOutcome(
     val repoPath: String = "",
     val uploadedAt: String = "",
     val fileNames: List<String> = emptyList(),
+    val captions: List<String> = emptyList(),
     val fileCount: Int = 0,
     val imageCount: Int = 0,
     val totalBytes: Long = 0,
+    val remainingCount: Int = 0,
     val warn: Boolean = false,
 )
 
 /**
  * 只在用户亲手点「上传诊断日志」时工作：读本机日志 → 五步脱敏 → 附图重编码 →
- * 按 RULES v1.1 建一次会话目录 → Contents API 逐文件 PUT，最后传 _session.json
+ * 按 RULES v1.2 建一次会话目录 → Contents API 逐文件 PUT，最后传 _session.json
  * → 成功后覆盖 manifest、quota 自己那一行与 README 最近上传行，并给出一份完整回执。
+ * 附图不设张数：一次装不下的留在列表里，再点一次接着传。
  * 没有定时器、没有后台上报、没有删除权限。
  */
 class VaultUploader(context: Context) {
@@ -61,6 +70,7 @@ class VaultUploader(context: Context) {
         val role: String? = null,
         val mime: String = "text/plain",
         val exifStripped: Boolean = false,
+        val caption: String? = null,
     ) {
         val sha12: String get() = Sanitizer.sha12Bytes(bytes)
     }
@@ -78,19 +88,12 @@ class VaultUploader(context: Context) {
     suspend fun upload(
         token: String,
         note: String = "",
-        photos: List<PhotoEncoder.Photo> = emptyList(),
+        shots: List<ShotItem> = emptyList(),
+        attachmentConsent: Boolean = false,
     ): UploadOutcome = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!prefs.canUpload(now)) {
             return@withContext UploadOutcome(false, "上传太频繁，稍等几分钟再试", "rate")
-        }
-        if (photos.size > VaultConfig.IMAGE_MAX_PER_SESSION) {
-            return@withContext UploadOutcome(
-                false, "一次最多带 3 张附图，去掉几张再传", "photo_count",
-            )
-        }
-        if (photos.any { it.bytes.size > VaultConfig.IMAGE_MAX_SINGLE_BYTES }) {
-            return@withContext UploadOutcome(false, "有图还是太大，换一张再传", "photo_size")
         }
 
         val verified = verify(token)
@@ -126,57 +129,88 @@ class VaultUploader(context: Context) {
         check(dirPath.startsWith(VaultConfig.APP_ID + "/"))
         val prefix = "${sessionId}_${VaultConfig.APP_ID}_v${AppLog.versionTag}_$hash"
 
-        val files = buildList {
-            add(SessionFile("${prefix}_main.log", main.text.toByteArray(Charsets.UTF_8), "main", "text/plain"))
-            add(SessionFile("${prefix}_device.json", device.text.toByteArray(Charsets.UTF_8), "device", "application/json"))
-            photos.forEachIndexed { index, photo ->
-                val role = "shot%02d".format(index + 1)
-                add(
-                    SessionFile(
-                        "${prefix}_$role.jpg", photo.bytes, role, "image/jpeg", exifStripped = true,
-                    ),
-                )
+        val textBytes = main.text.toByteArray(Charsets.UTF_8).size +
+            device.text.toByteArray(Charsets.UTF_8).size
+        var room = VaultConfig.SESSION_MAX_BYTES - textBytes
+        val thisRound = mutableListOf<ShotItem>()
+        var remaining = 0
+        for (shot in shots) {
+            if (room - shot.bytes.size >= 0) {
+                thisRound += shot
+                room -= shot.bytes.size
+            } else {
+                remaining++
             }
         }
+
+        val rootFiles = listOf(
+            SessionFile("${prefix}_main.log", main.text.toByteArray(Charsets.UTF_8), "main", "text/plain"),
+            SessionFile("${prefix}_device.json", device.text.toByteArray(Charsets.UTF_8), "device", "application/json"),
+        )
+        // 第 17 章 R422：图片进 attachments/，名 img_{nn}_{sha8}.jpg，注释进 _session.json。
+        val attachments = thisRound.mapIndexed { index, shot ->
+            val sha8 = Sanitizer.sha12Bytes(shot.bytes).take(8)
+            SessionFile(
+                "img_%02d_%s.jpg".format(index + 1, sha8),
+                shot.bytes, null, "image/jpeg",
+                exifStripped = true,
+                caption = Sanitizer.note(shot.caption.take(VaultConfig.SHOT_CAPTION_MAX_CHARS))
+                    .text.take(VaultConfig.SHOT_CAPTION_MAX_CHARS),
+            )
+        }
+        val files = rootFiles + attachments
         val total = files.sumOf { it.bytes.size.toLong() }
         if (files.size + 1 > VaultConfig.SESSION_MAX_FILES || total > VaultConfig.SESSION_MAX_BYTES) {
             return@withContext UploadOutcome(false, "这次日志超过单次上限，已取消上传", "size_over")
         }
+        val actionId = java.util.UUID.randomUUID().toString().replace("-", "").take(16)
         val noteSafe = if (note.isBlank()) "" else {
             val checked = Sanitizer.note(note.take(VaultConfig.NOTE_MAX_CHARS))
             if (checked.ok) checked.text else ""
         }
-        if (photos.isNotEmpty()) {
+        if (thisRound.isNotEmpty()) {
             AppLog.event(
                 "LOG_UPLOAD_SHOT", "OK", "n/a", "上传页",
-                "count=${photos.size} bytes=${photos.sumOf { it.bytes.size }}",
+                "count=${thisRound.size} bytes=${thisRound.sumOf { it.bytes.size }} rest=$remaining",
             )
         }
 
-        // 中途失败记下同一个 session_id，下次进页重试补缺，绝不新开目录。
-        val done = prefs.pendingDone().split(",").filter { it.isNotBlank() }.toMutableSet()
-        for (file in files) {
-            if (file.name in done) continue
+        // 图片与注释全部本地准备完才发第一个 PUT；任一失败即停，重试是一次新的用户点击。
+        prefs.clearPendingSession()
+        prefs.setPendingDone("")
+        for (file in rootFiles) {
             val outcome = putFile(token, "$dirPath/${file.name}", file.bytes, "diag: $sessionId ${file.name}")
             if (!outcome.ok) {
                 prefs.setPendingSession(sessionId)
-                prefs.setPendingDone(done.joinToString(","))
                 return@withContext outcome
             }
-            done += file.name
         }
-        val sessionText = sessionJson(sessionId, files, noteSafe, main.rule, hash)
+        for (file in attachments) {
+            val outcome = putFile(
+                token, "$dirPath/attachments/${file.name}", file.bytes,
+                "diag: $sessionId attachments/${file.name}",
+            )
+            if (!outcome.ok) {
+                prefs.setPendingSession(sessionId)
+                return@withContext outcome
+            }
+        }
+        val sessionText = sessionJson(
+            sessionId, actionId, attachmentConsent, rootFiles, attachments,
+            noteSafe, main.rule, hash,
+        )
         val last = putFile(
             token, "$dirPath/_session.json",
             sessionText.toByteArray(Charsets.UTF_8), "diag: $sessionId session",
         )
         if (!last.ok) {
             prefs.setPendingSession(sessionId)
-            prefs.setPendingDone(done.joinToString(","))
             return@withContext last
         }
 
-        val quotaUpdated = updateQuotaAndManifest(token, sessionId, dirPath, files, total, used, photos.size)
+        val quotaUpdated = updateQuotaAndManifest(
+            token, sessionId, dirPath, files, attachments, total, used, thisRound.size,
+        )
         prefs.noteUpload(now)
         prefs.clearPendingSession()
         prefs.setPendingDone("")
@@ -184,19 +218,27 @@ class VaultUploader(context: Context) {
         val uploadedAt = isoNow()
         AppLog.event(
             "LOG_UPLOAD_OK", "OK", "n/a", "上传页",
-            "session=$sessionId files=${files.size} images=${photos.size} bytes=$total",
+            "session=$sessionId action=$actionId files=${files.size} images=${thisRound.size} bytes=$total",
         )
         AppLog.event("LOG_UPLOAD_DONE", "OK", "n/a", "上传页", "session=$sessionId files=${files.size}")
         UploadOutcome(
             ok = true,
-            message = "上传完成 · $sessionId · ${files.size + 1} 个文件 · ${total / 1024} KB",
+            message = if (remaining > 0) {
+                "上传完成 · $sessionId · 本次 ${thisRound.size} 张 · 还剩 $remaining 张留在列表里，再点一次接着传"
+            } else {
+                "上传完成 · $sessionId · ${files.size + 1} 个文件 · ${total / 1024} KB"
+            },
             sessionId = sessionId,
             repoPath = dirPath,
             uploadedAt = uploadedAt,
-            fileNames = files.map { it.name } + "_session.json",
+            fileNames = rootFiles.map { it.name } +
+                attachments.map { "attachments/" + it.name } + "_session.json",
+            captions = rootFiles.map { "" } +
+                attachments.map { it.caption.orEmpty() } + "",
             fileCount = files.size + 1,
-            imageCount = photos.size,
+            imageCount = thisRound.size,
             totalBytes = total,
+            remainingCount = remaining,
             warn = warn,
         )
     }
@@ -265,7 +307,8 @@ class VaultUploader(context: Context) {
     /** 只改 quota.json 里自己那一行；409 重试 2 次后放弃累加，绝不覆盖别的项目字段。 */
     private fun updateQuotaAndManifest(
         token: String, sessionId: String, dirPath: String,
-        files: List<SessionFile>, total: Long, usedBefore: Long, imageCount: Int,
+        files: List<SessionFile>, attachments: List<SessionFile>,
+        total: Long, usedBefore: Long, imageCount: Int,
     ): Boolean {
         var quotaOk = false
         for (attempt in 0..2) {
@@ -309,8 +352,8 @@ class VaultUploader(context: Context) {
                 put("files", names)
                 put("totals_bytes", total)
                 put("image_count", imageCount)
-                put("images_bytes", files.filter { it.role?.startsWith("shot") == true }
-                    .sumOf { it.bytes.size })
+                put("images_bytes", attachments.sumOf { it.bytes.size })
+                put("attachment_count", attachments.size)
                 put("app_quota_bytes_used", usedBefore + total)
                 put("result", "ok")
                 put("fail_reason", "")
@@ -351,6 +394,7 @@ class VaultUploader(context: Context) {
         if (file.role != null) put("role", file.role)
         put("mime", file.mime)
         if (file.exifStripped) put("exif_stripped", true)
+        if (file.caption != null && file.caption.isNotBlank()) put("caption", file.caption)
     }
 
     private fun decodeContent(obj: JSONObject): String = String(
@@ -359,12 +403,22 @@ class VaultUploader(context: Context) {
     )
 
     private fun sessionJson(
-        sessionId: String, files: List<SessionFile>,
+        sessionId: String, actionId: String, consent: Boolean,
+        rootFiles: List<SessionFile>, attachments: List<SessionFile>,
         note: String, rule: String, hash: String,
     ): String {
-        val arr = JSONArray()
-        files.forEach { arr.put(fileEntry(it)) }
-        val imageFiles = files.filter { it.role?.startsWith("shot") == true }
+        val filesArr = JSONArray()
+        rootFiles.forEach { filesArr.put(fileEntry(it)) }
+        val attArr = JSONArray()
+        attachments.forEach { f ->
+            attArr.put(JSONObject().apply {
+                put("file", "attachments/${f.name}")
+                put("bytes", f.bytes.size)
+                put("sha8", f.sha12.take(8))
+                put("caption", f.caption.orEmpty())
+                put("exif_stripped", true)
+            })
+        }
         return JSONObject().apply {
             put("schema_version", VaultConfig.SCHEMA_VERSION)
             put("app_id", VaultConfig.APP_ID)
@@ -372,15 +426,19 @@ class VaultUploader(context: Context) {
             put("version_name", AppLog.versionTag)
             put("version_code", AppLog.versionCode)
             put("session_id", sessionId)
+            put("action_id", actionId)
             put("device_hash", hash)
             put("uploaded_at", isoNow())
             put("os", VaultConfig.osLabel())
             put("device_model", VaultConfig.deviceModel())
             put("locale", Locale.getDefault().toString())
-            put("files", arr)
-            put("totals_bytes", files.sumOf { it.bytes.size })
-            put("image_count", imageFiles.size)
-            put("images_bytes", imageFiles.sumOf { it.bytes.size })
+            put("files", filesArr)
+            put("attachments", attArr)
+            put("totals_bytes", (rootFiles + attachments).sumOf { it.bytes.size })
+            put("image_count", attachments.size)
+            put("images_bytes", attachments.sumOf { it.bytes.size })
+            put("attachment_consent", consent)
+            put("ocr_skipped", true)
             put("trigger", "user_manual")
             put("sanitize_pass", rule)
             put("note", note.take(VaultConfig.NOTE_MAX_CHARS))
@@ -399,13 +457,8 @@ class VaultUploader(context: Context) {
         put("version_code", AppLog.versionCode)
     }.toString(2)
 
-    /** session_id = yyyyMMddHHmm + 2 位同分钟序号；重试复用 pending 的同一个 ID。 */
+    /** session_id = yyyyMMddHHmm + 2 位同分钟序号；每次用户点击都是全新会话。 */
     private fun session(token: String): Pair<String, String> {
-        val pending = prefs.pendingSession()
-        if (pending.length == 12) {
-            val d = pending.substring(0, 8)
-            return pending to "${d.substring(0, 4)}-${d.substring(4, 6)}-${d.substring(6, 8)}"
-        }
         val stampFmt = SimpleDateFormat("yyyyMMddHHmm", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("Asia/Shanghai")
         }

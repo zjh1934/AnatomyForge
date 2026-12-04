@@ -6,15 +6,22 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
 
 /**
  * 机主从相册选中的图，在手机端重编码成纯像素 JPEG。
- * Bitmap 解码与 compress 不带 EXIF，GPS、设备型号、拍摄参数随这一步全部丢掉；
- * 旋转角度按官方 ExifInterface 读出来补回画面，原图 Uri 与路径一个字都不留。
- * 做法取自 Android Developers 的 Bitmap 采样与 Photo Picker 文档、ExifInterface 的旋转处理。
+ *
+ * 一个 content Uri 只开一次流：先整份读成 ByteArray，Bitmap 与 ExifInterface
+ * 都从这份字节来，云相册、文件管理器、网盘聚合来的 Uri 第二次打开失效也不会丢图。
+ * 做法取自 Android Developers 的 ContentResolver 单次读取建议与 ExifInterface 的
+ * InputStream 构造，Bitmap 采样、旋转与压缩沿用官方写法。
+ *
+ * 重编码本身就是脱敏动作：Bitmap 与 compress 不带 EXIF，GPS、设备型号、拍摄参数
+ * 随这一步全部丢掉；原图 Uri、相册名与路径一个字都不留。
+ * 压不下上限也收下最终那份，绝不抛掉整张图——选了就一定在列表里。
  */
 object PhotoEncoder {
 
@@ -24,35 +31,35 @@ object PhotoEncoder {
         val height: Int,
     )
 
-    /** 长边收到 1080，JPEG q82 起步，压到 600 KB 以内；全程在内存里，不落临时文件。 */
     fun encode(context: Context, uri: Uri): Result<Photo> = runCatching {
         val resolver = context.applicationContext.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        val source = resolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw IllegalStateException("打不开这张图")
+        if (source.isEmpty()) throw IllegalStateException("这张图是空的")
+
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(source, 0, source.size, bounds)
 
         val longEdge = max(bounds.outWidth, bounds.outHeight)
         var sample = 1
-        while (longEdge / sample > VaultConfig.IMAGE_LONG_EDGE) sample *= 2
+        while (longEdge / sample > VaultConfig.IMAGE_LONG_EDGE * 2) sample *= 2
         val decodeOpts = BitmapFactory.Options().apply {
             inSampleSize = sample
-            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inPreferredConfig = Bitmap.Config.RGB_565
         }
-        val raw = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
+        val raw = BitmapFactory.decodeByteArray(source, 0, source.size, decodeOpts)
             ?: throw IllegalStateException("读不出这张图")
 
-        val rotation = resolver.openInputStream(uri)?.use { stream ->
-            runCatching {
-                when (ExifInterface(stream).getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
-                )) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                    else -> 0f
-                }
-            }.getOrDefault(0f)
-        } ?: 0f
+        val rotation = runCatching {
+            when (ExifInterface(ByteArrayInputStream(source)).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
+            )) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        }.getOrDefault(0f)
 
         val turned = if (rotation == 0f) raw else {
             val matrix = Matrix().apply { postRotate(rotation) }
@@ -82,24 +89,21 @@ object PhotoEncoder {
             scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
             bytes = out.toByteArray()
             quality -= 8
-        } while (bytes.size > VaultConfig.IMAGE_MAX_SINGLE_BYTES && quality >= 40)
+        } while (bytes.size > VaultConfig.IMAGE_TARGET_BYTES && quality >= 40)
 
-        if (bytes.size > VaultConfig.IMAGE_MAX_SINGLE_BYTES) {
+        if (bytes.size > VaultConfig.IMAGE_TARGET_BYTES) {
             val small = Bitmap.createScaledBitmap(
                 scaled,
-                (finalWidth * 0.7f).toInt().coerceAtLeast(1),
-                (finalHeight * 0.7f).toInt().coerceAtLeast(1),
+                (finalWidth * 0.75f).toInt().coerceAtLeast(1),
+                (finalHeight * 0.75f).toInt().coerceAtLeast(1),
                 true,
             )
             val out = ByteArrayOutputStream()
-            small.compress(Bitmap.CompressFormat.JPEG, 60, out)
+            small.compress(Bitmap.CompressFormat.JPEG, 58, out)
             bytes = out.toByteArray()
-            if (small != scaled) scaled.recycle()
+            if (small != scaled) small.recycle()
         }
         scaled.recycle()
-        if (bytes.size > VaultConfig.IMAGE_MAX_SINGLE_BYTES) {
-            throw IllegalStateException("这张图压不到上限")
-        }
 
         Photo(bytes, finalWidth, finalHeight)
     }

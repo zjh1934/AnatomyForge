@@ -92,44 +92,80 @@ def source_checks() -> None:
         "0 处旧写法",
     )
 
-    # RULES v1.1：会话附图。配额与会话上限不扩，图压到 600KB / 3 张落进原 8MiB。
+    # RULES v1.2 / 第 17 章 R422：附图不设张数、逐图注释、attachments/ 子目录。
     encoder = (log_dir / "PhotoEncoder.kt").read_text(encoding="utf-8")
     check(
-        "附图在手机端重编码丢 EXIF",
+        "相册 Uri 只读一次流",
         (log_dir / "PhotoEncoder.kt").exists()
-        and "ExifInterface" in encoder
-        and "Bitmap.CompressFormat.JPEG" in encoder
-        and "openInputStream" in encoder,
-        "PhotoEncoder.kt",
+        and "openInputStream(uri)?.use { it.readBytes() }" in encoder
+        and "BitmapFactory.decodeByteArray(source" in encoder
+        and "ExifInterface(ByteArrayInputStream(source))" in encoder
+        and encoder.count("openInputStream") == 1,
+        "一份字节同时喂给 Bitmap 与 ExifInterface",
     )
     check(
-        "附图参数写死且落在原配额里",
-        'IMAGE_MAX_PER_SESSION = 3' in config
-        and 'IMAGE_MAX_SINGLE_BYTES = 600 * 1024' in config
-        and 'SCHEMA_VERSION = 2' in config
-        and 'session_mb' not in config,
-        "3 张 / 600KB / schema 2",
+        "压不下上限也收下，绝不静默丢图",
+        "throw IllegalStateException(\"这张图是空的\")" in encoder
+        and "这张图压不到上限" not in encoder
+        and "IMAGE_TARGET_BYTES" in encoder,
+        "PhotoEncoder.kt",
+    )
+    config_text = config
+    check(
+        "张数不设上限，按会话体积续传",
+        "IMAGE_MAX_PER_SESSION" not in config_text
+        and "SHOT_CAPTION_MAX_CHARS = 200" in config_text
+        and "SESSION_MAX_BYTES = 16 * 1024 * 1024" in config_text
+        and "SCHEMA_VERSION = 3" in config_text,
+        "16 MiB / 200 字 / schema 3",
     )
     ui_text = ui.read_text(encoding="utf-8")
     check(
-        "选图走系统 Photo Picker",
-        "PickMultipleVisualMedia" in ui_text
+        "选图走系统 Photo Picker 且不传张数上限",
+        "PickMultipleVisualMedia(Int.MAX_VALUE)" in ui_text
         and "READ_MEDIA_IMAGES" not in ui_text
-        and "READ_EXTERNAL_STORAGE" not in ui_text,
-        "免全量相册权限",
+        and "READ_EXTERNAL_STORAGE" not in ui_text
+        and "一次最多带" not in ui_text,
+        "免全量相册权限、无 3 张硬拦",
     )
     check(
-        "上传完成给完整回执",
-        "上传完成" in ui_text and "r.repoPath" in ui_text and "r.fileNames" in ui_text,
-        "会话号 / 目录 / 逐文件清单",
+        "一排一张图：左缩略图右注释",
+        "PhotoThumb(" in ui_text
+        and "这张图想说什么（可不写）" in ui_text
+        and "rows.forEachIndexed" in ui_text
+        and "PhotoRow(" in ui_text,
+        "竖排列表，加一张续一排",
     )
     check(
-        "附图按 RULES v1.1 落仓",
-        'shot%02d' in uploader
-        and 'put("image_count"' in uploader
-        and 'put("exif_stripped", true)' in uploader
-        and 'put("sanitize_pass", rule)' in uploader,
-        "shot01–03 / image_count / exif_stripped",
+        "选完立刻有反馈",
+        "正在处理 0/" in ui_text
+        and "相册已取消" in ui_text
+        and "正在放进列表" in ui_text
+        and "这张读不出来" in ui_text
+        and "rememberSaveable" in ui_text,
+        "占位 / 取消 / 逐张完成 / 失败留红字 / 状态可保存",
+    )
+    check(
+        "上传完成给完整回执与逐图注释",
+        "上传完成" in ui_text and "r.repoPath" in ui_text
+        and "这张要说" in ui_text and "r.captions" in ui_text,
+        "会话号 / 目录 / 逐文件 / 每张图的话",
+    )
+    check(
+        "附图按 R422 落 attachments/",
+        '"img_%02d_%s.jpg"' in uploader
+        and '"$dirPath/attachments/' in uploader
+        and 'put("attachments", attArr)' in uploader
+        and 'put("action_id", actionId)' in uploader
+        and 'put("attachment_consent", consent)' in uploader
+        and 'put("ocr_skipped", true)' in uploader,
+        "img_nn_sha8 / attachments[] / action_id / consent",
+    )
+    check(
+        "逐图注释过同源脱敏且不留原图路径",
+        "Sanitizer.note(shot.caption" in uploader
+        and "原图 Uri" not in uploader,
+        "caption 写进 _session.json",
     )
 
 

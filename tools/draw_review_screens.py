@@ -874,72 +874,102 @@ def diagnostic_screen(outdir):
     return save(img, outdir, "08_我的_上传诊断日志.png")
 
 
-def diagnostic_photos(outdir):
-    img, d = phone("⑨ 我的 · 上传前带两张附图", "按规矩绘制")
+def diagnostic_processing(outdir):
+    img, d = phone("⑧b 我的 · 选完图立刻有反馈", "按规矩绘制")
     topbar(d, "上传诊断日志", back=True)
     y = CONTENT_Y + 18
-    card(d, CX0, y, 358, 74, SECONDARY_CONTAINER, OUTLINE)
-    text(d, CX0 + 14, y + 10, "诊断日志上传（可选功能）", 14, INK, bold=True)
-    wrap(d, CX0 + 14, y + 32,
-         "脱敏日志与主动选中的附图经 HTTPS 传到 GitHub 私有仓；附图手机端重编码丢 EXIF/GPS，30 天删除。",
-         11, 330, MUTED, line_h=15, max_lines=2)
-    y += 86
-    text(d, CX0, y, "令牌已存好，点上传不用再填", 12, MUTED)
-    y += 24
-    field(d, CX0, y, 358, "给这次上传留一句话（可选，120 字内）", "剖面这层看清楚了", h=64)
+    card(d, CX0, y, 358, 64, SECONDARY_CONTAINER, OUTLINE)
+    text(d, CX0 + 14, y + 10, "正在处理 2/3 张…", 14, INK, bold=True)
+    text(d, CX0 + 14, y + 34, "已选 3 张，正在一张张放进列表", 12, MUTED)
     y += 76
-    text(d, CX0, y, "附图（可选，一次最多 3 张）", 14, INK, bold=True)
+    text(d, CX0, y, "附图", 14, INK, bold=True)
     y += 22
-    # 两张已选图的缩略块，颜色取自工程语义色，示意缩略与「去掉」
-    for i, fill in enumerate((PRIMARY_CONTAINER, TERTIARY_CONTAINER)):
-        x = CX0 + i * 104
-        rrect(d, (x, y, x + 84, y + 84), 10, fill, OUTLINE)
-        d.ellipse((x + 28, y + 22, x + 56, y + 50), fill=CYAN if i == 0 else ORANGE)
-        text(d, x + 42, y + 90, "去掉", 11, PRIMARY, anchor="mm")
-    text(d, CX0 + 218, y + 30, "已选 2 张", 13, INK)
-    text(d, CX0 + 218, y + 52, "合计 318 KB", 12, MUTED)
-    y += 116
-    button(d, CX0, y, 358, 42, "从相册选附图", filled=False)
-    y += 52
-    button(d, CX0, y, 358, 44, "上传诊断日志")
-    y += 56
-    wrap(d, CX0, y,
-         "机主选哪张才读哪张，不申请全量相册权限；不选图照样能传文字日志。",
-         11, 358, MUTED, line_h=16, max_lines=2)
+    text(d, CX0, y, "已加 3 张 · 放好 2 张 · 合计 618 KB · 还有 1 张在处理", 11, MUTED)
+    y += 24
+    for i, label in enumerate(("已放好 · 210 KB", "已放好 · 192 KB", "正在放进列表…")):
+        cx, cy = CX0, y + i * 96
+        card(d, cx, cy, 358, 88, CARD, OUTLINE)
+        rrect(d, (cx + 10, cy + 12, cx + 74, cy + 76), 8,
+              PRIMARY_CONTAINER if i < 2 else SURFACE_VARIANT, OUTLINE)
+        if i < 2:
+            d.ellipse((cx + 30, cy + 28, cx + 54, cy + 52), fill=CYAN if i == 0 else ORANGE)
+        else:
+            text(d, cx + 42, cy + 44, "…", 18, MUTED, anchor="mm")
+        text(d, cx + 88, cy + 14, "这张图想说什么（可不写）", 11, PRIMARY)
+        rrect(d, (cx + 88, cy + 32, cx + 300, cy + 74), 6, SURFACE, OUTLINE)
+        text(d, cx + 96, cy + 44, "比如：这一层剖面看不清", 11, MUTED)
+        text(d, cx + 88, cy + 78, label, 10, MUTED)
+        text(d, cx + 340, cy + 36, "×", 15, PRIMARY, anchor="mm")
     navbar(d, 5)
-    return save(img, outdir, "08b_我的_上传前带两张附图.png")
+    return save(img, outdir, "08b_我的_选图逐张反馈.png")
+
+
+def diagnostic_photos(outdir):
+    img, d = phone("⑧c 我的 · 一排一图一注释", "按规矩绘制")
+    topbar(d, "上传诊断日志", back=True)
+    y = CONTENT_Y + 18
+    card(d, CX0, y, 358, 58, SECONDARY_CONTAINER, OUTLINE)
+    text(d, CX0 + 14, y + 9, "放好了 3 张，每张右边都能写一句话", 13, INK, bold=True)
+    text(d, CX0 + 14, y + 31, "不限制张数，装不下的留在列表里再点一次接着传", 11, MUTED)
+    y += 70
+    text(d, CX0, y, "附图", 14, INK, bold=True)
+    y += 22
+    text(d, CX0, y, "已加 3 张 · 放好 3 张 · 合计 618 KB", 11, MUTED)
+    y += 24
+    samples = (
+        ("这一层剖面看不清，肠管挡住了", CYAN, "210 KB"),
+        ("足三里这里点亮对不对", ORANGE, "192 KB"),
+        ("", CYAN, "216 KB"),
+    )
+    for i, (caption, color, size) in enumerate(samples):
+        cx, cy = CX0, y + i * 100
+        card(d, cx, cy, 358, 92, CARD, OUTLINE)
+        rrect(d, (cx + 10, cy + 14, cx + 74, cy + 78), 8, PRIMARY_CONTAINER, OUTLINE)
+        d.ellipse((cx + 30, cy + 30, cx + 54, cy + 54), fill=color)
+        text(d, cx + 14, cy + 16, str(i + 1), 10, INK)
+        text(d, cx + 88, cy + 10, "这张图想说什么（可不写）", 11, PRIMARY)
+        rrect(d, (cx + 88, cy + 28, cx + 300, cy + 72), 6, SURFACE, OUTLINE)
+        text(d, cx + 96, cy + 42, caption or "（可不写）", 11, INK if caption else MUTED)
+        text(d, cx + 88, cy + 78, "已放好 · " + size, 10, MUTED)
+        text(d, cx + 340, cy + 40, "×", 15, PRIMARY, anchor="mm")
+    y += 306
+    rrect(d, (CX0, y, CX1, y + 34), 6, SURFACE_VARIANT, OUTLINE)
+    d.rectangle((CX0 + 8, y + 9, CX0 + 24, y + 25), outline=OUTLINE)
+    text(d, CX0 + 32, y + 9, "我确认这些图里没有密钥、手机号、内网路径", 11, MUTED)
+    navbar(d, 5)
+    return save(img, outdir, "08c_我的_一排一图一注释.png")
 
 
 def diagnostic_receipt(outdir):
-    img, d = phone("⑩ 我的 · 上传完成回执", "按规矩绘制")
+    img, d = phone("⑧d 我的 · 上传完成回执带逐图注释", "按规矩绘制")
     topbar(d, "上传诊断日志", back=True)
     y = CONTENT_Y + 18
-    card(d, CX0, y, 358, 352, SECONDARY_CONTAINER, OUTLINE)
+    card(d, CX0, y, 358, 360, SECONDARY_CONTAINER, OUTLINE)
     text(d, CX0 + 14, y + 12, "上传完成", 19, INK, bold=True)
-    text(d, CX0 + 14, y + 42, "会话 20261204093001 · 2026-12-04T09:30:12+08:00", 11, MUTED)
-    text(d, CX0 + 14, y + 62, "6 个文件 · 含 2 张附图 · 324 KB", 14, INK, bold=True)
-    y2 = y + 90
-    text(d, CX0 + 14, y2, "仓内目录", 13, INK, bold=True)
-    text(d, CX0 + 14, y2 + 18, "anatomyforge/v0.9.9/2026-12-04/20261204093001", 11, MUTED)
-    y2 += 46
-    for name in (
-        "· ..._main.log",
-        "· ..._device.json",
-        "· ..._shot01.jpg",
-        "· ..._shot02.jpg",
-        "· _session.json",
-    ):
-        text(d, CX0 + 14, y2, name, 11, MUTED)
-        y2 += 19
-    text(d, CX0 + 14, y + 318, "复制目录    收起回执", 13, PRIMARY)
-    y += 364
+    text(d, CX0 + 14, y + 40, "会话 20261204093001 · 2026-12-04T09:30:12+08:00", 11, MUTED)
+    text(d, CX0 + 14, y + 60, "6 个文件 · 含 3 张附图 · 324 KB", 14, INK, bold=True)
+    text(d, CX0 + 14, y + 84, "仓内目录", 13, INK, bold=True)
+    text(d, CX0 + 14, y + 102, "anatomyforge/v0.9.10/2026-12-04/20261204093001", 11, MUTED)
+    yy = y + 126
+    listing = (
+        ("· ..._main.log", ""),
+        ("· ..._device.json", ""),
+        ("· attachments/img_01_a3f1c9d2.jpg", "这张要说：这一层剖面看不清，肠管挡住了"),
+        ("· attachments/img_02_b7e2d410.jpg", "这张要说：足三里这里点亮对不对"),
+        ("· attachments/img_03_c4d8e902.jpg", ""),
+        ("· _session.json", ""),
+    )
+    for name, cap in listing:
+        text(d, CX0 + 14, yy, name, 10, MUTED)
+        yy += 17
+        if cap:
+            text(d, CX0 + 24, yy, cap, 10, INK)
+            yy += 17
+    text(d, CX0 + 14, y + 330, "复制目录    收起回执", 13, PRIMARY)
+    y += 372
     button(d, CX0, y, 358, 44, "上传诊断日志")
-    y += 54
-    wrap(d, CX0, y,
-         "回执里的会话号、文件清单与体积都从这次上传的真实结果来，传完就能核。",
-         11, 358, MUTED, line_h=16, max_lines=2)
     navbar(d, 5)
-    return save(img, outdir, "08c_我的_上传完成回执.png")
+    return save(img, outdir, "08d_我的_上传完成回执.png")
 
 
 def quiz(outdir):
@@ -1189,7 +1219,7 @@ def main():
         section_bookmark_screen(outdir),
         quiz(outdir), quiz_answered(outdir), notes(outdir),
         notes_with_section(outdir), settings(outdir), diagnostic_screen(outdir),
-        diagnostic_photos(outdir), diagnostic_receipt(outdir),
+        diagnostic_processing(outdir), diagnostic_photos(outdir), diagnostic_receipt(outdir),
         report(outdir), search(outdir), detail(outdir), system_list(outdir),
     ]
     sheet = contact_sheet(paths, outdir)
