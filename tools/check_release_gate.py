@@ -285,11 +285,27 @@ def hig_checks() -> None:
         radii.update(re.findall(r"RoundedCornerShape\((\d+)\.dp\)", kt.read_text(encoding="utf-8")))
     check("圆角只留 10/14/16/50", radii.issubset({"10", "14", "16", "50"}),
           "，".join(sorted(radii)) or "无越界半径")
+    webview_kt = (ROOT / "render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt").read_text(encoding="utf-8")
     check(
-        "48dp 触控与层深标尺有文字",
-        "sizeIn(minWidth = 48.dp" in viewer
-        and "LayerRuler" in viewer and "onClickLabel = \"第" in viewer,
-        "圆钮放大到 48dp，四段标尺 TalkBack 可读",
+        "3D 页收成一套控件：上游 HUD 藏掉、重复竖轨删掉、档位浮在视口上",
+        "ATLAS_HIDE_CSS" in webview_kt and ".layers-panel,.view-controls,.bottom-dock" in webview_kt
+        and "LayerRuler" not in viewer and "档位贴在视口顶端" in viewer
+        and "Box(Modifier.fillMaxSize())" in viewer,
+        "真机截图里三套同屏的控件合成一套，画布不再被流式档位压矮",
+    )
+    check(
+        "关于页不写升级史与打包黑话",
+        all(k not in (ROOT / "feature/settings/src/main/kotlin/com/anatomyforge/feature/settings/SettingsScreen.kt")
+            .read_text(encoding="utf-8")
+            for k in ("0.8.0 升级", "ATTRIBUTION.md", "离线全量把", "com.anatomyforge.app")),
+        "版本行只留人话，许可证压成一行",
+    )
+    check(
+        "练习选项禁用态给足对比度",
+        "disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant" in
+        (ROOT / "feature/quiz/src/main/kotlin/com/anatomyforge/feature/quiz/QuizScreen.kt")
+        .read_text(encoding="utf-8"),
+        "答完题后选项仍读得清，不走 M3 的 38% 衰减",
     )
     bare_clickable = 0
     for kt in ROOT.rglob("*.kt"):

@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -82,7 +83,7 @@ private fun SystemCard(system: BodySystem, count: Int, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(system.zhCn, style = MaterialTheme.typography.titleMedium)
-            Text(system.en, style = MaterialTheme.typography.bodySmall)
+            Text(system.en, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("$count 个结构", style = MaterialTheme.typography.labelMedium)
         }
     }

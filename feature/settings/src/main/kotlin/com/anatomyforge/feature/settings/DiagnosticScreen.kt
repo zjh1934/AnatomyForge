@@ -424,23 +424,22 @@ fun DiagnosticScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it.take(VaultConfig.NOTE_MAX_CHARS) },
-                label = { Text("给这次上传留一句话（可选，120 字内）") },
+                label = { Text("想跟我说的话（可不写）") },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
 
             // 一排一张图：左缩略图，右注释输入框，加一张续下一排。
-            Text("附图", style = MaterialTheme.typography.titleSmall)
+            Text("加几张截图（可不选）", style = MaterialTheme.typography.titleSmall)
             val readyCount = rows.count { it.ready }
-            val totalKb = rows.sumOf { it.bytes } / 1024
             Text(
-                "已加 ${rows.size} 张 · 放好 $readyCount 张 · 合计 $totalKb KB" +
-                    if (rows.size > readyCount) " · 还有 ${rows.size - readyCount} 张在处理" else "",
+                if (rows.isEmpty()) "选好的图会排成一行一张，右边可以写这张图想说什么"
+                else if (rows.size > readyCount) "正在处理 ${rows.size - readyCount} 张…"
+                else "已放好 ${rows.size} 张，每张右边都能写一句话",
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                "从相册选，选哪张才读哪张；手机端重编码成长边 1080 的 JPEG，EXIF/GPS 全丢掉。" +
-                    "不限制张数，一次装不下的留在列表里，再点一次接着传。不选图照样能传文字日志。",
+                "选几张就传几张，照片里的拍摄位置会去掉。一次装不下的留在列表里，再点一次接着传。",
                 style = MaterialTheme.typography.bodySmall,
             )
 
@@ -531,10 +530,10 @@ fun DiagnosticScreen(onBack: () -> Unit) {
             ) { Text("导出 .log 到本机") }
 
             Text(
-                "本机日志照常按天记录，只在你亲手点上传时才离开手机。" +
-                    "入口在「我的 → 关于层见」，不进首页、不做红点。",
+                "记录只存在手机里，只有你点上传才会发出去。",
                 style = MaterialTheme.typography.bodySmall,
             )
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

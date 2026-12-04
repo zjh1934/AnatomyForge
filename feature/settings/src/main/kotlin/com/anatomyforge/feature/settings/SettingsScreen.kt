@@ -50,7 +50,7 @@ fun SettingsScreen(
     // 官方 PackageInfo.versionName：版本跟安装包走，界面不再手抄一个数字。
     val versionLine = remember {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        "${info.versionName.orEmpty()} · ${context.packageName}"
+        "版本 ${info.versionName.orEmpty()}"
     }
 
     val exportBackup = rememberLauncherForActivityResult(
@@ -110,8 +110,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(8.dp))
             Text("诊断日志", style = MaterialTheme.typography.titleMedium)
             Text(
-                "本机日志照常按天记录。只有你在三级页亲手点「上传诊断日志」，" +
-                    "脱敏后的日志才会进你自己的私有仓；不自动上传，拒绝不影响任何功能。",
+                "记录只存在手机里。想让我排查问题时，在下面点上传，才会发出去。不点就一直留在本机，不影响任何功能。",
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedButton(onClick = onExportLog, Modifier.fillMaxWidth()) {
@@ -123,16 +122,15 @@ fun SettingsScreen(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("关于层见", style = MaterialTheme.typography.titleSmall)
                     Text(versionLine, style = MaterialTheme.typography.bodySmall)
-                    Text("96 个结构、124 个常用穴、十二系统、五档 3D、练习、笔记、学习报告与换机备份", style = MaterialTheme.typography.bodySmall)
-                    Text("离线全量把 2234 个结构、十五系统、搜索与爆炸图装进安装包；离线穴位把十四经连线与 124 穴贴在人体表面", style = MaterialTheme.typography.bodySmall)
-                    Text("全量几何 BodyParts3D 4.0 © DBCLS，CC BY 4.0；查看器 human-atlas MIT；人体网格 CC0，穴位数据来自 acupoints3D", style = MaterialTheme.typography.bodySmall)
-                    Text("0.9.0 起同一张证书，新版直接覆盖装；0.8.0 升级先卸一次，导出备份再恢复。完整署名随包放在 ATTRIBUTION.md", style = MaterialTheme.typography.bodySmall)
+                    Text("2,234 个结构 · 124 个常用穴 · 十二系统；3D、练习、笔记与换机备份，断网也能用", style = MaterialTheme.typography.bodySmall)
+                    Text("几何 © DBCLS CC BY 4.0 · 查看器 MIT · 人体网格 CC0 · 穴位 acupoints3D", style = MaterialTheme.typography.bodySmall)
                     Text("本产品用于医学教育，不构成诊疗建议", style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = onOpenDiagnostic, Modifier.fillMaxWidth()) {
                         Text("上传诊断日志")
                     }
                 }
             }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

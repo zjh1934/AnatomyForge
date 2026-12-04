@@ -165,10 +165,25 @@ private fun QuestionCard(
             question.options.forEachIndexed { index, option ->
                 val right = answered && index == question.answerIndex
                 val wrong = answered && index == selected && index != question.answerIndex
+                // 答完题会禁用选项；M3 默认把禁用文字压到 2.18:1，几乎看不清。
+                // 这里显式给禁用色，绕开 38% 衰减，选项始终读得出来。
                 val colors = when {
-                    right -> ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                    wrong -> ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                    else -> ButtonDefaults.buttonColors()
+                    right -> ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        disabledContainerColor = MaterialTheme.colorScheme.primary,
+                        disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    wrong -> ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        disabledContainerColor = MaterialTheme.colorScheme.error,
+                        disabledContentColor = MaterialTheme.colorScheme.onError,
+                    )
+                    else -> ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Button(
                     onClick = { onChoose(index) },

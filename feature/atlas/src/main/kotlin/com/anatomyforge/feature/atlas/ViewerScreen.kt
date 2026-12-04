@@ -221,15 +221,8 @@ fun ViewerScreen(sectionBookmark: String = "") {
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!immersive) {
-                ModeSegments(mode) { option ->
-                    modeName = option.name
-                    notice = ""
-                }
-            }
-
-            Box(Modifier.fillMaxWidth().weight(1f)) {
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            Box(Modifier.fillMaxSize()) {
                 AnatomyWebView(
                     mode = mode,
                     modifier = Modifier.fillMaxSize(),
@@ -490,19 +483,21 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     )
                 }
 
-                // 签名元素「层深标尺」：左侧一条 3dp 竖轨，四段从骨骼叠到全部，
-                // 点哪段就调对应的层级 API，不是装饰。TalkBack 读得出第几层是什么。
-                if (!immersive && mode == ViewMode.OFFLINE_FULL && problem.isBlank()) {
-                    LayerRuler { level ->
-                        val call = when (level) {
-                            0 -> "skeletonOnly()"
-                            1 -> "addSystem('肌肉')"
-                            2 -> "addSystem('动脉')"
-                            else -> "showAll()"
+                // 档位贴在视口顶端，画在模型上面；不再单独占一行把画布压矮。
+                if (!immersive) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 6.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+                                RoundedCornerShape(14.dp),
+                            ),
+                    ) {
+                        ModeSegments(mode) { option ->
+                            modeName = option.name
+                            notice = ""
                         }
-                        webView?.evaluateJavascript(
-                            "window.__atlasControl && window.__atlasControl.$call", null,
-                        )
                     }
                 }
 
@@ -828,7 +823,7 @@ private fun BoxScope.AiBall(onClick: () -> Unit) {
     Box(
         Modifier
             .align(Alignment.BottomEnd)
-            .padding(end = 16.dp, bottom = 150.dp)
+            .padding(end = 12.dp, bottom = 96.dp)
             .sizeIn(minWidth = 48.dp, minHeight = 56.dp)
             .background(MaterialTheme.colorScheme.tertiary, CircleShape)
             .clickable(onClickLabel = "问 AI", onClick = onClick),
@@ -1475,50 +1470,4 @@ private fun buildSectionBookmark(payload: String, words: String): String {
         triple("camera"),
         j.optString("fma"),
     ).joinToString("|")
-}
-
-/** 一层层剥开的标尺：四段刻度对应四个真实层级动作，触控区 44dp 起，带文字与序号。 */
-@Composable
-private fun BoxScope.LayerRuler(onLayer: (Int) -> Unit) {
-    val names = listOf("骨骼", "肌肉", "血管", "全部")
-    Column(
-        Modifier
-            .align(Alignment.CenterStart)
-            .padding(start = 12.dp)
-            .width(72.dp)
-            .background(
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                RoundedCornerShape(10.dp),
-            )
-            .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        names.forEachIndexed { index, name ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-                    .background(
-                        if (index == 0) MaterialTheme.colorScheme.primaryContainer
-                        else Color.Transparent,
-                        RoundedCornerShape(10.dp),
-                    )
-                    .clickable(onClickLabel = "第 ${index + 1} 层，$name") { onLayer(index) }
-                    .padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .width(3.dp)
-                        .height(20.dp)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-                Text(
-                    "${index + 1} $name",
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-            }
-        }
-    }
 }

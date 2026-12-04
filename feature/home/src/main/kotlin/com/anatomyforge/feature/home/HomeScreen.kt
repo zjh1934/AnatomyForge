@@ -93,6 +93,7 @@ fun HomeScreen(
                     RecentRow(event, viewModel, onOpenDetail)
                 }
             }
+            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
