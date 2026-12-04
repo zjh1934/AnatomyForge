@@ -214,13 +214,8 @@ fun ViewerScreen(sectionBookmark: String = "") {
         briefVisible = false
     }
 
-    Scaffold(
-        topBar = {
-            if (!immersive) {
-                TopAppBar(title = { Text("3D 人体", style = MaterialTheme.typography.titleMedium) })
-            }
-        },
-    ) { padding ->
+    // 底栏「3D」已标出当前页，顶上一行大标题只占上留白，收掉。
+    Scaffold { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             Box(Modifier.fillMaxSize()) {
                 AnatomyWebView(

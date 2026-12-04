@@ -294,13 +294,20 @@ def hig_checks() -> None:
         "真机截图里三套同屏的控件合成一套，画布不再被流式档位压矮",
     )
     check(
-        "上游整屏说明层与大标题真藏掉，模型用上游自己的滚轮拉近",
+        "地面圆盘与台面真藏掉，相机用 zoom 拉近，滚轮已撤",
         all(k in webview_kt for k in (
-            'div[data-slot="sheet-overlay"]', '.about-sheet', 'header.identity',
-            'footer.studio-footer', 'ATLAS_ZOOM_JS', 'WheelEvent', '.postDelayed'))
-        and "opacity" not in webview_kt.split("ATLAS_HIDE_CSS")[1].split('"""')[1]
-        and webview_kt.count("private const val ATLAS_ZOOM_JS") == 1,
-        "0.9.16 真机图里满屏字和挡触摸的遮罩都收掉，画布里的人体拉近一档",
+            '__THREE_DEVTOOLS__', 'ATLAS_BOOTSTRAP', "CircleGeometry' && p.radius >= 20",
+            "RingGeometry' && flat", 'camera.zoom = 1.55', 'shouldInterceptRequest',
+            'ByteArrayInputStream'))
+        and 'ATLAS_ZOOM_JS' not in webview_kt and 'WheelEvent' not in webview_kt
+        and webview_kt.count("private const val ATLAS_BOOTSTRAP") == 1,
+        "三张真机图里的脚下灰影收掉，人体用投影矩阵拉近，点骨头不偏",
+    )
+    check(
+        "3D 页顶上不再单独占一行大标题",
+        'TopAppBar(title = { Text("3D 人体"' not in viewer
+        and '底栏「3D」已标出当前页' in viewer,
+        "上留白少一整行，底栏已经写明当前在哪一页",
     )
     check(
         "注入常量只定义一次，Compose 布局导入齐",

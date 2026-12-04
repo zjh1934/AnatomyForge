@@ -12,6 +12,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -131,22 +132,59 @@ private const val ATLAS_HIDE_CSS = """
 """
 
 /**
- * 上游是原生 Three r159，PerspectiveCamera 与 OrbitControls 都关在组件闭包里，
- * window 上没有句柄；直改 camera.position 会被每帧读到的 reset 冲掉，CSS scale
- * 又会让它自维护的屏幕拾取坐标偏 8%–15%。改给 canvas 派一个合成滚轮，
- * 走它自己的 dolly，带 damping、可被「复位」自然撤销，点选坐标零影响。
+ * 上游是原生 Three r159，scene / camera / controls 全关在组件闭包里，window
+ * 上没有句柄。但 WebGLRenderer 与 Scene 构造末尾都会按 Three 官方 devtools
+ * 协议向 __THREE_DEVTOOLS__ 派 observe（index-BiGiH7CN.js 偏移 833535 / 835481
+ * 逐字可核）。借它拿 renderer，hook 实例方法 render(scene,camera)，首帧就能
+ * 同时握住 scene 与 camera，上游源码与产物都不用动。
+ *
+ * 地面组逐字取自业务段偏移 889300：CircleGeometry(30,96) 大圆盘、
+ * CylinderGeometry(.68,.7,.028,100) 台面、两圈 RingGeometry，都是
+ * rotation.x=-PI/2 或 y<0 的水平件。藏掉它们，脚下不再有灰影。
+ * camera.zoom 走投影矩阵，Raycaster 拾取共用同一矩阵，点骨头不会偏；
+ * 上一版给 canvas 派合成滚轮会把相机推到距目标 0.07，钻进半径 30 的盘里，
+ * 正是图 3 那块深灰大饼的成因，整段撤掉。
  */
-private const val ATLAS_ZOOM_JS = """
+private const val ATLAS_BOOTSTRAP = """<script>
 (function () {
-  if (window.__af_zoom) return;
-  var c = document.querySelector('.scene canvas') || document.querySelector('canvas');
-  if (!c) return;
-  window.__af_zoom = 1;
-  c.dispatchEvent(new WheelEvent('wheel', {
-    deltaY: -240, bubbles: true, cancelable: true
-  }));
+  if (window.__afBoot) return;
+  window.__afBoot = 1;
+  function isFloor(o) {
+    if (!o.isMesh || !o.geometry) return false;
+    var g = o.geometry, p = g.parameters || {}, t = g.type || '';
+    var flat = Math.abs(o.rotation.x + Math.PI / 2) < 1e-3;
+    return (t === 'CircleGeometry' && p.radius >= 20)
+        || (t === 'RingGeometry' && flat)
+        || (t === 'CylinderGeometry' && o.position.y < 0 && p.height < 0.1);
+  }
+  window.__THREE_DEVTOOLS__ = {
+    dispatchEvent: function (e) {
+      var r = e && e.detail;
+      if (!r || typeof r.render !== 'function' || r.__afHooked) return;
+      r.__afHooked = 1;
+      var orig = r.render;
+      r.render = function (scene, camera) {
+        if (scene && scene.traverse) {
+          if (!scene.__afFloors) {
+            var list = [];
+            scene.traverse(function (o) { if (isFloor(o)) list.push(o); });
+            scene.__afFloors = list;
+            window.__afFloorHidden = list.length;
+          }
+          var f = scene.__afFloors;
+          for (var i = 0; i < f.length; i++) f[i].visible = false;
+          window.__afBootOK = 1;
+        }
+        if (camera && camera.isPerspectiveCamera && camera.zoom !== 1.55) {
+          camera.zoom = 1.55;
+          camera.updateProjectionMatrix();
+        }
+        return orig.call(this, scene, camera);
+      };
+    }
+  };
 })();
-"""
+</script>"""
 
 /** 穴位 / 剖面 / 影像三档只收掉手势提示，状态文字留着报加载结果。 */
 private const val VIEWER_HIDE_HINT_CSS = """
@@ -340,6 +378,37 @@ fun AnatomyWebView(
                             // 旧缓存里可能留着上一版索引，本机资产每次都重新校验。
                             val headers = (response.responseHeaders ?: mutableMapOf()).toMutableMap()
                             headers["Cache-Control"] = "no-cache"
+                            // bootstrap 必须早于 renderer 构造，onPageFinished 太晚；
+                            // 借官方 AssetsPathHandler 的响应，把一小段 script 插进
+                            // 主文档 head，产物文件一行不改。
+                            if (currentMode == ViewMode.OFFLINE_FULL &&
+                                request.isForMainFrame &&
+                                request.url.host == ASSET_HOST &&
+                                request.url.path?.endsWith("index.html") == true
+                            ) {
+                                val html = response.data?.readBytes()?.toString(Charsets.UTF_8)
+                                if (html != null && html.contains("</head>", ignoreCase = true)) {
+                                    // 插在 charset 声明之后、module script 之前：inline
+                                    // 同步脚本一定先于 defer 的 module 跑，renderer
+                                    // 构造时 __THREE_DEVTOOLS__ 已经就位。
+                                    val patched = if (html.contains("<meta charset=\"UTF-8\"/>")) {
+                                        html.replaceFirst(
+                                            "<meta charset=\"UTF-8\"/>",
+                                            "<meta charset=\"UTF-8\"/>" + ATLAS_BOOTSTRAP,
+                                        )
+                                    } else {
+                                        html.replaceFirst(
+                                            "</head>", ATLAS_BOOTSTRAP + "</head>",
+                                            ignoreCase = true,
+                                        )
+                                    }
+                                    return WebResourceResponse(
+                                        response.mimeType, response.encoding,
+                                        response.statusCode, response.reasonPhrase,
+                                        headers, ByteArrayInputStream(patched.toByteArray(Charsets.UTF_8)),
+                                    )
+                                }
+                            }
                             response.responseHeaders = headers
                             return response
                         }
@@ -373,13 +442,10 @@ fun AnatomyWebView(
                             }
                             view?.evaluateJavascript(RENDER_PROBE, null)
                             // 上游站产物一行不动，分档收掉自带 HUD；在线档是外部站，不注入。
+                            // 地台与取景已在主文档 bootstrap 里随 renderer 首帧处理。
                             if (currentMode == ViewMode.OFFLINE_FULL) {
                                 view?.evaluateJavascript(ATLAS_HIDE_CSS, null)
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
-                                // onPageFinished 早于 React 挂载，滚轮得等 Three 起来。
-                                view?.postDelayed({
-                                    view?.evaluateJavascript(ATLAS_ZOOM_JS, null)
-                                }, 2200L)
                             } else if (currentMode != ViewMode.ONLINE) {
                                 view?.evaluateJavascript(VIEWER_HIDE_HINT_CSS, null)
                             }
