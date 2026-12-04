@@ -422,6 +422,12 @@ def runtime_checks() -> None:
     )
 
     check(
+        "用日志的模块真声明了依赖",
+        'implementation(project(":logging"))' in
+        (ROOT / "feature/atlas/build.gradle.kts").read_text(encoding="utf-8"),
+        "feature:atlas 的 ViewerScreen 调 AppLog，编译期必须拿得到 :logging",
+    )
+    check(
         "冷启号用进程号 + 安全随机，重启不撞号",
         "SecureRandom()" in app_log and "myPid()" in app_log
         and "nanoTime() xor" not in app_log,
