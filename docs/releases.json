@@ -1,8 +1,22 @@
 {
   "app": "层见",
   "repo": "https://github.com/zjh1934/AnatomyForge",
-  "updated": "2026-12-04 03:59 UTC",
+  "updated": "2026-12-04 07:11 UTC",
   "releases": [
+    {
+      "tag": "v0.9.13",
+      "name": "v0.9.13",
+      "published": "2026-12-04T07:11:49Z",
+      "url": "https://github.com/zjh1934/AnatomyForge/releases/tag/v0.9.13",
+      "notes": "**Full Changelog**: https://github.com/zjh1934/AnatomyForge/compare/v0.9.12...v0.9.13",
+      "apks": [
+        {
+          "name": "AnatomyForge-v0.9.13.apk",
+          "url": "https://github.com/zjh1934/AnatomyForge/releases/download/v0.9.13/AnatomyForge-v0.9.13.apk",
+          "size": 66502171
+        }
+      ]
+    },
     {
       "tag": "v0.9.12",
       "name": "v0.9.12",
