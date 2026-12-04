@@ -240,6 +240,7 @@ def source_checks() -> None:
     )
 
     hig_checks()
+    runtime_checks()
 
 
 def hig_checks() -> None:
@@ -340,6 +341,120 @@ def hig_checks() -> None:
         "配色、圆角、按钮高度同步",
     )
 
+
+
+def runtime_checks() -> None:
+    """日志是运行时诊断流：串得起现场、看得清报错、不写版本变化。"""
+    log = ROOT / "logging/src/main/kotlin/com/anatomyforge/logging"
+    app_log = (log / "AppLog.kt").read_text(encoding="utf-8")
+    config = (log / "VaultConfig.kt").read_text(encoding="utf-8")
+    web = (ROOT / "render/src/main/kotlin/com/anatomyforge/render/AnatomyWebView.kt").read_text(encoding="utf-8")
+    viewer = (ROOT / "feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt").read_text(encoding="utf-8")
+    boot = (ROOT / "app/src/main/kotlin/com/anatomyforge/app/AnatomyForgeApp.kt").read_text(encoding="utf-8")
+    # 云端 CI 没有私有仓克隆，口径以工程内副本为准；本机存在仓时再顺手核对同文。
+    note_path = ROOT / "docs/vault-runtime-note.md"
+    note = note_path.read_text(encoding="utf-8") if note_path.is_file() else ""
+    rules = Path("/data/workspace/diagnostic-vault/RULES.md")
+    fields = Path("/data/workspace/diagnostic-vault/anatomyforge/FIELDS.md")
+    rules_text = rules.read_text(encoding="utf-8") if rules.is_file() else ""
+    fields_text = fields.read_text(encoding="utf-8") if fields.is_file() else ""
+
+    check(
+        "事件行带 sid 与 vid",
+        "sid=$sessionId vid=" in app_log and "fun newView(" in app_log
+        and "AtomicInteger" in app_log,
+        "冷启一个号，进视口/重建自增一个号",
+    )
+    check(
+        "崩溃行带最近事件现场串",
+        "fun breadcrumbs()" in app_log and "trail=${AppLog.breadcrumbs()}" in boot,
+        "最近 12 条事件码压成一行",
+    )
+    check(
+        "net 每行实时读，不存进页快照",
+        "fun netNow()" in app_log and "net: String = netNow()" in app_log
+        and "val net = remember" not in web,
+        "wifi 后跟 offline 就是切换现场",
+    )
+    check(
+        "一次现场只记一条开视口与一条装载完成",
+        "lastViewKey" in web and "pageLoadedVid" in web
+        and "AppLog.newView(reason" in web,
+        "Compose 重组与重复 onPageFinished 都收敛",
+    )
+    check(
+        "渲染探针只报数值，网页正文不进日志",
+        "innerText" not in web and "页面没有可用的 WebGL 画布" not in web
+        and "render-fail" in web,
+        "中文整句不再被脱敏规则整行丢掉",
+    )
+    check(
+        "关键运行时节点都有事件行",
+        all(k in web + viewer + app_log for k in
+            ("view-enter", "mode-open", "page-loaded", "render-ready", "render-fail",
+             "webview-gone", "slice", "cut", "cross-view", "slice-index")),
+        "开视口 / 装载 / 渲染 / 重建 / 翻层 / 切面 / 对照跳转",
+    )
+    check(
+        "发布包不开 WebView 远程调试、不重复写 logcat",
+        "FLAG_DEBUGGABLE" in web and "FLAG_DEBUGGABLE" in app_log
+        and "setWebContentsDebuggingEnabled(true)" in web,
+        "两份调试能力都收在 debug 分支里",
+    )
+    check(
+        "schema 与脱敏版本跟仓里规矩一致",
+        "SCHEMA_VERSION = 3" in config and "cengjian-sanitize-1.2" in config
+        and note and "schema_version` 3" in note,
+        "RULES v1.2 第 17 章 R422",
+    )
+    check(
+        "私有仓字段字典写明运行时口径",
+        note and "日志是**运行时诊断流**" in note and "`sid`" in note and "v1.3" in note
+        and (not rules.is_file() or "v1.3" in rules_text)
+        and (not fields.is_file() or "`sid` / `vid`" in fields_text),
+        "工程内副本为准，本机有仓时再核对同文",
+    )
+    check(
+        "日志正文不写版本变化",
+        not any(k in (app_log + web + viewer + boot) for k in
+                ("本次更新", "修复了", "新增功能", "版本变化", "CHANGELOG")),
+        "ver= 只作归属标签",
+    )
+
+    check(
+        "冷启号用进程号 + 安全随机，重启不撞号",
+        "SecureRandom()" in app_log and "myPid()" in app_log
+        and "nanoTime() xor" not in app_log,
+        "sid = pid-随机6位，一天里几次冷启分得开",
+    )
+    check(
+        "重建后第一条 page-loaded 不被旧 vid 吃掉",
+        "private var pageLoadedVid = -1" in web
+        and "var pageLoadedVid by remember" not in web,
+        "去重状态跟 WebViewClient 实例走，不跟 Compose remember 走",
+    )
+    check(
+        "翻层与切面 200ms 节流，解析失败与复位各留一行",
+        "sliceThrottleMs = 200L" in viewer
+        and "op=reset" in viewer and "BAD_JSON" in viewer
+        and 'AppLog.event("slice", "OK"' not in web,
+        "滑 96 层不刷屏，黑屏载荷异常照样有日志",
+    )
+    check(
+        "崩溃路径无锁且一定交还系统处理器",
+        "ConcurrentLinkedDeque" in app_log and "synchronized(recent)" not in app_log
+        and "runCatching {" in boot
+        and "systemHandler?.uncaughtException(thread, error)" in boot,
+        "面包屑无锁队列 + 整段兜底，交还动作在兜底之外",
+    )
+    sys.path.insert(0, str(ROOT / "tools"))
+    import replay_diag_log as replay_mod
+    replay_ok, replay_detail = replay_mod.replay(replay_mod.SAMPLE)
+    check(
+        "诊断日志样本回放串得起一次现场",
+        replay_ok,
+        replay_detail,
+    )
 
 
 def apk_checks(apk: Path) -> None:

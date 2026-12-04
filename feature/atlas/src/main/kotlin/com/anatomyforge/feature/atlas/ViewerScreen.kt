@@ -3,6 +3,7 @@
 package com.anatomyforge.feature.atlas
 
 import android.content.Context
+import android.os.SystemClock
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.webkit.WebView
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.anatomyforge.logging.AppLog
 import com.anatomyforge.render.AnatomyWebView
 import com.anatomyforge.render.ViewMode
 import kotlinx.coroutines.launch
@@ -104,6 +106,11 @@ fun ViewerScreen(sectionBookmark: String = "") {
     var bookmarkWords by rememberSaveable { mutableStateOf("") }
     var pendingBookmark by rememberSaveable { mutableStateOf("") }
     var imagingIndex by rememberSaveable { mutableIntStateOf(0) }
+    // 滑 96 层每帧都回调，200ms 且层号变了才落一行，日志不被自己的调试事件冲掉。
+    val sliceThrottleMs = 200L
+    var lastSliceAt by remember { mutableStateOf(0L) }
+    var lastSliceIdx by remember { mutableStateOf(-1) }
+    var lastCutAt by remember { mutableStateOf(0L) }
     var imagingRegion by rememberSaveable { mutableStateOf("头颈") }
     var imagingWorldY by rememberSaveable { mutableFloatStateOf(1.84f) }
     var imagingT by rememberSaveable { mutableFloatStateOf(0f) }
@@ -239,10 +246,22 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     onSliceChanged = { payload ->
                         runCatching {
                             val j = org.json.JSONObject(payload)
-                            imagingIndex = j.getInt("index")
+                            val idx = j.getInt("index")
+                            val t = j.getDouble("t").toFloat()
+                            imagingIndex = idx
                             imagingRegion = j.getString("region")
                             imagingWorldY = j.getDouble("worldY").toFloat()
-                            imagingT = j.getDouble("t").toFloat()
+                            imagingT = t
+                            val now = SystemClock.elapsedRealtime()
+                            if (idx != lastSliceIdx && now - lastSliceAt >= sliceThrottleMs) {
+                                lastSliceIdx = idx
+                                lastSliceAt = now
+                                AppLog.event("slice-index", "OK", page = "影像对照",
+                                    detail = "index=$idx t=$t")
+                            }
+                        }.onFailure {
+                            AppLog.event("slice-index", "BAD_JSON", page = "影像对照",
+                                detail = "len=${payload.length}")
                         }
                     },
                     onSectionEvent = { kind, payload ->
@@ -310,16 +329,25 @@ fun ViewerScreen(sectionBookmark: String = "") {
                                 else -> sliceZ = value
                             }
                             callSection(webView, "setSlice('$activeAxis', $value)")
+                            val now = SystemClock.elapsedRealtime()
+                            if (now - lastCutAt >= sliceThrottleMs) {
+                                lastCutAt = now
+                                AppLog.event("cut", "OK", page = "三轴剖面",
+                                    detail = "op=drag axis=$activeAxis v=$value")
+                            }
                         },
                         onReset = {
                             sliceY = 0f; sliceX = 0f; sliceZ = 0f
                             callSection(webView, "reset()")
+                            AppLog.event("cut", "OK", page = "三轴剖面",
+                                detail = "op=reset axis=$activeAxis v=0.0")
                         },
                         onToImaging = {
                             val i = (sliceY * 95f + 0.5f).toInt().coerceIn(0, 95)
                             pendingImagingIndex = i
                             modeName = ViewMode.IMAGING.name
                             notice = ""
+                            AppLog.event("cross-view", "TO_IMAGING", page = "三轴剖面", detail = "index=$i")
                         },
                     )
                 }
@@ -381,6 +409,7 @@ fun ViewerScreen(sectionBookmark: String = "") {
                             pendingSectionT = imagingT
                             modeName = ViewMode.SECTION.name
                             notice = ""
+                            AppLog.event("cross-view", "TO_SECTION", page = "影像对照", detail = "t=$imagingT")
                         },
                         onReset = {
                             windowKey = "standard"

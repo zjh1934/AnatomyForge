@@ -66,41 +66,34 @@ const val OFFLINE_ACU_URL = "https://$ASSET_HOST/viewer/offline.html"
 const val SECTION_URL = "https://$ASSET_HOST/viewer/section.html"
 const val IMAGING_URL = "https://$ASSET_HOST/viewer/imaging.html"
 
-/** 页面把渲染状态回传给 Android，写进按天分片的运行日志。CT 层位与断面书签另送给界面层。 */
+/**
+ * 页面把渲染状态回传给 Android，写进按天分片的运行日志。
+ * 只报事件名与数值，网页正文一律不进日志：中文整句会被脱敏规则整行丢弃，
+ * 最该看到的报错反而消失。CT 层位与断面书签另送给界面层。
+ */
 private class WebDiagnostics(
     private val modeLabel: () -> String,
-    private val netLabel: () -> String,
     private val onSliceChanged: (String) -> Unit,
     private val onSectionEvent: (String, String) -> Unit,
 ) {
     @JavascriptInterface
     fun report(kind: String, message: String) {
-        val line = "网页 · ${modeLabel()} · $kind"
+        val page = modeLabel()
         when (kind) {
-            "webgl-error", "error", "asset-error" -> AppLog.e(null, line)
-            "warn" -> AppLog.w(line)
-            else -> AppLog.i(line)
+            "render-ready" -> AppLog.event("render-ready", "OK", page = page, detail = message)
+            "webgl-error", "error", "asset-error" ->
+                AppLog.event("render-fail", kind.uppercase(), page = page, detail = "len=${message.length}")
+            "warn" -> AppLog.event("web-warn", "WARN", page = page, detail = "len=${message.length}")
+            // 翻层事件统一由界面层节流后记一条，这里不再叠同义行。
+            "slice-change" -> onSliceChanged(message)
+            else -> AppLog.event("web-event", "OK", page = page, detail = "kind=$kind")
         }
-        if (kind == "slice-change") onSliceChanged(message)
         if (kind == "section-bookmark" || kind == "ai-locate" ||
-            kind == "ai-miss" || kind == "bookmark-restored"
+            kind == "ai-miss" || kind == "bookmark-restored" || kind == "skeleton-anchor"
         ) {
-            AppLog.event(kind, "OK", netLabel(), modeLabel())
+            AppLog.event(kind, "OK", page = page, detail = "len=${message.length}")
             onSectionEvent(kind, message)
         }
-    }
-}
-
-/** 网络只记枚举，日志里不出现完整 URL 与 query。 */
-private fun netLabel(context: android.content.Context): String {
-    val manager = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
-            as android.net.ConnectivityManager
-    val caps = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
-    return when {
-        caps == null -> "offline"
-        caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-        caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cell"
-        else -> "other"
     }
 }
 
@@ -176,11 +169,9 @@ private const val RENDER_PROBE = """
   function probe() {
     var c = document.querySelector('canvas'), gl = null, err = '';
     try { gl = c && (c.getContext('webgl2') || c.getContext('webgl')); }
-    catch (e) { err = ' · ' + String(e); }
-    var st = document.getElementById('status');
+    catch (e) { err = ' exc=' + e.name; }
     var info = 'canvas=' + !!c + ' gl=' + !!gl +
-      ' w=' + (c ? c.clientWidth : 0) + ' h=' + (c ? c.clientHeight : 0) +
-      ' status=' + ((st && st.textContent) || '').slice(0, 80) + err;
+      ' w=' + (c ? c.clientWidth : 0) + ' h=' + (c ? c.clientHeight : 0) + err;
     if (gl) { window.__diag && window.__diag.report('render-ready', info); return true; }
     return false;
   }
@@ -190,7 +181,7 @@ private const val RENDER_PROBE = """
     tries += 1;
     if (tries < 4) setTimeout(tick, 2500);
     else window.__diag && window.__diag.report('webgl-error',
-      '页面没有可用的 WebGL 画布 · ' + document.body.innerText.slice(0, 120));
+      'canvas=' + !!c + ' gl=false tries=' + tries);
   })();
 })();
 """
@@ -223,7 +214,10 @@ fun AnatomyWebView(
     val sliceCallback = rememberUpdatedState(onSliceChanged)
     val sectionCallback = rememberUpdatedState(onSectionEvent)
     val acuCallback = rememberUpdatedState(onFallbackToAcu)
-    val net = remember { netLabel(appContext) }
+    // 网络不存快照：每个事件行写当时的 net，wifi 后面跟 offline 就是切换现场。
+    var lastViewKey by remember { mutableStateOf("") }
+    // page-loaded 的去重放进 WebViewClient 实例：渲染进程重建后新实例初值 -1，
+    // 新现场的第一条 onPageFinished 一定留得下来，不会被旧 vid 吃掉。
 
     val assetLoader = remember {
         WebViewAssetLoader.Builder()
@@ -233,13 +227,17 @@ fun AnatomyWebView(
     }
     val diagnostics = remember {
         WebDiagnostics(
-            { currentMode.label }, { net },
+            { currentMode.label },
             { sliceCallback.value(it) },
         ) { kind, payload -> sectionCallback.value(kind, payload) }
     }
 
-    LaunchedEffect(mode, webView) {
+    // mode 与 WebView 实例任一变化都算一次新现场，用 key 收住 Compose 重组重复触发。
+    LaunchedEffect(mode, webView, renderGeneration) {
         val view = webView ?: return@LaunchedEffect
+        val key = "${mode.name}#$renderGeneration"
+        if (key == lastViewKey) return@LaunchedEffect
+        lastViewKey = key
         currentMode = mode
         progress = 0
         fallbackFired = false
@@ -251,8 +249,9 @@ fun AnatomyWebView(
             ViewMode.SECTION -> SECTION_URL
             ViewMode.IMAGING -> IMAGING_URL
         }
-        AppLog.i("打开 3D 页面 · ${mode.label} · host=${hostOf(url)}")
-        AppLog.event("mode-open", "OK", net, mode.label, "host=${hostOf(url)}")
+        val reason = if (renderGeneration == 0) "mode-${mode.name}" else "rebuild-$renderGeneration"
+        AppLog.newView(reason, page = mode.label)
+        AppLog.event("mode-open", "OK", page = mode.label, detail = "host=${hostOf(url)}")
         view.loadUrl(url)
     }
 
@@ -277,6 +276,8 @@ fun AnatomyWebView(
                     )
 
                     webViewClient = object : WebViewClient() {
+                        private var pageLoadedVid = -1
+
                         override fun shouldInterceptRequest(
                             view: WebView, request: WebResourceRequest,
                         ): WebResourceResponse? {
@@ -293,11 +294,12 @@ fun AnatomyWebView(
                             view: WebView, detail: android.webkit.RenderProcessGoneDetail,
                         ): Boolean {
                             AppLog.event(
-                                "webview-gone", "RENDER_GONE", net, currentMode.label,
-                                "didCrash=${detail.didCrash()}",
+                                "webview-gone", "RENDER_GONE", page = currentMode.label,
+                                detail = "didCrash=${detail.didCrash()} vid=${AppLog.viewId}",
                             )
                             AppLog.e(null, "网页渲染进程退出 · ${currentMode.label} · didCrash=${detail.didCrash()}")
-                            // 官方要求进程没了就换一个新的 WebView 实例，界面层负责重建。
+                            // 官方要求进程没了就换一个新的 WebView 实例；代号一变，上面的
+                            // LaunchedEffect 会为新实例开一个 vid，旧现场留在这行之前。
                             renderGeneration++
                             onProblem("")
                             return true
@@ -309,8 +311,12 @@ fun AnatomyWebView(
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
-                            AppLog.i("网页装载完成 · ${currentMode.label} · host=${hostOf(url)}")
-                            AppLog.event("page-loaded", "OK", net, currentMode.label, "host=${hostOf(url)}")
+                            val vid = AppLog.viewId
+                            if (pageLoadedVid != vid) {
+                                pageLoadedVid = vid
+                                AppLog.event("page-loaded", "OK", page = currentMode.label,
+                                    detail = "host=${hostOf(url)}")
+                            }
                             view?.evaluateJavascript(RENDER_PROBE, null)
                             if (currentMode == ViewMode.OFFLINE_FULL) {
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
@@ -368,8 +374,8 @@ fun AnatomyWebView(
                                     ) {
                                         if (currentMode == ViewMode.OFFLINE_FULL) {
                                             AppLog.event(
-                                                "atlas-fetch", "FETCH_FAILED", net,
-                                                currentMode.label, "len=${text.length}",
+                                                "atlas-fetch", "FETCH_FAILED",
+                                                page = currentMode.label, detail = "len=${text.length}",
                                             )
                                             AppLog.w("全量分片读取受阻，自动切到离线穴位")
                                             acuCallback.value()
@@ -397,7 +403,12 @@ fun AnatomyWebView(
                         mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                     }
                     addJavascriptInterface(diagnostics, "__diag")
-                    WebView.setWebContentsDebuggingEnabled(true)
+                    // 发布包不开放 WebView 远程调试，本机文件日志照常写。
+                    if ((appContext.applicationInfo.flags and
+                            android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                    ) {
+                        WebView.setWebContentsDebuggingEnabled(true)
+                    }
                     webView = this
                     onReady(this)
                 }

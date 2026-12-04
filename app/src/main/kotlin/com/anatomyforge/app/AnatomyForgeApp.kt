@@ -39,8 +39,14 @@ class AnatomyForgeApp : Application() {
         // 按全局异常处理的成熟写法：先留原处理器，记完崩溃再原样交还系统。
         val systemHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            AppLog.event("CRASH", "UNCAUGHT", "n/a", AppLog.lastPage, "thread=${thread.name}")
-            AppLog.e(error, "崩溃 · 最后页面=${AppLog.lastPage} · 线程=${thread.name}")
+            // 记日志出任何意外都不拖住系统崩溃处理器；面包屑队列无锁，不会自锁。
+            runCatching {
+                AppLog.event(
+                    "CRASH", "UNCAUGHT", "n/a", AppLog.lastPage,
+                    "thread=${thread.name} trail=${AppLog.breadcrumbs()}",
+                )
+                AppLog.e(error, "崩溃 · 最后页面=${AppLog.lastPage}")
+            }
             systemHandler?.uncaughtException(thread, error)
         }
 
