@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
@@ -138,10 +140,12 @@ private fun AppScaffold(onExportLog: () -> Unit) {
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             // 3D 页模型转到低位时，页签与画布之间做软过渡，不留一条硬描边。
             NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                // 导航是平台栏不是浮动层，用实色 surface；模糊只留给画布上的浮层。
+                containerColor = MaterialTheme.colorScheme.surface,
                 tonalElevation = 0.dp,
             ) {
                 tabs.forEachIndexed { index, tab ->

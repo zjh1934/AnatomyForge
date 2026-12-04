@@ -31,22 +31,22 @@ CX0, CX1 = 36, 394
 TOP_Y, CONTENT_Y, NAV_Y = 84, 142, 802
 
 INK = "#16324F"
-MUTED = "#5A7186"
+MUTED = "#5A6B7D"
 PRIMARY = "#0F2742"
 ON_PRIMARY = "#FFFFFF"
 PRIMARY_CONTAINER = "#D7E8F2"
-SECONDARY_CONTAINER = "#D8F1EE"
+SECONDARY_CONTAINER = "#E7ECF1"
 TERTIARY_CONTAINER = "#FBE4CF"
-SURFACE = "#FDFCFF"
+SURFACE = "#FFFFFF"
 SURFACE_VARIANT = "#E7ECF1"
-OUTLINE = "#C4CFD9"
-CARD = "#FDFCFF"
-BG = "#EFF2F7"
+OUTLINE = "#5A6B7D"
+CARD = "#FFFFFF"
+BG = "#F2F7FB"
 SHELL = "#20293A"
 SHELL_EDGE = "#0B1220"
 NAVY = "#0F2742"
-CYAN = "#0B8C84"
-ORANGE = "#B75D1F"
+CYAN = "#097A71"
+ORANGE = "#A8540A"
 
 
 def tw(d, s, f):
@@ -77,6 +77,8 @@ def wrap(d, x, y, s, size, max_w, color=INK, line_h=None, max_lines=4):
 
 
 def rrect(d, box, r, fill, outline=None, width=1):
+    # 圆角只留 10/14/16/50 四档，所有旧半径就近收敛。
+    r = min((10, 14, 16, 50), key=lambda v: abs(v - r))
     d.rounded_rectangle(box, radius=r, fill=fill, outline=outline, width=width)
 
 
@@ -85,6 +87,7 @@ def card(d, x, y, w, h, fill=CARD, outline=None):
 
 
 def button(d, x, y, w, h, label, filled=True, size=14):
+    h = max(h, 44)  # 触控下限 44px，画出来的按钮不能比真机可点区矮
     fill = PRIMARY if filled else SURFACE
     fg = ON_PRIMARY if filled else PRIMARY
     rrect(d, (x, y, x + w, y + h), h // 2, fill, None if filled else OUTLINE)

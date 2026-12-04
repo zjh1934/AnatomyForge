@@ -73,7 +73,7 @@ private fun BookmarkRow(
     viewModel: NotesViewModel,
     onOpenDetail: (String) -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().clickable { onOpenDetail(item.fma) }) {
+    Card(Modifier.fillMaxWidth().clickable(onClickLabel = "打开") { onOpenDetail(item.fma) }) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
@@ -101,7 +101,7 @@ private fun SectionBookmarkRow(
     val layer = bits.getOrNull(2).orEmpty()
     val t = bits.getOrNull(4).orEmpty()
     val words = bits.getOrNull(0).orEmpty()
-    Card(Modifier.fillMaxWidth().clickable { onOpenSection(item.note) }) {
+    Card(Modifier.fillMaxWidth().clickable(onClickLabel = "打开") { onOpenSection(item.note) }) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {

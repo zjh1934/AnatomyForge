@@ -53,6 +53,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.anatomyforge.render.AnatomyWebView
 import com.anatomyforge.render.ViewMode
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
 
 /**
  * 3D 页按商用解剖 App 的三段式摆：顶部一行分段导航，中间恒定尺寸的沉浸视口，
@@ -457,6 +461,22 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     )
                 }
 
+                // 签名元素「层深标尺」：左侧一条 3dp 竖轨，四段从骨骼叠到全部，
+                // 点哪段就调对应的层级 API，不是装饰。TalkBack 读得出第几层是什么。
+                if (!immersive && mode == ViewMode.OFFLINE_FULL && problem.isBlank()) {
+                    LayerRuler { level ->
+                        val call = when (level) {
+                            0 -> "skeletonOnly()"
+                            1 -> "addSystem('肌肉')"
+                            2 -> "addSystem('动脉')"
+                            else -> "showAll()"
+                        }
+                        webView?.evaluateJavascript(
+                            "window.__atlasControl && window.__atlasControl.$call", null,
+                        )
+                    }
+                }
+
                 // 右侧只留四枚圆钮：真机是六枚无字钮，六 tab 体系下减到这个数才不挤。
                 if (!immersive) {
                     RailButtons(
@@ -634,7 +654,7 @@ private fun BoxScope.ToolShell(content: @Composable RowScope.() -> Unit) {
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                RoundedCornerShape(22.dp),
+                RoundedCornerShape(16.dp),
             )
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -743,7 +763,7 @@ private fun BoxScope.RailButtons(
             .padding(end = 12.dp)
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.46f),
-                RoundedCornerShape(22.dp),
+                RoundedCornerShape(16.dp),
             )
             .padding(vertical = 8.dp, horizontal = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -764,9 +784,9 @@ private fun RailButton(label: String, selected: Boolean, onClick: () -> Unit) {
     else MaterialTheme.colorScheme.onSurface
     Box(
         Modifier
-            .size(40.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .background(bg, CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
@@ -780,9 +800,9 @@ private fun BoxScope.AiBall(onClick: () -> Unit) {
         Modifier
             .align(Alignment.BottomEnd)
             .padding(end = 16.dp, bottom = 150.dp)
-            .size(56.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 56.dp)
             .background(MaterialTheme.colorScheme.tertiary, CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(onClickLabel = "问 AI", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -812,7 +832,7 @@ private fun BoxScope.CanvasPanel(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         ),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -821,7 +841,7 @@ private fun BoxScope.CanvasPanel(
                     "✕",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                    modifier = Modifier.clickable(onClickLabel = "关闭", onClick = onClose).padding(horizontal = 6.dp),
                 )
             }
             if (!tunable) {
@@ -901,7 +921,7 @@ private fun BoxScope.SlicePanel(
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                RoundedCornerShape(18.dp),
+                RoundedCornerShape(16.dp),
             )
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -947,7 +967,7 @@ private fun BoxScope.ViewPanel(current: String, onPick: (String) -> Unit) {
             .padding(bottom = 68.dp)
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                RoundedCornerShape(20.dp),
+                RoundedCornerShape(16.dp),
             )
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -973,7 +993,7 @@ private fun BoxScope.ProblemCard(onRetry: () -> Unit, onFallback: () -> Unit) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(20.dp)) {
             Text("模型没加载出来", style = MaterialTheme.typography.titleMedium)
@@ -1021,7 +1041,7 @@ private fun BoxScope.NoticePill(text: String, onDismissForever: () -> Unit) {
             "不再提醒",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable(onClick = onDismissForever),
+            modifier = Modifier.clickable(onClickLabel = "不再提示", onClick = onDismissForever),
         )
     }
 }
@@ -1038,7 +1058,7 @@ private fun BoxScope.TipsCard(onClose: () -> Unit) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
         ),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1057,7 +1077,7 @@ private fun BoxScope.TipsCard(onClose: () -> Unit) {
                 "✕",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                modifier = Modifier.clickable(onClickLabel = "关闭", onClick = onClose).padding(horizontal = 6.dp),
             )
         }
     }
@@ -1073,7 +1093,7 @@ private fun BoxScope.ImmersiveExit(onClick: () -> Unit) {
             .align(Alignment.BottomStart)
             .padding(start = 16.dp, bottom = 24.dp)
             .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = "打开切面", onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
@@ -1107,7 +1127,7 @@ private fun BoxScope.WindowPanel(current: String, onPick: (String) -> Unit) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         ),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text("窗宽窗位", style = MaterialTheme.typography.labelMedium)
@@ -1139,7 +1159,7 @@ private fun BoxScope.SourceCard(onClose: () -> Unit) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1152,7 +1172,7 @@ private fun BoxScope.SourceCard(onClose: () -> Unit) {
                     "✕",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                    modifier = Modifier.clickable(onClickLabel = "关闭", onClick = onClose).padding(horizontal = 6.dp),
                 )
             }
             SourceLine("数据", "Visible Human Project 男性轴位 CT，1mm 层距")
@@ -1199,7 +1219,7 @@ private fun BoxScope.ImagingNoticeCard(onClose: () -> Unit) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         ),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1218,7 +1238,7 @@ private fun BoxScope.ImagingNoticeCard(onClose: () -> Unit) {
                 "✕",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                modifier = Modifier.clickable(onClickLabel = "关闭", onClick = onClose).padding(horizontal = 6.dp),
             )
         }
     }
@@ -1293,7 +1313,7 @@ private fun BoxScope.AiLocatePanel(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1306,7 +1326,7 @@ private fun BoxScope.AiLocatePanel(
                     "✕",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                    modifier = Modifier.clickable(onClickLabel = "关闭", onClick = onClose).padding(horizontal = 6.dp),
                 )
             }
             Text(
@@ -1368,7 +1388,7 @@ private fun BoxScope.BookmarkPanel(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1381,7 +1401,7 @@ private fun BoxScope.BookmarkPanel(
                     "✕",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp),
+                    modifier = Modifier.clickable(onClickLabel = "关闭", onClick = onClose).padding(horizontal = 6.dp),
                 )
             }
             Text(
@@ -1426,4 +1446,50 @@ private fun buildSectionBookmark(payload: String, words: String): String {
         triple("camera"),
         j.optString("fma"),
     ).joinToString("|")
+}
+
+/** 一层层剥开的标尺：四段刻度对应四个真实层级动作，触控区 44dp 起，带文字与序号。 */
+@Composable
+private fun BoxScope.LayerRuler(onLayer: (Int) -> Unit) {
+    val names = listOf("骨骼", "肌肉", "血管", "全部")
+    Column(
+        Modifier
+            .align(Alignment.CenterStart)
+            .padding(start = 12.dp)
+            .width(72.dp)
+            .background(
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                RoundedCornerShape(10.dp),
+            )
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        names.forEachIndexed { index, name ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .background(
+                        if (index == 0) MaterialTheme.colorScheme.primaryContainer
+                        else Color.Transparent,
+                        RoundedCornerShape(10.dp),
+                    )
+                    .clickable(onClickLabel = "第 ${index + 1} 层，$name") { onLayer(index) }
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .height(20.dp)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Text(
+                    "${index + 1} $name",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+        }
+    }
 }

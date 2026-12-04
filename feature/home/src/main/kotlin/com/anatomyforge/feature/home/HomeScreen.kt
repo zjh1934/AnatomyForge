@@ -125,7 +125,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
 @Composable
 private fun TodayStructureCard(structure: Structure, onOpenDetail: () -> Unit) {
     Card(
-        Modifier.fillMaxWidth().clickable(onClick = onOpenDetail),
+        Modifier.fillMaxWidth().clickable(onClickLabel = "打开", onClick = onOpenDetail),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(Modifier.padding(18.dp)) {
@@ -165,14 +165,14 @@ private fun QuickActions(
 
 @Composable
 private fun SystemChip(system: BodySystem, onClick: () -> Unit) {
-    Card(modifier = Modifier.clickable(onClick = onClick)) {
+    Card(modifier = Modifier.clickable(onClickLabel = "打开", onClick = onClick)) {
         Text(system.zhCn, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
     }
 }
 
 @Composable
 private fun RecentRow(event: StudyEvent, viewModel: HomeViewModel, onOpenDetail: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable { onOpenDetail(event.fma) }) {
+    Card(Modifier.fillMaxWidth().clickable(onClickLabel = "打开") { onOpenDetail(event.fma) }) {
         Column(Modifier.padding(14.dp)) {
             Text(viewModel.nameOf(event.fma), style = MaterialTheme.typography.titleMedium)
             Text("${viewModel.systemOf(event.fma)} · ${viewModel.englishOf(event.fma)}", style = MaterialTheme.typography.bodySmall)

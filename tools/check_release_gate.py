@@ -11,6 +11,7 @@ import hashlib
 import json
 import sys
 import zipfile
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -237,6 +238,108 @@ def source_checks() -> None:
         and "原图 Uri" not in uploader,
         "caption 写进 _session.json",
     )
+
+    hig_checks()
+
+
+def hig_checks() -> None:
+    """apple-design-skill 的落地参数转成可机器断言的发布闸口。"""
+    app = ROOT / "app/src/main/kotlin/com/anatomyforge/app"
+    theme = (app / "AnatomyForgeTheme.kt").read_text(encoding="utf-8")
+    tokens = (app / "DesignTokens.kt").read_text(encoding="utf-8")
+    main = (app / "MainActivity.kt").read_text(encoding="utf-8")
+    viewer = (ROOT / "feature/atlas/src/main/kotlin/com/anatomyforge/feature/atlas/ViewerScreen.kt").read_text(encoding="utf-8")
+    css = (ROOT / "app/src/main/assets/design-tokens.css").read_text(encoding="utf-8")
+    web = ROOT / "app/src/main/assets"
+    docs = ROOT / "docs"
+
+    check(
+        "设计令牌集中一处",
+        tokens.count("val Space") >= 6 and "TouchMin = 48.dp" in tokens
+        and "RowMin = 56.dp" in tokens and "LargeTitle = 34.sp" in tokens
+        and "Caption2 = 11.sp" in tokens,
+        "8pt 栅格 / 48dp 触控 / 56dp 行高 / 34→11sp 字阶",
+    )
+    check(
+        "明暗双套语义色跟随系统",
+        "lightColorScheme(" in theme and "darkColorScheme(" in theme
+        and "isSystemInDarkTheme()" in theme
+        and "Typography(" in theme and "Shapes(" in theme,
+        "无 App 内外观开关，字阶与圆角走主题",
+    )
+    check(
+        "正文 17sp、最小 11sp、字重只用 400/600/700",
+        "DesignTokens.Body" in theme and "DesignTokens.Caption1" in theme
+        and "FontWeight.Light" not in theme and "FontWeight.Thin" not in theme,
+        "Apple 字阶翻成 sp，小字不用轻字重",
+    )
+    check(
+        "对比度合规色值进主题与 CSS",
+        all(c in theme and c in css for c in
+            ("097A71", "A8540A", "C8372C", "5A6B7D", "35C4B5")),
+        "浅色主操作 5.21:1、提示 4.95:1、次要文字 5.08:1",
+    )
+    radii = set()
+    for kt in ROOT.rglob("*.kt"):
+        radii.update(re.findall(r"RoundedCornerShape\((\d+)\.dp\)", kt.read_text(encoding="utf-8")))
+    check("圆角只留 10/14/16/50", radii.issubset({"10", "14", "16", "50"}),
+          "，".join(sorted(radii)) or "无越界半径")
+    check(
+        "48dp 触控与层深标尺有文字",
+        "sizeIn(minWidth = 48.dp" in viewer
+        and "LayerRuler" in viewer and "onClickLabel = \"第" in viewer,
+        "圆钮放大到 48dp，四段标尺 TalkBack 可读",
+    )
+    bare_clickable = 0
+    for kt in ROOT.rglob("*.kt"):
+        s = kt.read_text(encoding="utf-8")
+        for m in re.finditer(r"\.clickable\(", s):
+            if "onClickLabel" not in s[m.start():m.start() + 130]:
+                bare_clickable += 1
+    check("每个可点控件都有文字标签", bare_clickable == 0, f"裸 clickable {bare_clickable} 处")
+    check(
+        "动态类型不截断文字",
+        "heightIn(min = 120.dp)" in (ROOT / "feature/detail/src/main/kotlin/com/anatomyforge/feature/detail/DetailScreen.kt").read_text(encoding="utf-8")
+        and "heightIn(min = 96.dp)" in (ROOT / "feature/home/src/main/kotlin/com/anatomyforge/feature/home/ReportScreen.kt").read_text(encoding="utf-8"),
+        "固定高度改下限，fontScale 1.3 仍不裁字",
+    )
+    check(
+        "安全区与实色平台栏",
+        "WindowInsets.safeDrawing" in main
+        and "containerColor = MaterialTheme.colorScheme.surface," in main,
+        "模糊只留画布浮层，导航用实色",
+    )
+    check(
+        "CSS 双套色与四类系统降级",
+        all(k in css for k in ("prefers-color-scheme:dark", "prefers-reduced-motion",
+                               "prefers-reduced-transparency", "prefers-contrast:more",
+                               "--safe-top", "--touch:44px", "backdrop-filter")),
+        "暗色 / 减弱动效 / 减弱透明 / 高对比 / 安全区 / 44px 触控",
+    )
+    pages = [web / "index.html", web / "viewer/offline.html",
+             web / "viewer/section.html", web / "viewer/imaging.html",
+             docs / "index.html", docs / "history.html"]
+    web_ok = all(
+        "design-tokens.css" in f.read_text(encoding="utf-8")
+        and "user-scalable=no" not in f.read_text(encoding="utf-8")
+        and not re.search(r"font(?:-size)?:\s*[\d.]+px", f.read_text(encoding="utf-8"))
+        for f in pages
+    )
+    check("六个网页用 token、字号 rem、允许系统缩放", web_ok, "不含 user-scalable=no 与 px 字号")
+    check(
+        "颜色不单独表意",
+        "X</b> 矢状" in (web / "viewer/section.html").read_text(encoding="utf-8")
+        and "▢</b> 标准" in (web / "viewer/imaging.html").read_text(encoding="utf-8"),
+        "剖面 X/Y/Z 线型、影像 ▢▤◐▚ 形标",
+    )
+    draw = (ROOT / "tools/draw_review_screens.py").read_text(encoding="utf-8")
+    check(
+        "带壳图按合规参数重画",
+        "r = min((10, 14, 16, 50)" in draw and "h = max(h, 44)" in draw
+        and 'CYAN = "#097A71"' in draw,
+        "配色、圆角、按钮高度同步",
+    )
+
 
 
 def apk_checks(apk: Path) -> None:

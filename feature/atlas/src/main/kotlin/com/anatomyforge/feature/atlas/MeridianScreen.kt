@@ -88,7 +88,7 @@ fun MeridianScreen(
 
 @Composable
 private fun PointRow(point: Structure, onOpenDetail: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable { onOpenDetail(point.fma) }) {
+    Card(Modifier.fillMaxWidth().clickable(onClickLabel = "打开穴位") { onOpenDetail(point.fma) }) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(point.zhCn, style = MaterialTheme.typography.titleMedium)

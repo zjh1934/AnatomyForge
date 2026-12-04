@@ -2,32 +2,36 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>层见 · 3D 人体解剖</title>
 <link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="design-tokens.css">
 <style>
-  :root{--navy:#0F2742;--cyan:#35C4B5;--orange:#F5A25D;--paper:#F7FAFC;--ink:#16324F}
+  :root{--navy:#0F2742;--cyan:#35C4B5;--accent:#097A71;--orange:#A8540A;
+    --paper:#F2F7FB;--ink:#16324F;--muted:#5A6B7D}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
   .wrap{max-width:960px;margin:0 auto;padding:0 24px 80px}
   header{background:var(--navy);color:#fff;padding:64px 0 72px;text-align:center;border-radius:0 0 32px 32px}
-  header img{width:120px;height:120px;border-radius:26px}
-  h1{font-size:40px;margin:18px 0 6px;letter-spacing:4px}
-  .en{color:var(--cyan);letter-spacing:2px;font-size:15px}
-  .tagline{margin-top:18px;color:#C9D9E8;font-size:17px}
+  header img{width:120px;height:120px;border-radius:var(--r-large)}
+  h1{font-size:2.125rem;margin:18px 0 6px;letter-spacing:4px}
+  .en{color:var(--cyan);letter-spacing:2px;font-size:.9375rem}
+  .tagline{margin-top:18px;color:#C9D9E8;font-size:1.0625rem}
   .btns{margin-top:28px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  a.btn{display:inline-block;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:600}
-  .primary{background:var(--cyan);color:#06283D}
+  a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+    padding:12px 26px;border-radius:var(--r-pill);text-decoration:none;font-weight:600}
+  .primary{background:var(--accent);color:#fff}
   .ghost{border:1px solid #6C8BA6;color:#fff}
   section{margin-top:48px}
-  h2{font-size:23px;border-left:5px solid var(--cyan);padding-left:12px;margin-bottom:16px}
+  h2{font-size:1.375rem;border-left:5px solid var(--cyan);padding-left:12px;margin-bottom:16px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
   .card{background:#fff;border:1px solid #E2ECF3;border-radius:16px;padding:18px 20px}
   .card b{display:block;margin-bottom:6px;color:var(--navy)}
-  .card span{font-size:14px;color:#5A7186}
+  .card span{font-size:.875rem;color:var(--muted)}
   .note{background:#fff;border-radius:16px;padding:20px 24px;border:1px solid #E2ECF3}
-  code{background:#EAF3F6;padding:2px 7px;border-radius:6px;font-size:14px}
-  footer{margin-top:56px;text-align:center;color:#7B8FA1;font-size:14px}
+  code{background:#EAF3F6;padding:2px 7px;border-radius:var(--r-small);font-size:.875rem}
+  footer{margin-top:56px;text-align:center;color:var(--muted);font-size:.875rem;
+    padding-bottom:env(safe-area-inset-bottom, 0px)}
   footer a{color:var(--navy)}
   .log li{margin:6px 0}
 </style>
@@ -58,13 +62,13 @@
       <div class="card"><b>收藏与笔记</b><span>结构和穴位都能点星星收进来，随手写的笔记一起存本机。</span></div>
       <div class="card"><b>换机备份与日志</b><span>四类用户数据打成一个 JSON 存手机，新手机选文件就恢复；诊断日志只在三级页由机主亲手上传，可带一句留言与不设张数的相册附图，每排左图右注释，传完给带注释的回执，也可导出纯文本 .log。</span></div>
     </div>
-    <p style="margin-top:16px;color:#5A7186">3D 页顶上五档随点随换，一进来先落在装包里的离线全量；第四档三轴剖面把横、矢、冠三根切面装进同一个人体，第五档影像对照把 96 层真 CT 与剖面放在同一层位；在线演示站连不上会自动切回来。顶层还有中英混搜，解剖结构与穴位一起搜。打开直接进今天页，六个页签随点随用。内容用于医学教育，不构成诊疗建议。</p>
+    <p style="margin-top:16px;color:#5A6B7D">3D 页顶上五档随点随换，一进来先落在装包里的离线全量；第四档三轴剖面把横、矢、冠三根切面装进同一个人体，第五档影像对照把 96 层真 CT 与剖面放在同一层位；在线演示站连不上会自动切回来。顶层还有中英混搜，解剖结构与穴位一起搜。打开直接进今天页，六个页签随点随用。内容用于医学教育，不构成诊疗建议。</p>
   </section>
 
   <section>
     <h2>品牌配色与看图之后的改进</h2>
     <div class="note">
-      桌面图标换成四片轴测切片：每层顶面近白、侧厚青，最底一片橙，层间露深蓝作缝，一眼看出「一层层看进去」；主体按官方自适应图标规范锁在中央 66dp 安全区，圆形、圆角、方形遮罩下都完整，另有单色主题层。全站换成品牌色：深蓝 <code>#0F2742</code> 作主色，青 <code>#0B8C84</code> 作次要色，橙 <code>#B75D1F</code> 留给提示，按官方 <code>lightColorScheme</code> 一次配齐，功能界面只读 <code>MaterialTheme.colorScheme</code>，3D 页的深蓝画布跟主题连成一片。按源码画出十六张带壳界面图请研究员看图后，在线档断网给一条橙色提示并指路离线全量，四档说明开头点明「需联网」「装包自带」「穴位专用」「三根切面」，收藏空态多了「逛逛图谱」按钮，练习答完立刻给一句对错并展开解析，关于卡片版本改从系统读，出新版不用手抄。
+      整套界面按 `apple-design-skill` 的 HIG 参数重置：设计令牌一处定义，明暗双套语义色跟随系统，字阶 34→11sp 随系统放大，可点控件 48dp 且带文字标签，圆角只留四档，颜色不单独表意，玻璃只用在浮动功能层，暗色 / 减弱动效 / 减弱透明 / 高对比都有对应表现。桌面图标换成四片轴测切片：每层顶面近白、侧厚青，最底一片橙，层间露深蓝作缝，一眼看出「一层层看进去」；主体按官方自适应图标规范锁在中央 66dp 安全区，圆形、圆角、方形遮罩下都完整，另有单色主题层。全站换成品牌色：深蓝 <code>#0F2742</code> 作主色，青 <code>#0B8C84</code> 作次要色，橙 <code>#B75D1F</code> 留给提示，按官方 <code>lightColorScheme</code> 一次配齐，功能界面只读 <code>MaterialTheme.colorScheme</code>，3D 页的深蓝画布跟主题连成一片。按源码画出十六张带壳界面图请研究员看图后，在线档断网给一条橙色提示并指路离线全量，四档说明开头点明「需联网」「装包自带」「穴位专用」「三根切面」，收藏空态多了「逛逛图谱」按钮，练习答完立刻给一句对错并展开解析，关于卡片版本改从系统读，出新版不用手抄。
     </div>
   </section>
 

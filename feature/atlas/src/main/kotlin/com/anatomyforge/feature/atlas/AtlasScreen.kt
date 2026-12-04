@@ -77,7 +77,7 @@ fun AtlasScreen(
 @Composable
 private fun SystemCard(system: BodySystem, count: Int, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "打开", onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Column(Modifier.padding(16.dp)) {
@@ -91,7 +91,7 @@ private fun SystemCard(system: BodySystem, count: Int, onClick: () -> Unit) {
 @Composable
 private fun MeridianEntryCard(count: Int, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "打开", onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(Modifier.padding(18.dp)) {
@@ -123,7 +123,7 @@ fun SystemScreen(
 
 @Composable
 private fun StructureRow(structure: Structure, onOpenDetail: (String) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable { onOpenDetail(structure.fma) }) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "打开") { onOpenDetail(structure.fma) }) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(structure.zhCn, style = MaterialTheme.typography.titleMedium)

@@ -57,7 +57,7 @@ fun SearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(viewModel.quickTerms) { term ->
-                        Card(modifier = Modifier.clickable { query = term }) {
+                        Card(modifier = Modifier.clickable(onClickLabel = "打开") { query = term }) {
                             Text(term, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
                         }
                     }
@@ -87,7 +87,7 @@ fun SearchScreen(
 
 @Composable
 private fun ResultRow(structure: Structure, onOpenDetail: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable { onOpenDetail(structure.fma) }) {
+    Card(Modifier.fillMaxWidth().clickable(onClickLabel = "打开") { onOpenDetail(structure.fma) }) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(structure.zhCn, style = MaterialTheme.typography.titleMedium)

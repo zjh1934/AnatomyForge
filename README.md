@@ -10,6 +10,7 @@
 | 包名 | `com.anatomyforge.app` |
 | 当前版本 | 0.9.6 |
 | LOGO | 四片轴测切片逐层掀开，顶面近白、侧厚青、最底一片橙，深蓝作底与层缝；主体锁在自适应图标 66dp 安全区，SVG 源在 `assets/brand/logo.svg`，全套资产由 `tools/gen_brand.py` 生成 |
+| UI 规范 | `DesignTokens.kt` 一处定义 8pt 栅格、48dp 触控、56dp 行高、34→11sp 字阶与 10/14/16/50 四档圆角；明暗双套语义色跟随系统，字阶与形状走主题，页面只读 `MaterialTheme`；网页侧 `design-tokens.css` 同套数值，字号用 rem、触控 44px、玻璃只给画布浮层。数值来自 `dickwu/apple-design-skill` 的 HIG 落地参数 |
 | 主页 | https://zjh1934.github.io/AnatomyForge/ |
 | 历史版本 / APK | https://zjh1934.github.io/AnatomyForge/history.html |
 | 仓库 | https://github.com/zjh1934/AnatomyForge |

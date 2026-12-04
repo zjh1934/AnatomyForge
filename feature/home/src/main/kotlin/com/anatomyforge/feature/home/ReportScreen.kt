@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anatomyforge.domain.DayCount
 import com.anatomyforge.domain.StudyReport
 import com.anatomyforge.domain.SystemCount
+import androidx.compose.foundation.layout.heightIn
 
 /** 热力格子按 GitHub 贡献图的思路自己用 Canvas 画，统计数字全部来自本机学习流水。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,7 +121,7 @@ private fun HeatGrid(days: List<DayCount>, viewModel: ReportViewModel) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
-            Canvas(modifier = Modifier.fillMaxWidth().height(96.dp)) {
+            Canvas(modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp)) {
                 val cols = 10
                 val gapPx = gap.toPx()
                 val cell = (size.width - gapPx * (cols - 1)) / cols

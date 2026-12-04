@@ -114,7 +114,7 @@ private fun PhotoThumb(id: String, ready: Boolean, error: String, index: Int, fi
             Image(
                 bitmap = preview,
                 contentDescription = "第 ${index + 1} 张附图",
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)),
+                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)),
             )
         } else {
             Card(Modifier.size(64.dp)) {
