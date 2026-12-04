@@ -461,6 +461,24 @@ def runtime_checks() -> None:
         replay_ok,
         replay_detail,
     )
+    shape_ok, shape_detail = replay_mod.replay(replay_mod.REAL_SHAPE)
+    check(
+        "回放认得真机行首时间戳与画布布尔值",
+        shape_ok,
+        shape_detail,
+    )
+    _, skipped, old_vers = replay_mod.parse(replay_mod.SAMPLE)
+    check(
+        "导出含当天历史时回放跳过旧格式行",
+        skipped > 0 and len(old_vers) >= 2 and "FIELDS_OLD" in
+        (ROOT / "tools/replay_diag_log.py").read_text(encoding="utf-8"),
+        f"合成样本跳过 {skipped} 行旧格式，覆盖 {len(old_vers)} 个旧版本",
+    )
+    check(
+        "有专门事件行的网页回调不再叠一条 web-event",
+        '"bookmark-restored", "skeleton-anchor" -> Unit' in web,
+        "真机日志里 web-event 与 skeleton-anchor 成对那两行合成一条",
+    )
 
 
 def apk_checks(apk: Path) -> None:

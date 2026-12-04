@@ -86,6 +86,9 @@ private class WebDiagnostics(
             "warn" -> AppLog.event("web-warn", "WARN", page = page, detail = "len=${message.length}")
             // 翻层事件统一由界面层节流后记一条，这里不再叠同义行。
             "slice-change" -> onSliceChanged(message)
+            // 下面这组有专门的事件行，别再走兜底叠一条同义 web-event。
+            "section-bookmark", "ai-locate", "ai-miss",
+            "bookmark-restored", "skeleton-anchor" -> Unit
             else -> AppLog.event("web-event", "OK", page = page, detail = "kind=$kind")
         }
         if (kind == "section-bookmark" || kind == "ai-locate" ||
