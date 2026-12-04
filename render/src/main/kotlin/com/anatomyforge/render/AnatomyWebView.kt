@@ -146,6 +146,7 @@ private const val ATLAS_HIDE_CSS = """
  * CylinderGeometry(.68,.7,.028,100) 台面、两圈 RingGeometry，都是
  * rotation.x=-PI/2 或 y<0 的水平件。藏掉它们，脚下不再有灰影。
  * camera.zoom 走投影矩阵，Raycaster 拾取共用同一矩阵，点骨头不会偏；
+ * 画布铺满后按 760 基线回退倍率，高屏不切头、矮屏保持 1.55；
  * 上一版给 canvas 派合成滚轮会把相机推到距目标 0.07，钻进半径 30 的盘里，
  * 正是图 3 那块深灰大饼的成因，整段撤掉。
  */
@@ -179,9 +180,14 @@ private const val ATLAS_BOOTSTRAP = """<script>
           for (var i = 0; i < f.length; i++) f[i].visible = false;
           window.__afBootOK = 1;
         }
-        if (camera && camera.isPerspectiveCamera && camera.zoom !== 1.55) {
-          camera.zoom = 1.55;
-          camera.updateProjectionMatrix();
+        if (camera && camera.isPerspectiveCamera) {
+          var c = document.querySelector('canvas');
+          var h = c && c.clientHeight ? c.clientHeight : 760;
+          var z = Math.max(1.28, Math.min(1.55, 1.55 * 760 / h));
+          if (Math.abs(camera.zoom - z) > 0.01) {
+            camera.zoom = z;
+            camera.updateProjectionMatrix();
+          }
         }
         return orig.call(this, scene, camera);
       };

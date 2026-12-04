@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -59,6 +62,9 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.height
+
+/** Material3 NavigationBar 带文字标签的默认高度；浮层底栏之上留一条固定净空。 */
+private val BottomNavHeight = 80.dp
 
 /**
  * 3D 页按商用解剖 App 的三段式摆：顶部一行分段导航，中间恒定尺寸的沉浸视口，
@@ -216,9 +222,9 @@ fun ViewerScreen(sectionBookmark: String = "") {
         briefVisible = false
     }
 
-    // 底栏「3D」已标出当前页，顶上一行大标题只占上留白，收掉。
-    Scaffold { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+    // 3D 页自己处理状态栏与底栏净空，内层 Scaffold 不再二次压画布。
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { _ ->
+        Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize()) {
                 AnatomyWebView(
                     mode = mode,
@@ -311,6 +317,7 @@ fun ViewerScreen(sectionBookmark: String = "") {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .align(Alignment.TopStart)
+                            .statusBarsPadding()
                             .padding(start = 12.dp, top = 12.dp)
                             .background(
                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
@@ -509,6 +516,7 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
+                            .statusBarsPadding()
                             .padding(top = 10.dp, end = 12.dp)
                             .background(
                                 MaterialTheme.colorScheme.primary,
@@ -546,6 +554,7 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     Box(
                         Modifier
                             .align(Alignment.TopCenter)
+                            .statusBarsPadding()
                             .padding(top = 6.dp)
                             .background(
                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
@@ -741,7 +750,13 @@ private fun BoxScope.ToolShell(content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .align(Alignment.BottomCenter)
-            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .navigationBarsPadding()
+            .padding(
+                start = 10.dp,
+                end = 10.dp,
+                top = 10.dp,
+                bottom = BottomNavHeight + 10.dp,
+            )
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
@@ -902,7 +917,8 @@ private fun BoxScope.AiBall(onClick: () -> Unit) {
     Box(
         Modifier
             .align(Alignment.BottomEnd)
-            .padding(end = 12.dp, bottom = 96.dp)
+            .navigationBarsPadding()
+            .padding(end = 12.dp, bottom = BottomNavHeight + 96.dp)
             .sizeIn(minWidth = 48.dp, minHeight = 56.dp)
             .background(MaterialTheme.colorScheme.tertiary, CircleShape)
             .clickable(onClickLabel = "问 AI", onClick = onClick),
@@ -929,8 +945,9 @@ private fun BoxScope.CanvasPanel(
     Card(
         Modifier
             .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 96.dp)
+            .padding(bottom = BottomNavHeight + 96.dp)
             .fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
@@ -1019,8 +1036,9 @@ private fun BoxScope.SlicePanel(
     Column(
         Modifier
             .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
             .padding(horizontal = 10.dp)
-            .padding(bottom = 68.dp)
+            .padding(bottom = BottomNavHeight + 68.dp)
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
@@ -1067,7 +1085,8 @@ private fun BoxScope.ViewPanel(current: String, onPick: (String) -> Unit) {
     Row(
         Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = 68.dp)
+            .navigationBarsPadding()
+            .padding(bottom = BottomNavHeight + 68.dp)
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                 RoundedCornerShape(16.dp),
@@ -1125,6 +1144,7 @@ private fun BoxScope.NoticePill(text: String, onDismissForever: () -> Unit) {
     Row(
         Modifier
             .align(Alignment.TopCenter)
+            .statusBarsPadding()
             .padding(top = 10.dp)
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
@@ -1155,8 +1175,9 @@ private fun BoxScope.TipsCard(onClose: () -> Unit) {
     Card(
         Modifier
             .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 74.dp)
+            .padding(bottom = BottomNavHeight + 74.dp)
             .fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
@@ -1194,7 +1215,8 @@ private fun BoxScope.ImmersiveExit(onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.onPrimary,
         modifier = Modifier
             .align(Alignment.BottomStart)
-            .padding(start = 16.dp, bottom = 24.dp)
+            .navigationBarsPadding()
+            .padding(start = 16.dp, bottom = BottomNavHeight + 24.dp)
             .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
             .clickable(onClickLabel = "打开切面", onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -1209,7 +1231,8 @@ private fun BoxScope.HintBubble(text: String) {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = 220.dp)
+            .navigationBarsPadding()
+            .padding(bottom = BottomNavHeight + 220.dp)
             .background(
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                 RoundedCornerShape(14.dp),
@@ -1224,8 +1247,9 @@ private fun BoxScope.WindowPanel(current: String, onPick: (String) -> Unit) {
     Card(
         Modifier
             .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 96.dp)
+            .padding(bottom = BottomNavHeight + 96.dp)
             .fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),

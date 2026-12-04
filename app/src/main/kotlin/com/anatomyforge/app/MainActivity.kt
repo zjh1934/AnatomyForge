@@ -5,7 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -28,12 +32,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.anatomyforge.feature.atlas.AtlasScreen
@@ -134,36 +140,45 @@ private fun AppScaffold(onExportLog: () -> Unit) {
 
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val tabs = Tab.entries.toList()
+    // 3D 页是画布优先；路由命中 ViewerRoute 时让 WebView 一直铺到状态栏与底栏背后。
+    val backEntry by navController.currentBackStackEntryAsState()
+    val fullBleed = backEntry?.destination?.route
+        ?.substringAfterLast('.')
+        ?.substringBefore('?')
+        ?.substringBefore('/') == "ViewerRoute"
     val goTab: (Int) -> Unit = { index ->
         selected = index
         navController.navigateToTab(index)
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        bottomBar = {
-            // 3D 页模型转到低位时，页签与画布之间做软过渡，不留一条硬描边。
-            NavigationBar(
-                // 导航是平台栏不是浮动层，用实色 surface；模糊只留给画布上的浮层。
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selected == index,
-                        onClick = { goTab(index) },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = HomeRoute,
-            modifier = Modifier.padding(padding),
+    // 同一套六页签：普通页面走 Scaffold 的平台栏，3D 页把栏浮在画布上。
+    val navBar: @Composable () -> Unit = {
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
         ) {
+            tabs.forEachIndexed { index, tab ->
+                NavigationBarItem(
+                    selected = selected == index,
+                    onClick = { goTab(index) },
+                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                    label = { Text(tab.label) },
+                )
+            }
+        }
+    }
+
+    Scaffold(
+        contentWindowInsets = if (fullBleed) WindowInsets(0, 0, 0, 0)
+        else WindowInsets.safeDrawing,
+        bottomBar = { if (!fullBleed) navBar() },
+    ) { padding ->
+        Box(Modifier.fillMaxSize()) {
+            NavHost(
+                navController = navController,
+                startDestination = HomeRoute,
+                modifier = if (fullBleed) Modifier else Modifier.padding(padding),
+            ) {
             composable<HomeRoute> {
                 HomeScreen(
                     onOpenDetail = { navController.navigate(DetailRoute(it)) },
@@ -243,6 +258,17 @@ private fun AppScaffold(onExportLog: () -> Unit) {
             }
             composable<DiagnosticRoute> {
                 DiagnosticScreen(onBack = { navController.popBackStack() })
+            }
+            }
+            if (fullBleed) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding(),
+                ) {
+                    navBar()
+                }
             }
         }
     }

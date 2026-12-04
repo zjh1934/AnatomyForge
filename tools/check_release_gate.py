@@ -315,20 +315,21 @@ def hig_checks() -> None:
         "真机截图里三套同屏的控件合成一套，画布不再被流式档位压矮",
     )
     check(
-        "地面圆盘与台面真藏掉，相机用 zoom 拉近，滚轮已撤",
+        "地面圆盘与台面真藏掉，相机按画布高度回退取景，滚轮已撤",
         all(k in webview_kt for k in (
             '__THREE_DEVTOOLS__', 'ATLAS_BOOTSTRAP', "CircleGeometry' && p.radius >= 20",
-            "RingGeometry' && flat", 'camera.zoom = 1.55', 'shouldInterceptRequest',
-            'ByteArrayInputStream'))
+            "RingGeometry' && flat", '1.55 * 760 / h', 'camera.zoom = z',
+            'Math.max(1.28', 'shouldInterceptRequest', 'ByteArrayInputStream'))
         and 'ATLAS_ZOOM_JS' not in webview_kt and 'WheelEvent' not in webview_kt
         and webview_kt.count("private const val ATLAS_BOOTSTRAP") == 1,
-        "三张真机图里的脚下灰影收掉，人体用投影矩阵拉近，点骨头不偏",
+        "三张真机图里的脚下灰影收掉，铺满后按投影矩阵回退倍率，点骨头不偏",
     )
     check(
-        "3D 页顶上不再单独占一行大标题",
+        "3D 页顶上不再单独占一行大标题，画布吃满",
         'TopAppBar(title = { Text("3D 人体"' not in viewer
-        and '底栏「3D」已标出当前页' in viewer,
-        "上留白少一整行，底栏已经写明当前在哪一页",
+        and '3D 页自己处理状态栏与底栏净空' in viewer
+        and 'WindowInsets(0, 0, 0, 0)' in viewer,
+        "上留白少一整行，内外两层 Scaffold 不再二次压画布",
     )
     check(
         "注入常量只定义一次，Compose 布局导入齐",
@@ -445,6 +446,12 @@ def runtime_checks() -> None:
         "Compose 重组与重复 onPageFinished 都收敛",
     )
     webview_kt = web
+    main_kt = (ROOT / "app/src/main/kotlin/com/anatomyforge/app/MainActivity.kt").read_text(encoding="utf-8")
+    gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+    parts = json.loads((ASSETS / "models/atlas.json").read_text(encoding="utf-8"))["parts"]
+    syscount = {}
+    for p in parts:
+        syscount[p.get("system")] = syscount.get(p.get("system"), 0) + 1
     notes = (ROOT / "feature/notes/src/main/kotlin/com/anatomyforge/feature/notes/NotesScreen.kt").read_text(encoding="utf-8")
     offline_html = (ROOT / "app/src/main/assets/viewer/offline.html").read_text(encoding="utf-8")
     section_html = (ROOT / "app/src/main/assets/viewer/section.html").read_text(encoding="utf-8")
@@ -479,6 +486,40 @@ def runtime_checks() -> None:
         "RENDER_PROBE 不再引用局部变量越界",
         "var c0 = null" in webview_kt and "'canvas=' + !!c0" in webview_kt,
         "真出 WebGL 故障时日志本身不抛错",
+    )
+    check(
+        "0.9.21 版本号与真机日志归属一致",
+        'versionCode = 30' in gradle and 'versionName = "0.9.21"' in gradle,
+        "versionCode 30 / versionName 0.9.21",
+    )
+    check(
+        "3D 路由画布吃满，底栏浮层，HUD 自己认系统栏",
+        "currentBackStackEntryAsState" in main_kt
+        and "WindowInsets(0, 0, 0, 0)" in main_kt
+        and "WindowInsets(0, 0, 0, 0)" in viewer
+        and "navBar()" in main_kt
+        and "navigationBarsPadding()" in main_kt
+        and "statusBarsPadding()" in viewer
+        and "BottomNavHeight" in viewer,
+        "零内边距、浮层底栏、状态栏/底栏净空都在位",
+    )
+    check(
+        "骨骼默认档清掉 16 个错标软组织，用户圈的髂胫束归结缔组织",
+        syscount.get("skeletal") == 280
+        and syscount.get("muscular") == 416
+        and syscount.get("connective") == 42
+        and all(
+            next(p for p in parts if p["id"] == pid)["system"] == expected
+            for pid, expected in
+            [("FJ1423", "connective"), ("FJ1423M", "connective"),
+             ("FJ1409", "muscular"), ("FJ1532M", "muscular")]
+        ),
+        "骨骼 280 / 肌肉 416 / 结缔组织 42，几何分片不动",
+    )
+    check(
+        "取景随画布高度回退，铺满后不切头",
+        "1.55 * 760 / h" in webview_kt and "Math.max(1.28" in webview_kt,
+        "以 760 高为基线，夹在 1.28–1.55",
     )
     check(
         "渲染探针只报数值，网页正文不进日志",
