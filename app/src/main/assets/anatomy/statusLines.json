@@ -1,0 +1,41 @@
+{
+  "source": "层见状态话术 · 一档一句，前半说清现在，后半给下一步；形状学自 3DBody 资源表",
+  "version": 1,
+  "shape": "stages / slow / failed / actions / modeOpen / systemBrowse",
+  "stages": {
+    "preparing": {
+      "title": "正在准备人体",
+      "hint": "模型就在手机里，不用等网"
+    },
+    "assembling": {
+      "title": "正在拼人体",
+      "hint": "2234 块结构，第一次打开要久一点"
+    },
+    "ready": {
+      "title": "好了",
+      "hint": ""
+    }
+  },
+  "slow": {
+    "afterMs": 8000,
+    "title": "还在拼",
+    "hint": "先切「穴位」档用着，这边好了会自己亮起来"
+  },
+  "failed": {
+    "title": "这个人体没打开",
+    "hint": "重一次就好，急着用先看穴位图"
+  },
+  "actions": {
+    "retry": "重一次",
+    "fallback": "先看穴位图",
+    "slowExit": "先切穴位档"
+  },
+  "modeOpen": {
+    "OFFLINE_FULL": "已切到全量，2234 个结构都能点",
+    "OFFLINE_ACU": "已切到穴位，124 个常用穴，点一下出中文定位",
+    "SECTION": "已切到剖面，拖三根切面看里头",
+    "IMAGING": "已切到影像，96 层 CT 断网也能翻",
+    "ONLINE": "已切到在线站，连不上会自己回装包里的人体"
+  },
+  "systemBrowse": "只看{system}，{count} 个结构；再点「全部」就都回来"
+}

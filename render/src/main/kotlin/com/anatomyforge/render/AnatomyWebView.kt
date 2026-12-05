@@ -76,12 +76,16 @@ private class WebDiagnostics(
     private val modeLabel: () -> String,
     private val onSliceChanged: (String) -> Unit,
     private val onSectionEvent: (String, String) -> Unit,
+    private val onStage: (String) -> Unit,
 ) {
     @JavascriptInterface
     fun report(kind: String, message: String) {
         val page = modeLabel()
         when (kind) {
-            "render-ready" -> AppLog.event("render-ready", "OK", page = page, detail = message)
+            "render-ready" -> {
+                AppLog.event("render-ready", "OK", page = page, detail = message)
+                onStage("ready")
+            }
             "webgl-error", "error", "asset-error" ->
                 AppLog.event("render-fail", kind.uppercase(), page = page, detail = "len=${message.length}")
             "warn" -> AppLog.event("web-warn", "WARN", page = page, detail = "len=${message.length}")
@@ -679,6 +683,7 @@ fun AnatomyWebView(
     onFallbackToOffline: () -> Unit = {},
     onFallbackToAcu: () -> Unit = {},
     onProblem: (String) -> Unit = {},
+    onStage: (String) -> Unit = {},
     onSliceChanged: (String) -> Unit = {},
     onSectionEvent: (String, String) -> Unit = { _, _ -> },
 ) {
@@ -692,6 +697,7 @@ fun AnatomyWebView(
     val sliceCallback = rememberUpdatedState(onSliceChanged)
     val sectionCallback = rememberUpdatedState(onSectionEvent)
     val acuCallback = rememberUpdatedState(onFallbackToAcu)
+    val stageCallback = rememberUpdatedState(onStage)
     // 网络不存快照：每个事件行写当时的 net，wifi 后面跟 offline 就是切换现场。
     var lastViewKey by remember { mutableStateOf("") }
     // page-loaded 的去重放进 WebViewClient 实例：渲染进程重建后新实例初值 -1，
@@ -707,7 +713,9 @@ fun AnatomyWebView(
         WebDiagnostics(
             { currentMode.label },
             { sliceCallback.value(it) },
-        ) { kind, payload -> sectionCallback.value(kind, payload) }
+            { kind, payload -> sectionCallback.value(kind, payload) },
+            { stageCallback.value(it) },
+        )
     }
 
     // mode 与 WebView 实例任一变化都算一次新现场，用 key 收住 Compose 重组重复触发。
@@ -720,6 +728,7 @@ fun AnatomyWebView(
         progress = 0
         fallbackFired = false
         onProblem("")
+        stageCallback.value("preparing")
         val url = when (mode) {
             ViewMode.ONLINE -> ATLAS_URL
             ViewMode.OFFLINE_FULL -> OFFLINE_FULL_URL
@@ -816,10 +825,12 @@ fun AnatomyWebView(
 
                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                             onProblem("")
+                            stageCallback.value("preparing")
                             AppLog.i("网页开始装载 · ${currentMode.label}")
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
+                            stageCallback.value("assembling")
                             val vid = AppLog.viewId
                             if (pageLoadedVid != vid) {
                                 pageLoadedVid = vid
@@ -852,7 +863,7 @@ fun AnatomyWebView(
                                 AppLog.e(null, "网页资源出错 · ${currentMode.label} · host=${hostOf(request?.url?.toString())} · main=${request?.isForMainFrame == true}")
                             if (request?.isForMainFrame == true) {
                                 if (currentMode == ViewMode.ONLINE) fallBack()
-                                else onProblem("本机页面没读出来")
+                                else { stageCallback.value("failed"); onProblem("page") }
                             }
                         }
 
@@ -865,7 +876,7 @@ fun AnatomyWebView(
                             AppLog.e(null, "网页 HTTP $code · ${currentMode.label} · host=${hostOf(request?.url?.toString())}")
                             if (request?.isForMainFrame == true) {
                                 if (currentMode == ViewMode.ONLINE) fallBack()
-                                else onProblem("本机页面没读出来")
+                                else { stageCallback.value("failed"); onProblem("page") }
                             }
                         }
 
@@ -902,7 +913,8 @@ fun AnatomyWebView(
                                             AppLog.w("全量分片读取受阻，自动切到离线穴位")
                                             acuCallback.value()
                                         } else {
-                                            onProblem("模型分片没读出来")
+                                            stageCallback.value("failed")
+                                            onProblem("asset")
                                         }
                                     }
                                 }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,6 +90,10 @@ fun ViewerScreen(sectionBookmark: String = "") {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var problem by rememberSaveable { mutableStateOf("") }
     var notice by rememberSaveable { mutableStateOf("") }
+    var stage by rememberSaveable { mutableStateOf("preparing") }
+    var veilVisible by remember { mutableStateOf(false) }
+    var slow by remember { mutableStateOf(false) }
+    val status = loadStatusLines()
     var briefVisible by rememberSaveable { mutableStateOf(true) }
     var tipsVisible by remember { mutableStateOf(!prefs.tipsDismissed) }
     var immersive by rememberSaveable { mutableStateOf(false) }
@@ -206,6 +211,15 @@ fun ViewerScreen(sectionBookmark: String = "") {
         pendingBookmark = ""
     }
 
+    LaunchedEffect(stage) {
+        slow = false
+        veilVisible = false
+        if (stage == "ready" || stage == "failed") return@LaunchedEffect
+        kotlinx.coroutines.delay(220)
+        veilVisible = true
+        kotlinx.coroutines.delay(status.slowAfterMs)
+        if (stage != "ready") slow = true
+    }
     LaunchedEffect(notice) {
         if (notice.isNotBlank()) {
             kotlinx.coroutines.delay(3200)
@@ -234,12 +248,13 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     onReady = { webView = it },
                     onFallbackToOffline = {
                         modeName = ViewMode.OFFLINE_FULL.name
-                        notice = "上游站连上了再看，已经回到装包里的全量"
+                        notice = "在线站没连上，已经回到装包里的人体，照常能点"
                     },
                     onProblem = { problem = it },
+                    onStage = { stage = it },
                     onFallbackToAcu = {
                         modeName = ViewMode.OFFLINE_ACU.name
-                        notice = "全量这档读取受阻，已切到一直能开的穴位档"
+                        notice = "全量这档没打开，先换到穴位图，这档一直能开"
                     },
                     onSliceChanged = { payload ->
                         runCatching {
@@ -553,13 +568,16 @@ fun ViewerScreen(sectionBookmark: String = "") {
                                 null,
                             )
                         },
-                        onSystem = { zh ->
+                        onSystem = { zh, count ->
                             searchOpen = false
                             webView?.evaluateJavascript(
                                 "window.__afSystem && window.__afSystem(" +
                                     org.json.JSONObject.quote(zh) + ")",
                                 null,
                             )
+                            notice = status.systemBrowse
+                                .replace("{system}", zh)
+                                .replace("{count}", count.toString())
                         },
                     )
                 }
@@ -578,7 +596,8 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     ) {
                         ModeSegments(mode) { option ->
                             modeName = option.name
-                            notice = ""
+                            notice = status.modeOpen[option.name].orEmpty()
+                            stage = "preparing"
                         }
                     }
                 }
@@ -681,9 +700,20 @@ fun ViewerScreen(sectionBookmark: String = "") {
                     )
                 }
 
+                // 装载时先给一句人话；模型好了就收，工具带不隐藏也不位移。
+                if (problem.isBlank() && stage != "ready" && veilVisible &&
+                    status.stages.isNotEmpty()
+                ) {
+                    LoadingVeil(status, stage, slow) {
+                        modeName = ViewMode.OFFLINE_ACU.name
+                        notice = "先切到穴位，这边好了会自己亮起来"
+                    }
+                }
+
                 // 同一时刻全页只有这一处承载状态；工具带不隐藏也不位移。
                 if (problem.isNotBlank()) {
                     ProblemCard(
+                        status = status,
                         onRetry = {
                             problem = ""
                             webView?.reload()
@@ -1119,9 +1149,116 @@ private fun BoxScope.ViewPanel(current: String, onPick: (String) -> Unit) {
     }
 }
 
-/** 错误只有这一张卡：一句人话、两个明确出路，不出现英文异常名。 */
+/** 状态话术一处维护：形状学自 3DBody 资源表，文案全是咱自己的。 */
+private data class StatusLines(
+    val stages: Map<String, Pair<String, String>>,
+    val slowAfterMs: Long,
+    val slowTitle: String,
+    val slowHint: String,
+    val failedTitle: String,
+    val failedHint: String,
+    val retry: String,
+    val fallback: String,
+    val slowExit: String,
+    val modeOpen: Map<String, String>,
+    val systemBrowse: String,
+)
+
+private fun emptyStatusLines() = StatusLines(
+    emptyMap(), 8000L, "", "", "", "", "重一次", "先看穴位图", "先切穴位档",
+    emptyMap(), "",
+)
+
 @Composable
-private fun BoxScope.ProblemCard(onRetry: () -> Unit, onFallback: () -> Unit) {
+private fun loadStatusLines(): StatusLines {
+    val context = LocalContext.current
+    return remember {
+        runCatching {
+            val text = context.assets.open("anatomy/statusLines.json")
+                .bufferedReader().use { it.readText() }
+            val j = org.json.JSONObject(text)
+            val st = j.getJSONObject("stages")
+            fun line(k: String) = st.getJSONObject(k).getString("title") to
+                st.getJSONObject(k).getString("hint")
+            val slow = j.getJSONObject("slow")
+            val failed = j.getJSONObject("failed")
+            val act = j.getJSONObject("actions")
+            val mo = j.getJSONObject("modeOpen")
+            StatusLines(
+                stages = listOf("preparing", "assembling", "ready").associateWith { line(it) },
+                slowAfterMs = slow.getLong("afterMs"),
+                slowTitle = slow.getString("title"),
+                slowHint = slow.getString("hint"),
+                failedTitle = failed.getString("title"),
+                failedHint = failed.getString("hint"),
+                retry = act.getString("retry"),
+                fallback = act.getString("fallback"),
+                slowExit = act.getString("slowExit"),
+                modeOpen = (0 until mo.length()).associate { i ->
+                    val k = mo.names().getString(i)
+                    k to mo.getString(k)
+                },
+                systemBrowse = j.getString("systemBrowse"),
+            )
+        }.getOrDefault(emptyStatusLines())
+    }
+}
+
+/** 装载浮层：超过 220ms 才出现，久等给一条能直接点的出路。 */
+@Composable
+private fun BoxScope.LoadingVeil(
+    status: StatusLines,
+    stage: String,
+    slow: Boolean,
+    onExit: () -> Unit,
+) {
+    val line = status.stages[stage] ?: status.stages["preparing"] ?: ("" to "")
+    val title = if (slow) status.slowTitle else line.first
+    val hint = if (slow) status.slowHint else line.second
+    Card(
+        Modifier
+            .align(Alignment.Center)
+            .padding(horizontal = 32.dp)
+            .fillMaxWidth(0.86f),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        ),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(
+            Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CircularProgressIndicator(
+                Modifier.size(28.dp),
+                strokeWidth = 3.dp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (hint.isNotBlank()) {
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (slow) {
+                OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
+                    Text(status.slowExit)
+                }
+            }
+        }
+    }
+}
+
+/** 错误只有这一张卡：标题与出路都读话术表，一句人话、两个明确动作。 */
+@Composable
+private fun BoxScope.ProblemCard(
+    status: StatusLines,
+    onRetry: () -> Unit,
+    onFallback: () -> Unit,
+) {
     Card(
         Modifier
             .align(Alignment.Center)
@@ -1133,9 +1270,9 @@ private fun BoxScope.ProblemCard(onRetry: () -> Unit, onFallback: () -> Unit) {
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(20.dp)) {
-            Text("模型没加载出来", style = MaterialTheme.typography.titleMedium)
+            Text(status.failedTitle, style = MaterialTheme.typography.titleMedium)
             Text(
-                "这档的几何还没准备好，重一次就好；也可以先用离线穴位看着。",
+                status.failedHint,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
@@ -1144,9 +1281,11 @@ private fun BoxScope.ProblemCard(onRetry: () -> Unit, onFallback: () -> Unit) {
                 Modifier.fillMaxWidth().padding(top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = onRetry, modifier = Modifier.weight(1f)) { Text("重新加载") }
+                Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
+                    Text(status.retry)
+                }
                 OutlinedButton(onClick = onFallback, modifier = Modifier.weight(1f)) {
-                    Text("用离线穴位")
+                    Text(status.fallback)
                 }
             }
         }
@@ -1622,7 +1761,7 @@ private fun BoxScope.SearchPanel(
     onText: (String) -> Unit,
     onClose: () -> Unit,
     onGo: (String) -> Unit,
-    onSystem: (String) -> Unit,
+    onSystem: (String, Int) -> Unit,
 ) {
     val cards = loadSystemCards()
     Box(
@@ -1680,7 +1819,7 @@ private fun BoxScope.SearchPanel(
                                             RoundedCornerShape(10.dp),
                                         )
                                         .clickable(onClickLabel = "只看${c.zh}") {
-                                            onSystem(c.zh)
+                                            onSystem(c.zh, c.count)
                                         }
                                         .padding(horizontal = 8.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,

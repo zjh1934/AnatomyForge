@@ -17,8 +17,8 @@ android {
         applicationId = "com.anatomyforge.app"
         minSdk = 27
         targetSdk = 35
-        versionCode = 32
-        versionName = "0.9.23"
+        versionCode = 33
+        versionName = "0.9.24"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

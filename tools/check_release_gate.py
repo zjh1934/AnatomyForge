@@ -488,9 +488,9 @@ def runtime_checks() -> None:
         "真出 WebGL 故障时日志本身不抛错",
     )
     check(
-        "0.9.23 版本号与系统分类卡一致",
-        'versionCode = 32' in gradle and 'versionName = "0.9.23"' in gradle,
-        "versionCode 32 / versionName 0.9.23",
+        "0.9.24 版本号与状态话术表一致",
+        'versionCode = 33' in gradle and 'versionName = "0.9.24"' in gradle,
+        "versionCode 33 / versionName 0.9.24",
     )
     check(
         "3D 路由画布吃满，底栏浮层，HUD 自己认系统栏",
@@ -543,6 +543,37 @@ def runtime_checks() -> None:
         and "system-browse" in webview_kt
         and "按系统浏览" in viewer,
         "Compose 色卡 → 注入桥 → 上游分层显隐",
+    )
+    status_doc = json.loads(
+        (ASSETS / "anatomy/statusLines.json").read_text(encoding="utf-8"))
+    check(
+        "状态话术独立成数据文件，三档装载加慢提示失败卡切档回执",
+        set(status_doc["stages"]) >= {"preparing", "assembling", "ready"}
+        and all(k in status_doc for k in ("slow", "failed", "actions",
+                                          "modeOpen", "systemBrowse"))
+        and len(status_doc["modeOpen"]) == 5,
+        "stages 3 档、modeOpen 5 档",
+    )
+    check(
+        "装载阶段从渲染层回传，界面读同一张话术表画浮层与错误卡",
+        "onStage: (String) -> Unit" in webview_kt
+        and 'stageCallback.value("preparing")' in webview_kt
+        and 'stageCallback.value("assembling")' in webview_kt
+        and 'onStage("ready")' in webview_kt
+        and "loadStatusLines" in viewer
+        and "LoadingVeil" in viewer
+        and "ProblemCard(" in viewer
+        and "系统分类" not in status_doc["source"]
+        and status_doc["slow"]["afterMs"] == 8000,
+        "五档回调 → 话术表 → 浮层/错误卡",
+    )
+    check(
+        "研发黑话不再出现在 3D 界面文案里",
+        all(x not in viewer for x in (
+            "本机页面没读出来", "模型分片没读出来", "上游站连上了再看",
+            "模型没加载出来", "这档的几何还没准备好",
+        )),
+        "只留人话与明确动作",
     )
     check(
         "点中结构按 FMA 查随包索引，不再读系统套话",
