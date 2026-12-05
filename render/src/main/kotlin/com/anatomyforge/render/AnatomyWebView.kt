@@ -91,12 +91,14 @@ private class WebDiagnostics(
             "section-bookmark", "ai-locate", "ai-miss",
             "bookmark-restored", "skeleton-anchor",
             "structure-detail", "favorite", "acu-favorite",
+            "system-browse",
             "img-favorite", "search-miss" -> Unit
             else -> AppLog.event("web-event", "OK", page = page, detail = "kind=$kind")
         }
         if (kind == "section-bookmark" || kind == "ai-locate" ||
             kind == "ai-miss" || kind == "bookmark-restored" || kind == "skeleton-anchor" ||
             kind == "structure-detail" || kind == "favorite" ||
+            kind == "system-browse" ||
             kind == "acu-favorite" || kind == "img-favorite" || kind == "search-miss"
         ) {
             AppLog.event(kind, "OK", page = page, detail = "len=${message.length}")
@@ -114,6 +116,30 @@ private fun hostOf(url: String?): String = runCatching {
  * 页面装载完成后隔几秒回看一次画布：模型真起来没有、WebGL 能不能用、宽高多少。
  * 上游页面异步挂载，所以查四轮；结果经 __diag 写进运行日志。
  */
+/**
+ * 系统分类卡：上游每个系统按钮都带「只看X」的 title，点一下就是它自己的
+ * 分层显隐。Compose 读随包 systems.json 画色卡，经这里派发，逻辑仍在上游。
+ */
+private const val ATLAS_SYSTEM_JS = """
+(function () {
+  if (window.__afSystem) return;
+  window.__afSystem = function (zh) {
+    var b = document.querySelector('button[title="只看' + zh + '"]');
+    if (!b) {
+      var all = Array.from(document.querySelectorAll('button[title^="只看"]'));
+      b = all.find(function (x) {
+        return (x.getAttribute('title') || '').indexOf(zh) >= 0;
+      });
+    }
+    if (!b) return 'NO_BUTTON';
+    b.click();
+    if (window.__diag) window.__diag.report('system-browse',
+      JSON.stringify({ zh: zh, title: b.getAttribute('title') }));
+    return 'OK';
+  };
+})();
+"""
+
 /**
  * 点中结构后的详情卡：上游是底部满宽 sheet，一升起来正好盖住刚点的那根骨头。
  * 改成左下小卡，宽不过屏宽四成，顶边落在工具带之上；模型、右侧圆钮、
@@ -808,6 +834,7 @@ fun AnatomyWebView(
                                 view?.evaluateJavascript(ATLAS_DETAIL_CSS, null)
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
                                 view?.evaluateJavascript(ATLAS_SEARCH_JS, null)
+                                view?.evaluateJavascript(ATLAS_SYSTEM_JS, null)
                             } else if (currentMode != ViewMode.ONLINE) {
                                 view?.evaluateJavascript(VIEWER_HIDE_HINT_CSS, null)
                                 if (currentMode == ViewMode.OFFLINE_ACU ||

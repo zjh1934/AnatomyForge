@@ -1,0 +1,112 @@
+{
+  "source": "层见系统分类表 · 名称与结构数取自随包 atlas.json，配色取自纸书色板",
+  "version": 1,
+  "shape": "id / zh / color / order / count",
+  "systems": [
+    {
+      "id": "skeletal",
+      "zh": "骨骼",
+      "color": "#C9BFA6",
+      "order": 1,
+      "count": 280
+    },
+    {
+      "id": "muscular",
+      "zh": "肌肉",
+      "color": "#C47A62",
+      "order": 2,
+      "count": 416
+    },
+    {
+      "id": "cardiac",
+      "zh": "心脏",
+      "color": "#B85C57",
+      "order": 3,
+      "count": 23
+    },
+    {
+      "id": "sensory",
+      "zh": "感觉器官",
+      "color": "#7B6CA8",
+      "order": 4,
+      "count": 45
+    },
+    {
+      "id": "arterial",
+      "zh": "动脉",
+      "color": "#C05A4E",
+      "order": 5,
+      "count": 639
+    },
+    {
+      "id": "venous",
+      "zh": "静脉",
+      "color": "#5B7CA6",
+      "order": 6,
+      "count": 404
+    },
+    {
+      "id": "nervous",
+      "zh": "神经系统",
+      "color": "#D2A34A",
+      "order": 7,
+      "count": 139
+    },
+    {
+      "id": "respiratory",
+      "zh": "呼吸系统",
+      "color": "#6E9AA6",
+      "order": 8,
+      "count": 119
+    },
+    {
+      "id": "digestive",
+      "zh": "消化系统",
+      "color": "#B98A4E",
+      "order": 9,
+      "count": 97
+    },
+    {
+      "id": "urinary",
+      "zh": "泌尿系统",
+      "color": "#A88A5E",
+      "order": 10,
+      "count": 6
+    },
+    {
+      "id": "lymphatic",
+      "zh": "淋巴系统",
+      "color": "#7E9A6E",
+      "order": 11,
+      "count": 3
+    },
+    {
+      "id": "endocrine",
+      "zh": "内分泌系统",
+      "color": "#B07FA0",
+      "order": 12,
+      "count": 4
+    },
+    {
+      "id": "reproductive",
+      "zh": "生殖系统",
+      "color": "#A76E86",
+      "order": 13,
+      "count": 12
+    },
+    {
+      "id": "integumentary",
+      "zh": "体表",
+      "color": "#B99A7E",
+      "order": 14,
+      "count": 5
+    },
+    {
+      "id": "connective",
+      "zh": "结缔组织",
+      "color": "#8FA39B",
+      "order": 15,
+      "count": 42
+    }
+  ]
+}

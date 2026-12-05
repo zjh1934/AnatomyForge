@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -548,6 +550,14 @@ fun ViewerScreen(sectionBookmark: String = "") {
                             webView?.evaluateJavascript(
                                 "window.__afSearch && window.__afSearch(" +
                                     org.json.JSONObject.quote(q) + ")",
+                                null,
+                            )
+                        },
+                        onSystem = { zh ->
+                            searchOpen = false
+                            webView?.evaluateJavascript(
+                                "window.__afSystem && window.__afSystem(" +
+                                    org.json.JSONObject.quote(zh) + ")",
                                 null,
                             )
                         },
@@ -1580,14 +1590,41 @@ private fun buildSectionBookmark(payload: String, words: String): String {
     ).joinToString("|")
 }
 
-/** 全量档的查找入口：文字交给上游搜索，匹配、选中、飞镜头、详情卡都在网页里。 */
+/** 系统分类卡：名称、颜色、顺序与结构数都从随包 systems.json 读，一处维护。 */
+private data class SystemCard(
+    val id: String, val zh: String, val color: String,
+    val order: Int, val count: Int,
+)
+
+@Composable
+private fun loadSystemCards(): List<SystemCard> {
+    val context = LocalContext.current
+    return remember {
+        runCatching {
+            val text = context.assets.open("anatomy/systems.json")
+                .bufferedReader().use { it.readText() }
+            val arr = org.json.JSONObject(text).getJSONArray("systems")
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                SystemCard(
+                    o.getString("id"), o.getString("zh"), o.getString("color"),
+                    o.getInt("order"), o.getInt("count"),
+                )
+            }.sortedBy { it.order }
+        }.getOrDefault(emptyList())
+    }
+}
+
+/** 全量档的查找入口：文字交给上游搜索，分类卡按系统直接切显隐，都在网页里。 */
 @Composable
 private fun BoxScope.SearchPanel(
     text: String,
     onText: (String) -> Unit,
     onClose: () -> Unit,
     onGo: (String) -> Unit,
+    onSystem: (String) -> Unit,
 ) {
+    val cards = loadSystemCards()
     Box(
         Modifier
             .align(Alignment.Center)
@@ -1616,6 +1653,66 @@ private fun BoxScope.SearchPanel(
                 ) { Text("定位") }
                 OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) {
                     Text("收起")
+                }
+            }
+            if (cards.isNotEmpty()) {
+                Text("按系统浏览", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "点一下只看这一系统，数字是这一类的结构数",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 224.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    cards.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { c ->
+                                Row(
+                                    Modifier
+                                        .weight(1f)
+                                        .background(
+                                            MaterialTheme.colorScheme.surfaceVariant,
+                                            RoundedCornerShape(10.dp),
+                                        )
+                                        .clickable(onClickLabel = "只看${c.zh}") {
+                                            onSystem(c.zh)
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(10.dp)
+                                            .background(
+                                                Color(android.graphics.Color.parseColor(c.color)),
+                                                RoundedCornerShape(10.dp),
+                                            ),
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            c.zh,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                        )
+                                        Text(
+                                            "${c.count} 个",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(3 - row.size) {
+                                Box(Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
         }
