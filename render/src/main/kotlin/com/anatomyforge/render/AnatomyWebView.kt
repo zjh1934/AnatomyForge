@@ -115,6 +115,47 @@ private fun hostOf(url: String?): String = runCatching {
  * 上游页面异步挂载，所以查四轮；结果经 __diag 写进运行日志。
  */
 /**
+ * 点中结构后的详情卡：上游是底部满宽 sheet，一升起来正好盖住刚点的那根骨头。
+ * 改成左下小卡，宽不过屏宽四成，顶边落在工具带之上；模型、右侧圆钮、
+ * 顶部档位、底部工具带都不挡。样式只覆盖浮层，上游 React 逻辑照常跑。
+ */
+private const val ATLAS_DETAIL_CSS = """
+(function () {
+  if (document.getElementById('__af_detail_css')) return;
+  var s = document.createElement('style');
+  s.id = '__af_detail_css';
+  s.textContent = '.detail-sheet.detail-sheet{'
+    + 'position:fixed !important;inset:auto !important;left:12px !important;'
+    + 'bottom:170px !important;top:auto !important;right:auto !important;'
+    + 'width:44vw !important;max-width:236px !important;min-width:196px !important;'
+    + 'height:auto !important;max-height:34vh !important;'
+    + 'border:1px solid #D6D0C4 !important;border-radius:18px !important;'
+    + 'background:#FFFDF8 !important;color:#12151C !important;'
+    + 'box-shadow:0 10px 30px rgba(18,21,28,.20) !important;'
+    + 'transform:none !important;opacity:1 !important;transition:none !important;'
+    + 'backdrop-filter:none !important;overflow:hidden !important;z-index:60 !important}'
+    + '.detail-sheet .detail-header{position:relative;padding:12px 44px 4px 12px !important}'
+    + '.detail-sheet .detail-header h2{font-size:15px !important;line-height:1.35 !important}'
+    + '.detail-sheet .detail-header .eyebrow{font-size:11px !important;color:#5A5548 !important}'
+    + '.detail-sheet .detail-scroll{overflow-y:auto !important;max-height:24vh !important;'
+    + 'padding:0 12px 8px !important}'
+    + '.detail-sheet .structure-description{color:#12151C !important;'
+    + 'font-size:12px !important;line-height:1.55 !important}'
+    + '.detail-sheet .__af-lines{margin:0}'
+    + '.detail-sheet .__af-line{margin:0 0 3px;font-size:12px;line-height:1.5;color:#3E454F}'
+    + '.detail-sheet .__af-title{font-size:14px;font-weight:700;color:#0E4C92;margin-bottom:6px}'
+    + '.detail-sheet .context-note{display:block;font-size:10px;color:#7A756C;'
+    + 'margin-top:6px !important}'
+    + '.detail-sheet .source-link{display:none !important}'
+    + '.detail-sheet .member-list button{min-height:40px !important}'
+    + '.detail-sheet .detail-actions{padding:6px 12px 10px !important;'
+    + 'flex-wrap:wrap !important;gap:6px !important}'
+    + '.detail-sheet .detail-actions button{min-height:40px !important;font-size:12px !important}';
+  (document.head || document.documentElement).appendChild(s);
+})();
+"""
+
+/**
  * 上游站自带三套 HUD、一进来就弹的整屏「来源与范围」说明层和左上角
  * 大标题。只加一层 display:none，不删 DOM、不用 opacity/visibility——
  * 那两种写法遮罩看不见却还吃全屏触摸，3D 能转不能点。
@@ -204,9 +245,125 @@ private const val ATLAS_BOOTSTRAP = """<script>
  * 因为上游 3432 个概念按英文 FMA 名过滤，输「股骨」它一个都不认。
  * 详情卡出现时挂一枚收藏钮，事件经 __diag 回界面层写 Room。
  */
+/**
+ * 离线全量档的「查找结构」与「点中结构后的信息卡」。
+ *
+ * 上游 human-atlas 的详情卡正文写在「系统」上：2234 个结构共用一段
+ * 系统概览。点股骨弹这段，跟点的那根没关系。
+ * 这版不读那段正文，按详情卡里的 FMA 编号查随包的 structureIndex.json，
+ * 用图谱自己的数据拼几行：中文名与侧别、部位、实测跨度、左右配对、
+ * 归入的解剖分类、包含的子结构；96 条人工词条命中时再补功能与临床联系。
+ * 搜索与手指点模型都走同一张卡，收藏页存的也是这些内容，不存套话。
+ *
+ * 卡片位置与星标样式在 ATLAS_DETAIL_CSS；上游「单独看这个结构」按钮保留。
+ */
 private const val ATLAS_SEARCH_JS = """
 (function () {
   if (window.__afSearch) return;
+  var IDX = null;
+  fetch('/models/structureIndex.json').then(function (r) {
+    if (!r.ok) throw Error('no index');
+    return r.json();
+  }).then(function (j) {
+    IDX = j;
+    var s = document.querySelector('.detail-sheet');
+    if (s) { s.removeAttribute('data-af-fma'); render(s); }
+  }).catch(function () { IDX = {}; });
+
+  function report(kind, obj) {
+    if (window.__diag) window.__diag.report(kind, JSON.stringify(obj));
+  }
+  function text(n) { return n ? (n.textContent || '').trim() : ''; }
+  function esc(v) {
+    return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function linesFor(sheet) {
+    var all = (sheet.textContent || '').trim();
+    var m = all.match(/FMA[0-9]{3,8}/);
+    var key = m ? m[0] : '';
+    var d = IDX && key ? IDX[key] : null;
+    var en = text(sheet.querySelector('.structure-title'))
+      || text(sheet.querySelector('[data-slot="sheet-title"]'));
+    var ey = text(sheet.querySelector('.detail-header .eyebrow'));
+    var q = window.__afLastQuery || '';
+    var typed = /[^\x00-\x7F]/.test(q) ? q : '';
+    var L = [];
+    if (d) {
+      var head = d.z || typed || en || '结构';
+      L.push(head + (d.s ? ' · ' + d.s : (ey ? ' · ' + ey : ''))
+        + (d.sd && d.sd !== '中线' ? ' · ' + d.sd : ''));
+      if (d.r) L.push('部位：' + d.r);
+      if (d.ln) L.push('实测：上下跨度约 ' + d.ln + ' cm');
+      if (d.f) L.push('功能：' + d.f);
+      if (d.c) L.push('临床：' + d.c);
+      if (d.p) L.push('配对：' + d.p);
+      if (d.g && d.g.length) L.push('归入：' + d.g.join(' → '));
+      if (d.m && d.m.length) L.push('包含：' + d.m.join('、'));
+      return { title: head, en: en, body: L.join('\n'), fma: key,
+               lines: L, sys: d.s || ey, auto: !d.f };
+    }
+    // 索引没到或没命中：用详情卡里真实存在的结构信息兜底，不回退系统套话。
+    var meta = text(sheet.querySelector('.structure-meta'));
+    var members = Array.prototype.slice.call(
+      sheet.querySelectorAll('.member-list button')).map(function (b) { return text(b); });
+    L.push(typed || en || '结构');
+    if (meta) L.push(meta.replace(/\s+/g, ' ').slice(0, 80));
+    if (members.length) L.push('包含：' + members.join('、'));
+    L.push('按解剖分类自动生成 · 结构源自原始解剖数据');
+    return { title: typed || en || '结构', en: en, body: L.join('\n'),
+             fma: key, lines: L, sys: ey, auto: true, noIndex: true };
+  }
+  function render(sheet) {
+    if (!sheet) return;
+    var all = (sheet.textContent || '').trim();
+    var m = all.match(/FMA[0-9]{3,8}/);
+    var key = m ? m[0] : '';
+    if (sheet.getAttribute('data-af-fma') === key
+        && sheet.querySelector('#__afFav')
+        && sheet.querySelector('.structure-description.__af-box')) return;
+    var info = linesFor(sheet);
+    var desc = sheet.querySelector('.structure-description');
+    if (desc) {
+      var box = document.createElement('div');
+      box.className = 'structure-description __af-box';
+      var html = '<div class="__af-lines">';
+      for (var i = 0; i < info.lines.length; i++) {
+        html += '<p class="__af-line' + (i === 0 ? ' __af-title' : '') + '">'
+          + esc(info.lines[i]) + '</p>';
+      }
+      box.innerHTML = html + '</div>';
+      desc.parentNode.replaceChild(box, desc);
+    }
+    var note = sheet.querySelector('.context-note');
+    if (note) note.textContent = info.auto
+      ? '按解剖分类自动生成 · 结构源自原始解剖数据'
+      : '中文词条 + 解剖分类 · 结构源自原始解剖数据';
+    var header = sheet.querySelector('.detail-header');
+    if (header && !sheet.querySelector('#__afFav')) {
+      var b = document.createElement('button');
+      b.id = '__afFav';
+      b.type = 'button';
+      b.textContent = '☆';
+      b.setAttribute('aria-label', '收藏这个结构');
+      b.setAttribute('style', 'position:absolute;right:10px;top:10px;width:40px;'
+        + 'height:40px;border:0;border-radius:14px;background:#0E4C92;'
+        + 'color:#FFFDF8;font-size:20px;line-height:40px;font-family:inherit;cursor:pointer');
+      b.onclick = function (e) {
+        e.stopPropagation();
+        report('favorite', info);
+        b.textContent = '★';
+        b.disabled = true;
+      };
+      header.appendChild(b);
+    }
+    sheet.setAttribute('data-af-fma', key);
+    report('structure-detail', info);
+  }
+  var mo = new MutationObserver(function () {
+    render(document.querySelector('.detail-sheet'));
+  });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+
   var ZH = {
     "颅骨": "Skull",
     "下颌骨": "Mandible",
@@ -312,53 +469,9 @@ private const val ATLAS_SEARCH_JS = """
     "心": "Heart",
     "骨头": "Skeleton",
     "脊椎": "Vertebral column",
-  };;
-  var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-  function report(kind, obj) {
-    if (window.__diag) window.__diag.report(kind, JSON.stringify(obj));
-  }
-  // 详情卡正文是连在一起的，按 DOM 取三段：系统中文名、结构英文名、教学说明。
-  function summarize(sheet) {
-    var t = (sheet.textContent || '').trim();
-    var zh = sheet.querySelector('.detail-header .eyebrow');
-    var en = sheet.querySelector('.detail-header h2, [data-slot="sheet-title"]');
-    var desc = sheet.querySelector('.structure-description');
-    var fma = t.match(/FMA[0-9]{3,8}/);
-    var q = window.__afLastQuery || '';
-    var typed = /[^\x00-\x7F]/.test(q) ? q : '';
-    return {
-      title: typed || (zh ? zh.textContent.trim() : '') || (en ? en.textContent.trim() : '结构'),
-      en: en ? en.textContent.trim() : '',
-      body: desc ? desc.textContent.trim().slice(0, 220) : '',
-      fma: fma ? fma[0] : '',
-      raw: t.slice(0, 500)
-    };
-  }
-  function favoriteButton(sheet) {
-    if (!sheet || sheet.querySelector('#__afFav')) return;
-    var info = summarize(sheet);
-    var b = document.createElement('button');
-    b.id = '__afFav';
-    b.type = 'button';
-    b.textContent = '☆ 收藏这个结构';
-    b.setAttribute('style', 'display:block;width:100%;min-height:44px;margin-top:14px;'
-      + 'border:0;border-radius:14px;background:#0E4C92;color:#FFFDF8;'
-      + 'font-size:15px;font-family:inherit;cursor:pointer');
-    b.onclick = function (e) {
-      e.stopPropagation();
-      report('favorite', info);
-      b.textContent = '★ 已存进收藏';
-      b.disabled = true;
-    };
-    sheet.appendChild(b);
-  }
-  // 搜索与手指点模型都会弹出详情卡，一律挂上收藏钮；已有钮就跳过，不做轮询。
-  var mo = new MutationObserver(function () {
-    var s = document.querySelector('.detail-sheet');
-    if (s && s.offsetParent !== null && !s.querySelector('#__afFav')) favoriteButton(s);
-  });
-  mo.observe(document.body, { childList: true, subtree: true });
+  };
 
+  var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
   window.__afSearch = function (q) {
     q = (q || '').trim();
     if (!q) return 'EMPTY';
@@ -377,19 +490,6 @@ private const val ATLAS_SEARCH_JS = """
       type(q);
       setTimeout(function () {
         if (!opts().length && ZH[q]) type(ZH[q]);
-        // 上游飞镜头与详情卡重绘都异步，慢机型要等；两处都留重试，不做轮询。
-        function grabDetail(tries) {
-          var s = document.querySelector('.detail-sheet');
-          if (!s) {
-            if (tries < 6) setTimeout(function () { grabDetail(tries + 1); }, 700);
-            else report('search-miss', { q: q, why: 'NO_DETAIL' });
-            return;
-          }
-          var info = summarize(s);
-          info.q = q;
-          report('structure-detail', info);
-          favoriteButton(s);
-        }
         function pickFirst(tries) {
           var first = opts()[0];
           if (!first) {
@@ -398,7 +498,12 @@ private const val ATLAS_SEARCH_JS = """
             return;
           }
           first.click();
-          setTimeout(function () { grabDetail(0); }, 500);
+          // 详情卡一出现，MutationObserver 会按 FMA 编号拼出信息卡。
+          setTimeout(function () {
+            var s = document.querySelector('.detail-sheet');
+            if (s) render(s);
+            else report('search-miss', { q: q, why: 'NO_DETAIL' });
+          }, 600);
         }
         setTimeout(function () { pickFirst(0); }, 300);
       }, 300);
@@ -700,6 +805,7 @@ fun AnatomyWebView(
                             // 地台与取景已在主文档 bootstrap 里随 renderer 首帧处理。
                             if (currentMode == ViewMode.OFFLINE_FULL) {
                                 view?.evaluateJavascript(ATLAS_HIDE_CSS, null)
+                                view?.evaluateJavascript(ATLAS_DETAIL_CSS, null)
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
                                 view?.evaluateJavascript(ATLAS_SEARCH_JS, null)
                             } else if (currentMode != ViewMode.ONLINE) {
@@ -716,7 +822,7 @@ fun AnatomyWebView(
                             view: WebView?, request: WebResourceRequest?,
                             error: android.webkit.WebResourceError?,
                         ) {
-                                                AppLog.e(null, "网页资源出错 · ${currentMode.label} · host=${hostOf(request?.url?.toString())} · main=${request?.isForMainFrame == true}")
+                                AppLog.e(null, "网页资源出错 · ${currentMode.label} · host=${hostOf(request?.url?.toString())} · main=${request?.isForMainFrame == true}")
                             if (request?.isForMainFrame == true) {
                                 if (currentMode == ViewMode.ONLINE) fallBack()
                                 else onProblem("本机页面没读出来")

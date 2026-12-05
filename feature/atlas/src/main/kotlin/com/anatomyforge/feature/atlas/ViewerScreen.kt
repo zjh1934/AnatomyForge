@@ -270,8 +270,13 @@ fun ViewerScreen(sectionBookmark: String = "") {
                             val text = runCatching {
                                 val j = org.json.JSONObject(payload)
                                 val label = when (kind) {
-                                    "favorite" -> j.optString("title").ifBlank { "结构" } +
-                                        " " + j.optString("en")
+                                    "favorite" -> {
+                                        val head = j.optString("title").ifBlank { "结构" } +
+                                            " " + j.optString("en")
+                                        val first = j.optString("body").lineSequence()
+                                            .drop(1).firstOrNull().orEmpty()
+                                        if (first.isBlank()) head else "$head｜$first"
+                                    }
                                     "img-favorite" -> {
                                         val layer = j.optInt("index", -1) + 1
                                         "第 $layer/96 层影像"

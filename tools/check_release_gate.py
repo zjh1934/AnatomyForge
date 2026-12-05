@@ -488,9 +488,9 @@ def runtime_checks() -> None:
         "真出 WebGL 故障时日志本身不抛错",
     )
     check(
-        "0.9.21 版本号与真机日志归属一致",
-        'versionCode = 30' in gradle and 'versionName = "0.9.21"' in gradle,
-        "versionCode 30 / versionName 0.9.21",
+        "0.9.22 版本号与点选信息卡一致",
+        'versionCode = 31' in gradle and 'versionName = "0.9.22"' in gradle,
+        "versionCode 31 / versionName 0.9.22",
     )
     check(
         "3D 路由画布吃满，底栏浮层，HUD 自己认系统栏",
@@ -520,6 +520,37 @@ def runtime_checks() -> None:
         "取景随画布高度回退，铺满后不切头",
         "1.55 * 760 / h" in webview_kt and "Math.max(1.28" in webview_kt,
         "以 760 高为基线，夹在 1.28–1.55",
+    )
+    index_path = ASSETS / "models/structureIndex.json"
+    index_doc = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {}
+    femur = index_doc.get("FMA9611", {})
+    check(
+        "点中结构按 FMA 查随包索引，不再读系统套话",
+        len(index_doc) >= 3000
+        and femur.get("z") == "股骨"
+        and "人体最长骨" in femur.get("f", "")
+        and "structureIndex.json" in webview_kt
+        and "linesFor" in webview_kt
+        and "structure-description.__af-box" in webview_kt
+        and "骨构成身体支架" not in webview_kt,
+        f"索引 {len(index_doc)} 条，股骨有中文名、实测跨度与人工词条",
+    )
+    check(
+        "详情卡移到左下小卡，星标收藏，搜索与点模型同一张卡",
+        "ATLAS_DETAIL_CSS" in webview_kt
+        and "bottom:170px" in webview_kt
+        and "width:44vw" in webview_kt
+        and "收藏这个结构" in webview_kt
+        and "__afFav" in webview_kt
+        and "data-af-fma" in webview_kt,
+        "左下 44vw 小卡、星标、两条入口共用渲染",
+    )
+    check(
+        "结构索引由构建期脚本从 atlas.json 与中文词条拍平",
+        (ROOT / "tools/build_structure_index.py").exists()
+        and "structures.json" in
+        (ROOT / "tools/build_structure_index.py").read_text(encoding="utf-8"),
+        "atlas.json + 96 条中文词条 → structureIndex.json",
     )
     check(
         "渲染探针只报数值，网页正文不进日志",
