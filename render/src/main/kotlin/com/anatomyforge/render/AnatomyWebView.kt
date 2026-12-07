@@ -94,6 +94,8 @@ private class WebDiagnostics(
             // 下面这组有专门的事件行，别再走兜底叠一条同义 web-event。
             "section-bookmark", "ai-locate", "ai-miss",
             "bookmark-restored", "skeleton-anchor",
+            "hover-name" -> AppLog.event("hover-name", "OK", page = page,
+                detail = "len=" + message.length)
             "structure-detail", "favorite", "acu-favorite",
             "system-browse",
             "img-favorite", "search-miss" -> Unit
@@ -221,6 +223,153 @@ private const val ATLAS_HIDE_CSS = """
  * 上一版给 canvas 派合成滚轮会把相机推到距目标 0.07，钻进半径 30 的盘里，
  * 正是图 3 那块深灰大饼的成因，整段撤掉。
  */
+/**
+ * 手指按住模型先给一个小名字，抬手才把详情卡交给上游。
+ *
+ * 命中算法照抄上游 human-atlas 的 K：把每个 part 的包围盒投成屏幕矩形，
+ * 取「指针到矩形边距 + 到中心距离 * 0.025」最小的那个。相机与 Vector3
+ * 由 ATLAS_BOOTSTRAP 在 render 里借出，合并几何不用 faceIndex 反查。
+ * 点/拖分离也照上游 PointerTap 的 12px 触屏阈值，再加 110ms 静止与
+ * 300ms 抬手上限：按住不动才浮名，一划就收，抬手让上游自己弹卡。
+ */
+private const val ATLAS_HOVER_JS = """
+(function () {
+  if (window.__afHover) return;
+  window.__afHover = 1;
+  var HOLD_MS = 110, MOVE_PX = 12, TAP_MS = 300, NEAR_PX = 70, HIT_PX = 26;
+  var canvas = document.querySelector('canvas');
+  if (!canvas) return;
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  var tip = document.createElement('div');
+  tip.id = '__afTip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  tip.style.cssText = 'position:fixed;z-index:55;pointer-events:none;max-width:220px;'
+    + 'padding:8px 12px;border-radius:10px;background:#FFFDF8;color:#12151C;'
+    + 'box-shadow:0 2px 10px rgba(18,21,28,.18);'
+    + 'font:14px/1.35 system-ui,-apple-system,sans-serif;';
+  var main = document.createElement('div');
+  main.style.fontWeight = '600';
+  var sub = document.createElement('div');
+  sub.style.cssText = 'font-size:11px;color:#7A756C;margin-top:2px;';
+  tip.appendChild(main);
+  tip.appendChild(sub);
+  document.body.appendChild(tip);
+
+  var PARTS = [], IDX = {};
+  Promise.all([
+    fetch('/models/atlas.json').then(function (r) { return r.json(); }),
+    fetch('/models/structureIndex.json').then(function (r) { return r.json(); }),
+  ]).then(function (a) {
+    PARTS = a[0].parts;
+    IDX = a[1];
+  }).catch(function () { PARTS = []; });
+
+  function hide() { tip.hidden = true; }
+
+  function cleanZh(z) {
+    return z && !/[A-Za-z]/.test(z) && z.length >= 2 ? z : '';
+  }
+
+  function pick(x, y) {
+    var cam = window.__afCamera, v = window.__afVec;
+    if (!cam || !v || !v.project || PARTS.length === 0) return null;
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    var near = [];
+    for (var i = 0; i < PARTS.length; i++) {
+      var b = PARTS[i].bounds;
+      v.set((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2,
+            (b[0][2] + b[1][2]) / 2).project(cam);
+      var cx = (v.x + 1) * W / 2, cy = (1 - v.y) * H / 2;
+      if (Math.hypot(cx - x, cy - y) <= NEAR_PX) near.push({ i: i, cx: cx, cy: cy });
+    }
+    var best = -1, score = 1e9;
+    for (var k = 0; k < near.length; k++) {
+      var n = near[k], b2 = PARTS[n.i].bounds;
+      var l = 1e9, r = -1e9, t = 1e9, bt = -1e9;
+      for (var c = 0; c < 8; c++) {
+        v.set(c & 1 ? b2[1][0] : b2[0][0],
+              c & 2 ? b2[1][1] : b2[0][1],
+              c & 4 ? b2[1][2] : b2[0][2]).project(cam);
+        var sx = (v.x + 1) * W / 2, sy = (1 - v.y) * H / 2;
+        if (sx < l) l = sx;
+        if (sx > r) r = sx;
+        if (sy < t) t = sy;
+        if (sy > bt) bt = sy;
+      }
+      var dx = Math.max(l - x, 0, x - r), dy = Math.max(t - y, 0, y - bt);
+      var raw = Math.hypot(dx, dy);
+      if (raw > HIT_PX) continue;
+      var d = raw + Math.hypot(n.cx - x, n.cy - y) * 0.025;
+      if (d < score) { score = d; best = n.i; }
+    }
+    if (best < 0) return null;
+    var p = PARTS[best], info = IDX[p.conceptId] || {};
+    var zh = cleanZh(info.z);
+    return {
+      id: p.id, fma: p.conceptId,
+      name: zh || info.e || p.name,
+      sys: info.s || '',
+      zh: zh,
+    };
+  }
+
+  function show(x, y) {
+    var hit = pick(x, y);
+    if (!hit) return;
+    main.textContent = hit.name;
+    sub.textContent = hit.sys ? hit.sys + ' · 松手看详情' : '松手看详情';
+    tip.style.left = Math.max(8, Math.min(x + 14, canvas.clientWidth - 232)) + 'px';
+    tip.style.top = Math.max(8, Math.min(y + 18, canvas.clientHeight - 70)) + 'px';
+    tip.hidden = false;
+    if (window.__diag) {
+      window.__diag.report('hover-name', JSON.stringify({
+        fma: hit.fma, sys: hit.sys, len: hit.name.length,
+      }));
+    }
+  }
+
+  var down = null, timer = null, active = {};
+  function cancel() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    down = null;
+    hide();
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    active[e.pointerId] = 1;
+    if (Object.keys(active).length > 1) { cancel(); return; }
+    hide();
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
+    var sx = e.clientX, sy = e.clientY;
+    timer = setTimeout(function () {
+      if (!down) return;
+      show(sx, sy);
+    }, HOLD_MS);
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!down || e.pointerId !== down.id) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > MOVE_PX) cancel();
+  });
+  canvas.addEventListener('pointerup', function (e) {
+    delete active[e.pointerId];
+    if (down && e.pointerId === down.id) {
+      var quick = Date.now() - down.t <= TAP_MS;
+      var still = Math.hypot(e.clientX - down.x, e.clientY - down.y) <= MOVE_PX;
+      // 快而稳的这一下留给上游弹详情卡，浮名自己收掉。
+      if (quick && still) hide();
+    }
+    cancel();
+  });
+  canvas.addEventListener('pointercancel', function (e) {
+    delete active[e.pointerId];
+    cancel();
+  });
+})();
+"""
+
 private const val ATLAS_BOOTSTRAP = """<script>
 (function () {
   if (window.__afBoot) return;
@@ -250,8 +399,11 @@ private const val ATLAS_BOOTSTRAP = """<script>
           var f = scene.__afFloors;
           for (var i = 0; i < f.length; i++) f[i].visible = false;
           window.__afBootOK = 1;
+          window.__afScene = scene;
         }
         if (camera && camera.isPerspectiveCamera) {
+          window.__afCamera = camera;
+          if (!window.__afVec) window.__afVec = camera.position.clone();
           var c = document.querySelector('canvas');
           var h = c && c.clientHeight ? c.clientHeight : 760;
           var z = Math.max(1.28, Math.min(1.55, 1.55 * 760 / h));
@@ -846,6 +998,7 @@ fun AnatomyWebView(
                                 view?.evaluateJavascript(ATLAS_CONTROL_JS, null)
                                 view?.evaluateJavascript(ATLAS_SEARCH_JS, null)
                                 view?.evaluateJavascript(ATLAS_SYSTEM_JS, null)
+                                view?.evaluateJavascript(ATLAS_HOVER_JS, null)
                             } else if (currentMode != ViewMode.ONLINE) {
                                 view?.evaluateJavascript(VIEWER_HIDE_HINT_CSS, null)
                                 if (currentMode == ViewMode.OFFLINE_ACU ||
@@ -943,6 +1096,7 @@ fun AnatomyWebView(
                     ) {
                         WebView.setWebContentsDebuggingEnabled(true)
                     }
+                    setOnLongClickListener { true }
                     webView = this
                     onReady(this)
                 }

@@ -488,9 +488,9 @@ def runtime_checks() -> None:
         "真出 WebGL 故障时日志本身不抛错",
     )
     check(
-        "0.9.24 版本号与状态话术表一致",
-        'versionCode = 33' in gradle and 'versionName = "0.9.24"' in gradle,
-        "versionCode 33 / versionName 0.9.24",
+        "0.9.25 版本号与浮名交互一致",
+        'versionCode = 34' in gradle and 'versionName = "0.9.25"' in gradle,
+        "versionCode 34 / versionName 0.9.25",
     )
     check(
         "3D 路由画布吃满，底栏浮层，HUD 自己认系统栏",
@@ -574,6 +574,21 @@ def runtime_checks() -> None:
             "模型没加载出来", "这档的几何还没准备好",
         )),
         "只留人话与明确动作",
+    )
+    check(
+        "手指按住先浮名字：借上游屏幕投影算法，点拖分离按 110ms / 12px / 300ms",
+        "ATLAS_HOVER_JS" in webview_kt
+        and "window.__afCamera" in webview_kt
+        and "window.__afVec" in webview_kt
+        and "HOLD_MS = 110" in webview_kt
+        and "MOVE_PX = 12" in webview_kt
+        and "TAP_MS = 300" in webview_kt
+        and "__afTip" in webview_kt
+        and "松手看详情" in webview_kt
+        and "ATLAS_HOVER_JS, null" in webview_kt
+        and "setOnLongClickListener" in webview_kt
+        and '"hover-name" -> AppLog.event' in webview_kt,
+        "按住 110ms 浮名 / 划动 12px 收起 / 抬手 300ms 内交给上游弹卡",
     )
     check(
         "点中结构按 FMA 查随包索引，不再读系统套话",
