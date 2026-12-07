@@ -62,6 +62,87 @@ EN2ZH = {
     'subdivision of': '', 'part of': '', 'right': '右', 'left': '左',
 }
 
+# 常见解剖词根：结构名挨个词翻，界面上便只剩中文。
+# 从随包 2234 个 part 与 3432 个概念的英文名词频里挑出来的高频词。
+EN2ZH.update({
+    'of': '', 'the': '', 'and': '', 'a': '', 'an': '',
+    'anterior': '前', 'posterior': '后', 'superior': '上', 'inferior': '下',
+    'upper': '上', 'lower': '下', 'middle': '中', 'medial': '内侧',
+    'lateral': '外侧', 'internal': '内', 'external': '外',
+    'superficial': '浅', 'deep': '深', 'proximal': '近侧', 'distal': '远侧',
+    'dorsal': '背侧', 'ventral': '腹侧', 'palmar': '掌侧', 'plantar': '足底',
+    'basal': '基底', 'apical': '尖', 'central': '中央', 'common': '总',
+    'proper': '固有', 'main': '主', 'major': '大', 'minor': '小',
+    'longus': '长', 'brevis': '短', 'long': '长', 'magnus': '大',
+    'minimus': '小', 'maximus': '大', 'medius': '中',
+    'first': '第一', 'second': '第二', 'third': '第三',
+    'fourth': '第四', 'fifth': '第五', 'primary': '乳', 'secondary': '恒',
+    'artery': '动脉', 'arteries': '动脉', 'vein': '静脉', 'veins': '静脉',
+    'venous': '静脉', 'nerve': '神经', 'nerves': '神经',
+    'muscle': '肌', 'muscles': '肌', 'cartilage': '软骨',
+    'ligament': '韧带', 'tendon': '肌腱', 'fascia': '筋膜',
+    'joint': '关节', 'organ': '器官', 'gland': '腺', 'duct': '导管',
+    'wall': '壁', 'lobe': '叶', 'segment': '段', 'branch': '支',
+    'tributary': '属支', 'tree': '树', 'trunk': '干', 'part': '部',
+    'division': '部', 'subdivision': '分部', 'zone': '区', 'region': '区',
+    'set': '组', 'system': '系统', 'body': '体', 'arch': '弓',
+    'disk': '盘', 'valve': '瓣', 'ventricle': '室', 'chamber': '房',
+    'gyrus': '回', 'membrane': '膜', 'compartment': '间隙',
+    'phalanx': '指骨', 'metacarpal': '掌骨', 'metatarsal': '跖骨',
+    'carpal': '腕骨', 'tarsal': '跗骨', 'intervertebral': '椎间',
+    'costal': '肋', 'tooth': '牙', 'teeth': '牙', 'molar': '磨牙',
+    'premolar': '前磨牙', 'incisor': '切牙', 'canine': '尖牙',
+    'gingiva': '牙龈', 'jaw': '颌', 'upper jaw': '上颌', 'lower jaw': '下颌',
+    'eyeball': '眼球', 'cornea': '角膜', 'retina': '视网膜', 'lens': '晶状体',
+    'finger': '指', 'toe': '趾', 'thumb': '拇指', 'hallucis': '拇',
+    'pollicis': '拇', 'digitorum': '指', 'digiti': '指', 'minimi': '小指',
+    'index': '食指', 'ring': '环指', 'little': '小指', 'hand': '手',
+    'limb': '肢', 'cardiac': '心', 'coronary': '冠状', 'pulmonary': '肺',
+    'bronchial': '支气管', 'hepatic': '肝', 'portal': '肝门',
+    'renal': '肾', 'cerebral': '大脑', 'cerebellar': '小脑',
+    'temporal': '颞', 'frontal': '额', 'parietal': '顶', 'occipital': '枕',
+    'cervical': '颈', 'lumbar': '腰', 'thoracic': '胸', 'sacral': '骶',
+    'iliac': '髂', 'femoral': '股', 'tibial': '胫', 'radial': '桡',
+    'ulnar': '尺', 'brachial': '臂', 'axillary': '腋', 'phrenic': '膈',
+    'intercostal': '肋间', 'epigastric': '腹上', 'flexor': '屈',
+    'extensor': '伸', 'adductor': '收', 'abductor': '展',
+    'levator': '提', 'rectus': '直', 'oblique': '斜', 'transverse': '横',
+    'biceps': '二头', 'triceps': '三头', 'deltoid': '三角肌',
+    'pectoralis': '胸', 'platysma': '颈阔肌', 'gluteus': '臀',
+    'semitendinosus': '半腱肌', 'gastrocnemius': '腓肠肌',
+    'saphenous': '隐', 'iliacus': '髂肌', 'soleus': '比目鱼肌',
+    'trapezius': '斜方肌', 'latissimus': '背阔', 'serratus': '锯',
+    'interosseous': '骨间', 'lumbrical': '蚓状', 'genicular': '膝',
+    'acromial': '肩峰', 'circumflex': '旋', 'recurrent': '返',
+    'descending': '降', 'ascending': '升', 'digital': '指',
+    'segmental': '节段', 'ileum': '回肠', 'jejunum': '空肠',
+    'liver': '肝', 'spleen': '脾', 'stomach': '胃', 'esophagus': '食管',
+    'trachea': '气管', 'kidney': '肾', 'bladder': '膀胱', 'penis': '阴茎',
+    'prostate': '前列腺', 'uterus': '子宫', 'ovary': '卵巢',
+    'testis': '睾丸', 'nasal': '鼻', 'lacrimal': '泪',
+    'arytenoid': '杓状', 'lingular': '舌', 'biliary': '胆',
+    'symphysis': '联合', 'callosomarginal': '胼缘', 'neuraxis': '神经轴',
+    'capitis': '头', 'cervicis': '颈', 'thoracis': '胸', 'femoris': '股',
+    'brachii': '臂', 'carpi': '腕', 'sacrum': '骶骨', 'talus': '距骨',
+    'maxilla': '上颌骨', 'scapula': '肩胛骨', 'humerus': '肱骨',
+    'femur': '股骨', 'tibia': '胫骨', 'fibula': '腓骨', 'patella': '髌骨',
+    'clavicle': '锁骨', 'sternum': '胸骨', 'cranium': '颅',
+    'skin': '皮肤', 'bone': '骨', 'bones': '骨', 'heart': '心脏',
+    'lung': '肺', 'brain': '脑', 'neck': '颈', 'face': '面',
+    'thigh': '大腿', 'leg': '小腿', 'knee': '膝', 'pelvis': '骨盆',
+    'abdomen': '腹', 'thorax': '胸', 'head': '头', 'foot': '足',
+    'vertebra': '椎骨', 'rib': '肋骨', 'skull': '颅骨',
+    'mandible': '下颌骨', 'radius': '桡骨', 'ulna': '尺骨',
+    'hip bone': '髋骨', 'vertebral column': '脊柱',
+    'subscapularis': '肩胛下肌', 'levator scapulae': '肩胛提肌',
+    'suprascapular': '肩胛上', 'subscapular': '肩胛下',
+    'circumflex scapular': '旋肩胛', 'dorsal scapular': '肩胛背',
+    'pectoral girdle': '肩带', 'scapular': '肩胛', 'pectoral': '胸',
+    'adductor magnus': '大收肌', 'compartment': '间隙',
+    'subdivision': '分部', 'mouth': '口', 'girdle': '带',
+    'talus': '距骨', 'gingival': '牙龈', 'palate': '腭',
+})
+
 SIDE_WORDS = ('left', 'right')
 SHAPE_WORDS = ('long bone', 'short bone', 'flat bone', 'irregular bone',
                'sesamoid bone', 'pneumatized bone')
@@ -69,29 +150,53 @@ REGION_WORDS = ('thigh', 'lower limb', 'upper limb', 'leg', 'foot', 'pelvis',
                 'head', 'neck', 'face', 'thorax', 'abdomen', 'knee')
 
 
-def zh(name: str) -> str:
-    """英文概念名翻成卡片用的短中文；翻不出就留原名，不编解剖名词。"""
-    n = (name or '').strip().lower()
-    if not n:
+def phrase(tokens: list[str]) -> str:
+    """按最长短语优先，把一串英文词拼成中文结构名。"""
+    out = ''
+    i = 0
+    while i < len(tokens):
+        hit = False
+        for size in (4, 3, 2, 1):
+            if i + size > len(tokens):
+                continue
+            key = ' '.join(tokens[i:i + size])
+            word = EN2ZH.get(key, '')
+            if word:
+                out += word
+                i += size
+                hit = True
+                break
+            if key in EN2ZH and not word:
+                i += size
+                hit = True
+                break
+        if not hit:
+            i += 1
+    return out
+
+
+def zh(name: str, system: str = '') -> str:
+    """英文名逐词翻成短中文；词表没收录时按系统给一个中文类名。"""
+    low = (name or '').strip().lower()
+    if not low:
         return ''
-    if n in EN2ZH:
-        return EN2ZH[n]
-    side = ''
-    if n.startswith('left '):
-        side, n = '左', n[5:]
-    elif n.startswith('right '):
-        side, n = '右', n[6:]
-    if n in EN2ZH:
-        return side + EN2ZH[n]
-    for k, v in EN2ZH.items():
-        if v and n.endswith(' ' + k):
-            return (side or zh(n[:-len(k) - 1])) + v
-        if v and n.startswith(k + ' of '):
-            return v + '的' + zh(n[len(k) + 4:])
-    for k in sorted(SHAPE_WORDS + REGION_WORDS, key=len, reverse=True):
-        if k in n and k in EN2ZH:
-            return side + EN2ZH[k]
-    return (side + name.strip()) if side else name.strip()
+    if low in EN2ZH:
+        return EN2ZH[low]
+    tokens = re.findall(r'[a-z]+', low)
+    side = '左' if 'left' in tokens else ('右' if 'right' in tokens else '')
+    tokens = [t for t in tokens if t not in ('left', 'right')]
+    if 'of' in tokens:
+        cut = tokens.index('of')
+        core = phrase(tokens[cut + 1:]) + phrase(tokens[:cut])
+    else:
+        core = phrase(tokens)
+    core = core.replace('磨牙牙', '磨牙').replace('切牙牙', '切牙') \
+        .replace('尖牙牙', '尖牙').replace('前磨牙牙', '前磨牙')
+    out = (side + core).strip()
+    if (not out or re.search(r'[A-Za-z]', out)
+            or len(out) > 14 or out.count('的') >= 2):
+        return (side + SYSTEM_ZH.get(system, '') + '结构')
+    return out
 
 
 def side_of(bounds_list: list[list[list[float]]]) -> str:
@@ -164,7 +269,7 @@ def main() -> None:
             if not (low.startswith('left ') or low.startswith('right ')):
                 e['sd'] = ''
         if not e['z']:
-            e['z'] = zh(name)
+            e['z'] = zh(name, plist[0].get('system', '') if plist else '')
 
         # 形态与部位：从这一结构挂着的解剖概念里挑，不写死在模板里。
         names = [c.get('name', '').lower() for c in rel]
@@ -255,9 +360,21 @@ def main() -> None:
     for v in index.values():
         for k in ('g', 'm'):
             v[k] = [x for x in v[k] if x][:6]
+    # 界面会画的每一行都得是纯中文，脏数据直接挡在出包之前。
+    dirty = []
+    for key, v in index.items():
+        for field in ('z', 'g', 'm', 'p'):
+            val = v[field]
+            for x in (val if isinstance(val, list) else [val]):
+                if isinstance(x, str) and re.search(r'[A-Za-z]', x):
+                    dirty.append((key, field, x[:40]))
+    if dirty:
+        raise SystemExit('中文名里还带拉丁字母：' + repr(dirty[:8]))
+    generic = sum(1 for v in index.values() if v['z'].endswith('结构'))
     OUT.write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')),
                    encoding='utf-8')
-    print('写出', OUT, OUT.stat().st_size, '字节；条目', len(index))
+    print('写出', OUT, OUT.stat().st_size, '字节；条目', len(index),
+          '；纯中文', len(index), '条；按系统兜底命名', generic, '条')
     for k in ('FMA9611', 'FMA24475', 'FMA24474', 'FMA5018', 'FMA13301'):
         if k in index:
             print(k, json.dumps(index[k], ensure_ascii=False)[:420])

@@ -138,6 +138,14 @@ private const val ATLAS_SYSTEM_JS = """
       });
     }
     if (!b) return 'NO_BUTTON';
+    // 体表那层外壳默认收起，只在分类卡点「体表」时放回来。
+    window.__afShowSurface = (zh === '体表');
+    var sc = window.__afScene;
+    if (sc && sc.__afSurfaces) {
+      for (var i = 0; i < sc.__afSurfaces.length; i++) {
+        sc.__afSurfaces[i].visible = window.__afShowSurface;
+      }
+    }
     b.click();
     if (window.__diag) window.__diag.report('system-browse',
       JSON.stringify({ zh: zh, title: b.getAttribute('title') }));
@@ -147,9 +155,10 @@ private const val ATLAS_SYSTEM_JS = """
 """
 
 /**
- * 点中结构后的详情卡：上游是底部满宽 sheet，一升起来正好盖住刚点的那根骨头。
- * 改成左下小卡，宽不过屏宽四成，顶边落在工具带之上；模型、右侧圆钮、
- * 顶部档位、底部工具带都不挡。样式只覆盖浮层，上游 React 逻辑照常跑。
+ * 点中结构后贴底的中文信息条。默认只给一条窄条：中文大名、系统、侧别、
+ * 收藏和「展开」；点开才把部位、实测、功能、临床、配对、归入逐行铺开。
+ * 上游英文标题整行收起，中文主名由 ATLAS_SEARCH_JS 插进 detail-header。
+ * 条贴在工具带上沿，人体胸腹头颈都留着，上游 React 逻辑照常跑。
  */
 private const val ATLAS_DETAIL_CSS = """
 (function () {
@@ -158,31 +167,47 @@ private const val ATLAS_DETAIL_CSS = """
   s.id = '__af_detail_css';
   s.textContent = '.detail-sheet.detail-sheet{'
     + 'position:fixed !important;inset:auto !important;left:12px !important;'
-    + 'bottom:170px !important;top:auto !important;right:auto !important;'
-    + 'width:44vw !important;max-width:236px !important;min-width:196px !important;'
-    + 'height:auto !important;max-height:34vh !important;'
+    + 'right:12px !important;bottom:170px !important;top:auto !important;'
+    + 'width:auto !important;max-width:none !important;min-width:0 !important;'
+    + 'height:auto !important;max-height:none !important;margin:0 !important;'
     + 'border:1px solid #D6D0C4 !important;border-radius:18px !important;'
     + 'background:#FFFDF8 !important;color:#12151C !important;'
-    + 'box-shadow:0 10px 30px rgba(18,21,28,.20) !important;'
+    + 'box-shadow:0 8px 26px rgba(18,21,28,.18) !important;'
     + 'transform:none !important;opacity:1 !important;transition:none !important;'
-    + 'backdrop-filter:none !important;overflow:hidden !important;z-index:60 !important}'
-    + '.detail-sheet .detail-header{position:relative;padding:12px 44px 4px 12px !important}'
-    + '.detail-sheet .detail-header h2{font-size:15px !important;line-height:1.35 !important}'
-    + '.detail-sheet .detail-header .eyebrow{font-size:11px !important;color:#5A5548 !important}'
-    + '.detail-sheet .detail-scroll{overflow-y:auto !important;max-height:24vh !important;'
-    + 'padding:0 12px 8px !important}'
+    + 'backdrop-filter:none !important;overflow:hidden !important;'
+    + 'display:flex !important;flex-direction:column !important;z-index:60 !important}'
+    + '.detail-sheet .structure-title{display:none !important}'
+    + '.detail-sheet .detail-header{position:relative !important;'
+    + 'padding:12px 56px 34px 14px !important}'
+    + '.detail-sheet .detail-header .eyebrow{font-size:11px !important;'
+    + 'color:#7A756C !important}'
+    + '.detail-sheet #__afName{font-size:19px;font-weight:700;color:#12151C;'
+    + 'line-height:1.3;margin:3px 0 0}'
+    + '.detail-sheet #__afMeta{font-size:12px;color:#7A756C;margin-top:3px}'
+    + '.detail-sheet #__afMore{position:absolute;right:14px;bottom:10px;'
+    + 'border:0;background:#EDE9DF;color:#0E4C92;border-radius:10px;'
+    + 'padding:6px 12px;font:12px system-ui,sans-serif;cursor:pointer}'
+    + '.detail-sheet.__af-collapsed .detail-scroll,'
+    + '.detail-sheet.__af-collapsed .detail-actions,'
+    + '.detail-sheet.__af-collapsed .context-note{display:none !important}'
+    + '.detail-sheet .detail-scroll{overflow-y:auto !important;'
+    + 'max-height:30vh !important;padding:0 14px 8px !important}'
     + '.detail-sheet .structure-description{color:#12151C !important;'
-    + 'font-size:12px !important;line-height:1.55 !important}'
+    + 'font-size:13px !important;line-height:1.6 !important}'
     + '.detail-sheet .__af-lines{margin:0}'
-    + '.detail-sheet .__af-line{margin:0 0 3px;font-size:12px;line-height:1.5;color:#3E454F}'
-    + '.detail-sheet .__af-title{font-size:14px;font-weight:700;color:#0E4C92;margin-bottom:6px}'
-    + '.detail-sheet .context-note{display:block;font-size:10px;color:#7A756C;'
-    + 'margin-top:6px !important}'
+    + '.detail-sheet .__af-line{margin:0 0 4px;font-size:13px;'
+    + 'line-height:1.55;color:#3E454F}'
+    + '.detail-sheet .__af-title{display:none !important}'
+    + '.detail-sheet .context-note{display:block;font-size:10px;'
+    + 'color:#7A756C;padding:0 14px 8px !important}'
     + '.detail-sheet .source-link{display:none !important}'
+    + '.detail-sheet .sr-only{display:none !important}'
+    + '.detail-sheet .member-list{display:none !important}'
     + '.detail-sheet .member-list button{min-height:40px !important}'
-    + '.detail-sheet .detail-actions{padding:6px 12px 10px !important;'
+    + '.detail-sheet .detail-actions{padding:6px 14px 10px !important;'
     + 'flex-wrap:wrap !important;gap:6px !important}'
-    + '.detail-sheet .detail-actions button{min-height:40px !important;font-size:12px !important}';
+    + '.detail-sheet .detail-actions button{min-height:40px !important;'
+    + 'font-size:12px !important}';
   (document.head || document.documentElement).appendChild(s);
 })();
 """
@@ -400,6 +425,23 @@ private const val ATLAS_BOOTSTRAP = """<script>
           for (var i = 0; i < f.length; i++) f[i].visible = false;
           window.__afBootOK = 1;
           window.__afScene = scene;
+          // 上游把「体表」画成 0.1 透明的外轮廓，桌面端给整体外形定位用；
+          // 手机放大后成了一圈灰白影子。默认收起，分类卡点「体表」再打开。
+          if (!scene.__afSurfaces || !scene.__afSurfaces.length) {
+            var surf = [];
+            scene.traverse(function (o) {
+              if (o.isMesh && o.material && o.material.transparent &&
+                  Math.abs((o.material.opacity == null ? 1 : o.material.opacity) - 0.1) < 1e-6) {
+                surf.push(o);
+              }
+            });
+            scene.__afSurfaces = surf;
+            window.__afSurfaceCount = surf.length;
+          }
+          var showSurface = !!window.__afShowSurface;
+          for (var j = 0; j < scene.__afSurfaces.length; j++) {
+            scene.__afSurfaces[j].visible = showSurface;
+          }
         }
         if (camera && camera.isPerspectiveCamera) {
           window.__afCamera = camera;
@@ -471,29 +513,24 @@ private const val ATLAS_SEARCH_JS = """
     var typed = /[^\x00-\x7F]/.test(q) ? q : '';
     var L = [];
     if (d) {
-      var head = d.z || typed || en || '结构';
+      var head = d.z || typed || '这个结构';
       L.push(head + (d.s ? ' · ' + d.s : (ey ? ' · ' + ey : ''))
         + (d.sd && d.sd !== '中线' ? ' · ' + d.sd : ''));
       if (d.r) L.push('部位：' + d.r);
-      if (d.ln) L.push('实测：上下跨度约 ' + d.ln + ' cm');
+      if (d.ln) L.push('实测：上下跨度约 ' + d.ln + ' 厘米');
       if (d.f) L.push('功能：' + d.f);
       if (d.c) L.push('临床：' + d.c);
       if (d.p) L.push('配对：' + d.p);
       if (d.g && d.g.length) L.push('归入：' + d.g.join(' → '));
       if (d.m && d.m.length) L.push('包含：' + d.m.join('、'));
       return { title: head, en: en, body: L.join('\n'), fma: key,
-               lines: L, sys: d.s || ey, auto: !d.f };
+               lines: L, sys: d.s || ey, side: d.sd || '', auto: !d.f };
     }
-    // 索引没到或没命中：用详情卡里真实存在的结构信息兜底，不回退系统套话。
-    var meta = text(sheet.querySelector('.structure-meta'));
-    var members = Array.prototype.slice.call(
-      sheet.querySelectorAll('.member-list button')).map(function (b) { return text(b); });
-    L.push(typed || en || '结构');
-    if (meta) L.push(meta.replace(/\s+/g, ' ').slice(0, 80));
-    if (members.length) L.push('包含：' + members.join('、'));
-    L.push('按解剖分类自动生成 · 结构源自原始解剖数据');
-    return { title: typed || en || '结构', en: en, body: L.join('\n'),
-             fma: key, lines: L, sys: ey, auto: true, noIndex: true };
+    // 索引没到或没命中时只给中文，卡片不读上游页里的英文正文。
+    L.push(typed || '这个结构');
+    L.push('这块的信息还在补全，先看系统和部位');
+    return { title: typed || '这个结构', en: en, body: L.join('\n'),
+             fma: key, lines: L, sys: '人体', side: '', auto: true, noIndex: true };
   }
   function render(sheet) {
     if (!sheet) return;
@@ -502,6 +539,7 @@ private const val ATLAS_SEARCH_JS = """
     var key = m ? m[0] : '';
     if (sheet.getAttribute('data-af-fma') === key
         && sheet.querySelector('#__afFav')
+        && sheet.querySelector('#__afName')
         && sheet.querySelector('.structure-description.__af-box')) return;
     var info = linesFor(sheet);
     var desc = sheet.querySelector('.structure-description');
@@ -521,6 +559,34 @@ private const val ATLAS_SEARCH_JS = """
       ? '按解剖分类自动生成 · 结构源自原始解剖数据'
       : '中文词条 + 解剖分类 · 结构源自原始解剖数据';
     var header = sheet.querySelector('.detail-header');
+    var metaText = (info.sys || '人体')
+      + (info.side && info.side !== '中线' ? ' · ' + info.side : '');
+    if (header && !sheet.querySelector('#__afName')) {
+      var name = document.createElement('div');
+      name.id = '__afName';
+      name.textContent = info.title;
+      header.appendChild(name);
+      var meta = document.createElement('div');
+      meta.id = '__afMeta';
+      meta.textContent = metaText;
+      header.appendChild(meta);
+      var more = document.createElement('button');
+      more.id = '__afMore';
+      more.type = 'button';
+      more.textContent = '展开 ∨';
+      more.onclick = function (e) {
+        e.stopPropagation();
+        var open = !sheet.classList.toggle('__af-collapsed');
+        more.textContent = open ? '收起 ∧' : '展开 ∨';
+      };
+      header.appendChild(more);
+      sheet.classList.add('__af-collapsed');
+    } else if (header) {
+      var curName = header.querySelector('#__afName');
+      if (curName) curName.textContent = info.title;
+      var curMeta = header.querySelector('#__afMeta');
+      if (curMeta) curMeta.textContent = metaText;
+    }
     if (header && !sheet.querySelector('#__afFav')) {
       var b = document.createElement('button');
       b.id = '__afFav';
@@ -537,6 +603,16 @@ private const val ATLAS_SEARCH_JS = """
         b.disabled = true;
       };
       header.appendChild(b);
+    }
+    // 上游卡片里还散着英文编号、子结构名和关闭提示，整块收起来只留中文。
+    var nodes = sheet.querySelectorAll('*');
+    for (var ni = 0; ni < nodes.length; ni++) {
+      var el = nodes[ni];
+      if (el.childElementCount || el.classList.contains('__af-line') ||
+          el.id === '__afName' || el.id === '__afMeta' ||
+          el.id === '__afMore' || el.id === '__afFav') continue;
+      var t = (el.textContent || '').trim();
+      if (t && /^[A-Za-z0-9 .:_\-]+$/.test(t)) el.style.display = 'none';
     }
     sheet.setAttribute('data-af-fma', key);
     report('structure-detail', info);

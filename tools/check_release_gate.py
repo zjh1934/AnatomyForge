@@ -488,9 +488,39 @@ def runtime_checks() -> None:
         "真出 WebGL 故障时日志本身不抛错",
     )
     check(
-        "0.9.25 版本号与浮名交互一致",
-        'versionCode = 34' in gradle and 'versionName = "0.9.25"' in gradle,
-        "versionCode 34 / versionName 0.9.25",
+        "0.9.26 版本号与中文卡片一致",
+        'versionCode = 35' in gradle and 'versionName = "0.9.26"' in gradle,
+        "versionCode 35 / versionName 0.9.26",
+    )
+    structure_index = json.loads(
+        (ASSETS / "models/structureIndex.json").read_text(encoding="utf-8"))
+    zh_dirty = [
+        (k, f, x[:30])
+        for k, v in structure_index.items()
+        for f in ("z", "g", "m", "p")
+        for x in (v[f] if isinstance(v[f], list) else [v[f]])
+        if isinstance(x, str) and re.search(r"[A-Za-z]", x)
+    ]
+    check(
+        "结构索引 3432 条的主名、归入、包含、配对全是中文",
+        len(structure_index) == 3432 and not zh_dirty,
+        f"3432 条 / 拉丁残留 {len(zh_dirty)} 处",
+    )
+    check(
+        "点选卡片贴底两级：中文主名、展开、英文主标题收起",
+        "__afName" in webview_kt and "__afMore" in webview_kt
+        and "__af-collapsed" in webview_kt
+        and "structure-title{display:none" in webview_kt
+        and "var head = d.z || typed || '这个结构'" in webview_kt
+        and "var meta = text(sheet.querySelector('.structure-meta'))" not in webview_kt,
+        "默认窄条，点展开才铺要点",
+    )
+    check(
+        "体表外轮廓默认收起，分类卡点体表时放回",
+        "__afSurfaces" in webview_kt and "__afShowSurface" in webview_kt
+        and "showSurface" in webview_kt
+        and "zh === '体表'" in webview_kt,
+        "0.1 透明外壳按标志显隐",
     )
     check(
         "3D 路由画布吃满，底栏浮层，HUD 自己认系统栏",
@@ -602,14 +632,14 @@ def runtime_checks() -> None:
         f"索引 {len(index_doc)} 条，股骨有中文名、实测跨度与人工词条",
     )
     check(
-        "详情卡移到左下小卡，星标收藏，搜索与点模型同一张卡",
+        "详情卡贴底中文条，星标收藏，搜索与点模型同一张卡",
         "ATLAS_DETAIL_CSS" in webview_kt
         and "bottom:170px" in webview_kt
-        and "width:44vw" in webview_kt
+        and "right:12px" in webview_kt
         and "收藏这个结构" in webview_kt
         and "__afFav" in webview_kt
         and "data-af-fma" in webview_kt,
-        "左下 44vw 小卡、星标、两条入口共用渲染",
+        "贴底横条、星标、两条入口共用渲染",
     )
     check(
         "结构索引由构建期脚本从 atlas.json 与中文词条拍平",

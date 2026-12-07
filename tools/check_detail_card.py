@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""点选信息卡自检：搜索三种结构，确认卡片各说各的、不套话、落在左下。
+"""点选信息卡自检：搜索三种结构，确认各说各的、中文主名、贴底窄条。
 
 本地起静态站，把离线全量档真正会注入的三段脚本灌进去；不连外网。
 """
@@ -68,8 +68,11 @@ def main(out_dir: str | None = None) -> int:
               const box = s.getBoundingClientRect();
               return {
                 text: (s.querySelector('.structure-description') || {}).textContent || '',
+                name: (s.querySelector('#__afName') || {}).textContent || '',
                 note: (s.querySelector('.context-note') || {}).textContent || '',
                 star: !!s.querySelector('#__afFav'),
+                collapsed: s.classList.contains('__af-collapsed'),
+                latin: (s.innerText.match(/[A-Za-z]{2,}/g) || []),
                 nLines: s.querySelectorAll('.__af-line').length,
                 box: { l: Math.round(box.left), t: Math.round(box.top),
                        w: Math.round(box.width), h: Math.round(box.height) },
@@ -92,15 +95,21 @@ def main(out_dir: str | None = None) -> int:
             continue
         t = re.sub(r'\s+', ' ', d['text']).strip()
         texts.append(t)
-        print(f"[{word}] {t[:300]}")
+        print(f"[{word}] 主名「{d.get('name','')}」 {t[:260]}")
         print('     位置', d['box'], '星标', d['star'], '小灰字', d['note'])
         if '骨构成身体支架' in t or '系统概览' in t:
             bad.append(f'{word}: 还在显示系统套话')
         if not d['star']:
             bad.append(f'{word}: 星标收藏没挂上')
         b = d['box']
-        if b['w'] > 486 * 0.5 or b['l'] > 60:
-            bad.append(f"{word}: 卡片仍是满宽底 sheet {b}")
+        if b['w'] < 400 or b['l'] > 20 or b['h'] > 220 or b['t'] < 500:
+            bad.append(f"{word}: 卡片没落成贴底窄条 {b}")
+        if not d.get('collapsed'):
+            bad.append(f'{word}: 默认没收起成窄条')
+        if d.get('latin'):
+            bad.append(f"{word}: 可见文字里还有英文 {d['latin'][:5]}")
+        if not d.get('name') or re.search(r'[A-Za-z]', d['name']):
+            bad.append(f"{word}: 中文主名没挂上")
         if '实测' not in t:
             bad.append(f'{word}: 缺实测尺寸行')
         if d.get('nLines', 0) < 4:
@@ -115,7 +124,7 @@ def main(out_dir: str | None = None) -> int:
         for x in bad:
             print('失败 ', x)
         return 1
-    print('点选信息卡自检全绿：三种结构各说各的，左下小卡、星标、零报错')
+    print('点选信息卡自检全绿：三种结构各说各的，贴底中文条、星标、零报错')
     return 0
 
 
